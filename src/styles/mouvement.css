@@ -1,0 +1,99 @@
+/* Mouvement — une seule idée : l'arche se dessine, puis la lumière la remplit.
+   Garde-fous : rien n'est caché sans JavaScript (classe .js posée dans <head>), ni en mouvement réduit,
+   ni si le script des révélations ne s'est pas lancé au bout de 3 s (.sans-revelations). */
+
+/* 1. Transitions entre pages (navigateurs compatibles ; ailleurs, navigation classique). */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+.site-header { view-transition-name: entete; }
+::view-transition-old(root) { animation: 0.26s var(--ease) both vt-sortie; }
+::view-transition-new(root) { animation: 0.52s var(--ease-sortie) 0.06s both vt-entree; }
+::view-transition-group(*.photo) { animation-duration: 0.62s; animation-timing-function: var(--ease-porte); }
+::view-transition-old(*.photo),
+::view-transition-new(*.photo) { animation-duration: 0.62s; animation-timing-function: var(--ease-porte); }
+@keyframes vt-sortie { to { opacity: 0; } }
+@keyframes vt-entree { from { opacity: 0; transform: translateY(0.75rem); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 2. Les photos en arche s'ouvrent comme une porte, de bas en haut, la première fois qu'on les voit.
+     Un masque et non un clip-path : Chrome applique les clip-path à l'IntersectionObserver et au chargement
+     différé des images (la photo ne serait ni observée ni préchargée), pas les masques.
+     Le masque vit sur <picture> ; l'arche du cadre découpe toujours la photo. */
+  .js:not(.sans-revelations) .cadre[data-revele] picture {
+    -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 50%);
+    mask-image: linear-gradient(to top, #000 50%, transparent 50%);
+    -webkit-mask-size: 100% 200%;
+    mask-size: 100% 200%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+    transition: -webkit-mask-position 1.15s var(--ease-porte), mask-position 1.15s var(--ease-porte);
+  }
+  .js:not(.sans-revelations) .cadre[data-revele]:not(.est-revele) picture {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+  .js:not(.sans-revelations) .cadre[data-revele] img { transition: transform 1.6s var(--ease-sortie); }
+  .js:not(.sans-revelations) .cadre[data-revele]:not(.est-revele) img { transform: scale(1.12); }
+
+  /* 3. La signature s'écrit de gauche à droite. */
+  .js:not(.sans-revelations) [data-revele='signature'] {
+    -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+    mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+    -webkit-mask-size: 240% 100%;
+    mask-size: 240% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+    transition: -webkit-mask-position 2s var(--ease) 0.15s, mask-position 2s var(--ease) 0.15s;
+  }
+  .js:not(.sans-revelations) [data-revele='signature'].est-revele {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+
+  /* 4. Le logo s'écrit à l'encre, à la première page de la visite seulement. */
+  .premiere-visite .site-header__logo img {
+    -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
+    mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
+    -webkit-mask-size: 300% 100%;
+    mask-size: 300% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    animation: encre 1.5s var(--ease) 0.15s both;
+  }
+}
+@keyframes encre {
+  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+/* 5. Profondeur : dans son arche, la photo glisse un peu plus lentement que la page. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cadre[data-parallaxe] { view-timeline: --cadre block; }
+    .cadre[data-parallaxe] img {
+      scale: 1.14;
+      animation: parallaxe linear both;
+      animation-timeline: --cadre;
+    }
+  }
+}
+@keyframes parallaxe {
+  from { translate: 0 -5%; }
+  to { translate: 0 5%; }
+}
+
+/* Arrivée par transition entre pages : ce qui est déjà à l'écran s'ouvre sans rideau (script dans BaseLayout). */
+.arrivee-fondue [data-revele],
+.arrivee-fondue [data-revele] picture,
+.arrivee-fondue [data-revele] img { transition: none !important; }
+
+@media print {
+  [data-revele],
+  .cadre[data-revele] picture { -webkit-mask: none !important; mask: none !important; }
+}

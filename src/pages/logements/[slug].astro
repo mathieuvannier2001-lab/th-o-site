@@ -49,7 +49,7 @@ const caracteristiques = [
     </header>
   </div>
 
-  <Gallery photos={logement.photos} nom={logement.nom} />
+  <Gallery photos={logement.photos} nom={logement.nom} transition={`photo-${logement.slug}`} />
 
   <div class="conteneur fiche__corps">
     <div class="fiche__contenu">

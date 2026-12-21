@@ -40,7 +40,34 @@ const imagePartage = new URL(image, Astro.site).href;
     <!-- Maquette : ne pas indexer. À retirer au lancement. -->
     <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href={canonique} />
-    <script is:inline>document.documentElement.classList.add('js');</script>
+    <script is:inline>
+      (function () {
+        var racine = document.documentElement;
+        racine.classList.add('js');
+        // Première page de la visite : le logo s'écrit à l'encre (une seule fois par session).
+        try {
+          if (!sessionStorage.getItem('ss-vu')) {
+            racine.classList.add('premiere-visite');
+            sessionStorage.setItem('ss-vu', '1');
+          }
+        } catch (e) {}
+        // Filet de sécurité : si le script des révélations ne s'est pas lancé, tout s'affiche.
+        setTimeout(function () {
+          if (!racine.classList.contains('revelations-pretes')) racine.classList.add('sans-revelations');
+        }, 3000);
+        // Arrivée par transition entre pages : ce qui est déjà à l'écran est ouvert d'emblée, sans rideau,
+        // pour que la photo cliquée se déploie dans une image visible (voir src/styles/mouvement.css).
+        addEventListener('pagereveal', function (e) {
+          if (!e.viewTransition) return;
+          racine.classList.add('arrivee-fondue');
+          document.querySelectorAll('[data-revele]').forEach(function (el) {
+            var r = el.getBoundingClientRect();
+            if (r.bottom > 0 && r.top < innerHeight) el.classList.add('est-revele');
+          });
+          e.viewTransition.finished.finally(function () { racine.classList.remove('arrivee-fondue'); });
+        });
+      })();
+    </script>
     <AccessGateScript />
     <link rel="preload" href={marcellusLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={jostLatin} as="font" type="font/woff2" crossorigin />
@@ -74,6 +101,8 @@ const imagePartage = new URL(image, Astro.site).href;
     <AccessGate />
 
     <script>
+      import '../scripts/revelations';
+
       // Liens de démonstration : coordonnées et annonces encore provisoires.
       const toast = document.querySelector<HTMLElement>('.toast');
       let minuteur: number | undefined;

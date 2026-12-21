@@ -25,7 +25,7 @@ const { titre, intro, fil, image, alt = '', position, legende } = Astro.props;
     </div>
     {image && (
       <figure class="entete-page__image">
-        <ArchImage src={image} alt={alt} sizes="(min-width: 960px) 34vw, 92vw" ratio="4 / 5" priorite position={position} />
+        <ArchImage src={image} alt={alt} sizes="(min-width: 960px) 34vw, 92vw" ratio="4 / 5" priorite position={position} parallaxe />
         {legende && <figcaption class="note-maquette"><span class="provisoire">provisoire</span> {legende}</figcaption>}
       </figure>
     )}

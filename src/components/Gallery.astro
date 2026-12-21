@@ -6,8 +6,13 @@ import ArchImage from './ArchImage.astro';
 import Icone from './Icone.astro';
 import type { Photo } from '../data/logements';
 
-interface Props { photos: Photo[]; nom: string }
-const { photos, nom } = Astro.props;
+interface Props {
+  photos: Photo[];
+  nom: string;
+  /** Nom de transition de la première photo : la photo de la carte cliquée s'y déploie. */
+  transition?: string;
+}
+const { photos, nom, transition } = Astro.props;
 const total = photos.length;
 const grandes = await Promise.all(
   photos.map((photo) => getImage({ src: photo.src, width: Math.min(photo.src.width, 1600), format: 'webp' })),
@@ -34,6 +39,8 @@ const grandes = await Promise.all(
             priorite={i === 0}
             loading={i < 3 ? 'eager' : 'lazy'}
             position={photo.position}
+            revele={false}
+            nomTransition={i === 0 ? transition : undefined}
           />
         </button>
       </li>

@@ -14,7 +14,15 @@ const Titre = `h${niveau}` as 'h2' | 'h3';
 const photo = logement.photos[0];
 ---
 <article class="carte-logement">
-  <ArchImage src={photo.src} alt={photo.alt} sizes={sizes} ratio="4 / 5" position={photo.position} />
+  <ArchImage
+    src={photo.src}
+    alt={photo.alt}
+    sizes={sizes}
+    ratio="4 / 5"
+    position={photo.position}
+    nomTransition={`photo-${logement.slug}`}
+    parallaxe
+  />
   <div class="carte-logement__texte">
     <p class="carte-logement__lieu">
       <Icone nom="lieu" taille={16} /> {logement.ville}
@@ -53,7 +61,10 @@ const photo = logement.photos[0];
     justify-self: start; margin-top: 0.4rem; font-weight: 500;
     text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.35em;
   }
-  .carte-logement :global(.cadre img) { transition: transform 0.8s var(--ease); }
-  .carte-logement:hover :global(.cadre img) { transform: scale(1.03); }
+  /* Le zoom au survol vit sur <picture> : l'image garde l'ouverture et la parallaxe (src/styles/mouvement.css). */
+  .carte-logement :global(.cadre picture) { transition: transform 0.8s var(--ease); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .carte-logement:hover :global(.cadre picture) { transform: scale(1.035); }
+  }
   .carte-logement:hover .carte-logement__voir { text-decoration-color: currentColor; }
 </style>

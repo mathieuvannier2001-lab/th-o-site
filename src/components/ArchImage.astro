@@ -14,16 +14,30 @@ interface Props {
   forme?: 'arche' | 'douce' | 'aucune';
   position?: string;
   class?: string;
+  /** L'arche s'ouvre la première fois qu'elle entre à l'écran (voir src/styles/mouvement.css). */
+  revele?: boolean;
+  /** La photo glisse un peu plus lentement que la page, comme vue par une fenêtre. */
+  parallaxe?: boolean;
+  /** Nom de transition entre pages : la même photo d'une page à l'autre se déploie (ex. carte → fiche). */
+  nomTransition?: string;
 }
 const {
   src, alt, sizes, ratio = '3 / 4', loading = 'lazy', priorite = false, forme = 'arche',
-  position = 'center', class: classe,
+  position = 'center', class: classe, revele = true, parallaxe = false, nomTransition,
 } = Astro.props;
+const style = [`--ratio: ${ratio}`, nomTransition && `view-transition-name: ${nomTransition}; view-transition-class: photo`]
+  .filter(Boolean)
+  .join('; ');
 
 const largeurs = [320, 480, 640, 960, 1280, 1600, 2000].filter((w) => w <= src.width);
 if (!largeurs.includes(Math.min(src.width, 2000))) largeurs.push(Math.min(src.width, 2000));
 ---
-<div class:list={['cadre', `cadre--${forme}`, classe]} style={`--ratio: ${ratio}`}>
+<div
+  class:list={['cadre', `cadre--${forme}`, classe]}
+  style={style}
+  data-revele={revele ? 'arche' : undefined}
+  data-parallaxe={parallaxe ? '' : undefined}
+>
   <Picture
     src={src}
     alt={alt}
@@ -42,7 +56,6 @@ if (!largeurs.includes(Math.min(src.width, 2000))) largeurs.push(Math.min(src.wi
     aspect-ratio: var(--ratio-force, var(--ratio));
     position: relative;
     overflow: hidden;
-    background: var(--sable-clair);
     isolation: isolate;
   }
   .cadre--arche { border-radius: var(--arche); }
@@ -53,5 +66,6 @@ if (!largeurs.includes(Math.min(src.width, 2000))) largeurs.push(Math.min(src.wi
     width: 100%;
     height: 100%;
   }
+  .cadre :global(picture) { background: var(--sable-clair); } /* teinte d'attente, monte avec la photo */
   .cadre :global(img) { object-fit: cover; }
 </style>

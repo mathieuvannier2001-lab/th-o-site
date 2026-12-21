@@ -33,13 +33,17 @@ const entreprise = await entrepriseLocale(Astro.site!);
 
       <div class="ouverture__portes">
         <article class="porte-entree">
-          <ArchImage
-            src={porteProprietaire}
-            alt="Séjour d’un appartement accompagné par Sud Signature, canapé clair et tables basses en pierre"
-            sizes="(min-width: 960px) 22vw, 46vw"
-            ratio="3 / 4"
-            priorite
-          />
+          <div class="porte-entree__arche">
+            <span class="porte-entree__trait" aria-hidden="true"></span>
+            <ArchImage
+              src={porteProprietaire}
+              alt="Séjour d’un appartement accompagné par Sud Signature, canapé clair et tables basses en pierre"
+              sizes="(min-width: 960px) 22vw, 46vw"
+              ratio="3 / 4"
+              priorite
+              revele={false}
+            />
+          </div>
           <div class="porte-entree__texte">
             <h2>Je suis propriétaire</h2>
             <p>Confiez la gestion de votre location saisonnière.</p>
@@ -47,13 +51,17 @@ const entreprise = await entrepriseLocale(Astro.site!);
           </div>
         </article>
         <article class="porte-entree porte-entree--voyageur">
-          <ArchImage
-            src={porteVoyageur}
-            alt="Lit double préparé avec serviettes roulées, sous les poutres d’un studio"
-            sizes="(min-width: 960px) 22vw, 46vw"
-            ratio="3 / 4"
-            priorite
-          />
+          <div class="porte-entree__arche">
+            <span class="porte-entree__trait" aria-hidden="true"></span>
+            <ArchImage
+              src={porteVoyageur}
+              alt="Lit double préparé avec serviettes roulées, sous les poutres d’un studio"
+              sizes="(min-width: 960px) 22vw, 46vw"
+              ratio="3 / 4"
+              priorite
+              revele={false}
+            />
+          </div>
           <div class="porte-entree__texte">
             <h2>Je cherche un logement</h2>
             <p>Des séjours soignés à Montpellier et alentours.</p>
@@ -72,6 +80,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
           alt={ambiance.palavasCouchant.alt}
           sizes="(min-width: 960px) 30vw, 70vw"
           ratio="3 / 4"
+          parallaxe
         />
         <figcaption class="note-maquette"><span class="provisoire">photo d’ambiance</span> {ambiance.palavasCouchant.auteur}, Unsplash</figcaption>
       </figure>
@@ -85,7 +94,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
           De la mise en valeur du logement à l’accueil des voyageurs, nous prenons en charge chaque étape pour que votre bien
           soit présenté et entretenu avec le même soin, séjour après séjour.
         </p>
-        <p class="signature-manuscrite">{site.signature}</p>
+        <p class="signature-manuscrite" data-revele="signature">{site.signature}</p>
       </div>
     </div>
   </section>
@@ -125,6 +134,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
           sizes="(min-width: 960px) 22vw, 50vw"
           ratio="4 / 5"
           class="pourquoi__image"
+          parallaxe
         />
       </div>
       <ul class="engagements" role="list">
@@ -185,9 +195,16 @@ const entreprise = await entrepriseLocale(Astro.site!);
   .porte-entree p { font-size: var(--t-petit); color: var(--encre-douce); }
   .porte-entree__lien { margin-top: 0.45rem; font-size: 0.95rem; padding-inline: 1rem; }
   .porte-entree__lien::after { content: ''; position: absolute; inset: 0; }
+  .porte-entree__arche { position: relative; }
+  /* Arche champagne tracée autour de la photo, concentrique (rayon géant ramené à la demi-largeur). */
+  .porte-entree__trait {
+    position: absolute; inset: -0.45rem -0.45rem 0; z-index: 1; pointer-events: none;
+    border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche); opacity: 0.9;
+  }
 
   @media (max-width: 599px) {
-    .ouverture__portes { --ratio-force: 4 / 5; }
+    .ouverture__portes { --ratio-force: 4 / 5; gap: 1.15rem; }
+    .porte-entree__trait { inset: -0.32rem -0.32rem 0; }
     .porte-entree__texte p { display: none; }
     .porte-entree__lien {
       min-height: 0; padding: 0; border: 0; background: none; color: var(--encre); text-align: left;
@@ -199,16 +216,40 @@ const entreprise = await entrepriseLocale(Astro.site!);
     .porte-entree--voyageur { margin-top: 4.5rem; }
   }
 
-  /* Un seul mouvement orchestré : les portes s'ouvrent au chargement */
+  /* Un seul mouvement orchestré au chargement : la lumière passe sur le titre, les arches se tracent
+     depuis la clé de voûte, puis les photos montent dans leur cadre. */
   @media (prefers-reduced-motion: no-preference) {
-    .ouverture__texte > * { animation: apparaitre 0.9s var(--ease) both; }
-    .ouverture__texte > .lead { animation-delay: 0.12s; }
-    .porte-entree :global(.cadre) { animation: ouvrir 1.25s cubic-bezier(0.65, 0, 0.35, 1) both; animation-delay: 0.2s; }
-    .porte-entree--voyageur :global(.cadre) { animation-delay: 0.38s; }
-    .porte-entree :global(.cadre img) { animation: approcher 1.8s var(--ease) both; animation-delay: 0.2s; }
-    .porte-entree__texte { animation: apparaitre 0.8s var(--ease) both; animation-delay: 0.85s; }
+    .ouverture h1 {
+      padding-block: 0.06em 0.14em; margin-block: -0.06em -0.14em; /* le masque n'écrête pas les jambages */
+      -webkit-mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
+      mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
+      -webkit-mask-size: 260% 100%;
+      mask-size: 260% 100%;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      animation: lumiere 1.6s var(--ease) 0.05s both;
+    }
+    .ouverture__texte > .lead { animation: apparaitre 0.9s var(--ease) 0.45s both; }
+    .porte-entree__trait { animation: tracer 1.1s var(--ease-porte) 0.15s both; }
+    .porte-entree--voyageur .porte-entree__trait { animation-delay: 0.33s; }
+    .porte-entree :global(.cadre) { animation: ouvrir 1.25s var(--ease-porte) 0.5s both; }
+    .porte-entree--voyageur :global(.cadre) { animation-delay: 0.68s; }
+    .porte-entree :global(.cadre img) { animation: approcher 1.8s var(--ease) 0.5s both; }
+    .porte-entree--voyageur :global(.cadre img) { animation-delay: 0.68s; }
+    .porte-entree__texte { animation: apparaitre 0.8s var(--ease) 1.1s both; }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .porte-entree :global(.cadre picture) { transition: transform 1.2s var(--ease-sortie); }
+    .porte-entree:hover :global(.cadre picture) { transform: scale(1.04); }
+    .porte-entree__trait { transition: inset 0.7s var(--ease-sortie); }
+    .porte-entree:hover .porte-entree__trait { inset: -0.8rem -0.8rem 0; }
   }
   @keyframes apparaitre { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes lumiere {
+    from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+    to { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  }
+  @keyframes tracer { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
   @keyframes ouvrir { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
   @keyframes approcher { from { transform: scale(1.14); } }
 

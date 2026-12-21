@@ -39,7 +39,7 @@ const visuels: Record<string, { src: ImageMetadata; alt: string; credit?: string
       <section class:list={['service', { 'service--inverse': i % 2 === 1, 'section--pierre': i % 2 === 1 }]} id={service.slug} aria-labelledby={`${service.slug}-titre`}>
         <div class="conteneur service__grille">
           <figure class="service__image">
-            <ArchImage src={visuels[service.slug].src} alt={visuels[service.slug].alt} sizes="(min-width: 960px) 30vw, 80vw" ratio="4 / 5" />
+            <ArchImage src={visuels[service.slug].src} alt={visuels[service.slug].alt} sizes="(min-width: 960px) 30vw, 80vw" ratio="4 / 5" parallaxe />
             {visuels[service.slug].credit && (
               <figcaption class="note-maquette"><span class="provisoire">photo d’ambiance</span> {visuels[service.slug].credit}, Unsplash</figcaption>
             )}
