@@ -8,12 +8,12 @@
   --sable-clair: #e9dcc8;
   --encre: #221d18;        /* texte, boutons propriétaires */
   --encre-douce: #4a4239;  /* texte secondaire */
-  --gris-pierre: #6b6157;  /* texte discret (contraste AA sur chaux) */
+  --gris-pierre: #655b51;  /* texte discret (contraste AA jusque sur sable clair : 4,9:1) */
   --nuit: #000;            /* noir du logo d'origine */
   --nuit-douce: #12100d;
   --champagne: #c6a56e;    /* doré, décor et texte sur fond nuit */
   --champagne-clair: #dcc49a;
-  --bronze: #7e5f2e;       /* doré lisible sur fond clair (5,4:1) */
+  --bronze: #775a2b;       /* doré lisible sur fond clair (4,7:1 sur sable clair) */
   --ivoire: #f5efe4;       /* texte sur fond nuit */
   --erreur: #9b2c1f;
   --succes: #3d5a3a;
