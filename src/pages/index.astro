@@ -15,10 +15,14 @@ import { ambiance } from '../data/credits';
 import porteProprietaire from '../assets/logements/appartement/sejour-canape.jpg';
 import porteVoyageur from '../assets/logements/studio/lit-suspensions.jpg';
 import detailCafe from '../assets/logements/appartement/detail-cafe.jpg';
+import { entrepriseLocale } from '../lib/seo';
+
+const entreprise = await entrepriseLocale(Astro.site!);
 ---
 <BaseLayout
-  title="Conciergerie Airbnb à Montpellier | Sud Signature"
-  description="Sud Signature, conciergerie de location courte durée à Montpellier et alentours : annonces, réservations, accueil des voyageurs, ménage et linge."
+  title="Conciergerie à Montpellier et alentours | Sud Signature"
+  description="Sud Signature, conciergerie de location courte durée à Montpellier et dans l’Hérault : annonces, réservations, accueil des voyageurs, ménage et linge."
+  jsonLd={[entreprise]}
 >
   <section class="ouverture" data-section="ouverture">
     <div class="conteneur ouverture__grille">

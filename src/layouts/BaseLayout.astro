@@ -11,6 +11,7 @@ import WhatsAppButton from '../components/WhatsAppButton.astro';
 import AccessGate from '../components/AccessGate.astro';
 import AccessGateScript from '../components/AccessGateScript.astro';
 import { site } from '../data/site';
+import { cheminCanonique } from '../lib/seo';
 
 interface Props {
   /** Balise <title> : unique, 60 caractères maximum. */
@@ -25,7 +26,7 @@ interface Props {
   classeCorps?: string;
 }
 const { title, description, jsonLd = [], image = '/og-image.jpg', classeCorps } = Astro.props;
-const chemin = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+const chemin = cheminCanonique(Astro.url);
 const canonique = new URL(chemin, Astro.site).href;
 const imagePartage = new URL(image, Astro.site).href;
 ---

@@ -1,0 +1,86 @@
+// Référencement : chemins canoniques et données structurées schema.org (JSON-LD).
+// Seules les informations confirmées y figurent. Téléphone, e-mail et adresse postale
+// s'ajouteront au lancement, une fois validés par Sud Signature (cf. e-mail à Théo).
+import { getImage } from 'astro:assets';
+import medaillon from '../assets/brand/medaillon.png';
+import { site } from '../data/site';
+import { services } from '../data/services';
+import type { Logement } from '../data/logements';
+
+/** Étape du fil d'Ariane ; la dernière désigne la page courante. */
+export type Maillon = { libelle: string; href?: string };
+
+/** Chemin canonique d'une page : sans extension .html ni /index final. */
+export function cheminCanonique(url: URL): string {
+  return url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+}
+
+const adresse = (ville: string) => ({
+  '@type': 'PostalAddress',
+  addressLocality: ville,
+  addressRegion: 'Occitanie',
+  addressCountry: 'FR',
+});
+
+/** Fiche de l'entreprise, publiée sur l'accueil et la page contact. */
+export async function entrepriseLocale(base: URL) {
+  const logo = await getImage({ src: medaillon, width: 512, format: 'png' });
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    '@id': new URL('/#entreprise', base).href,
+    name: site.nom,
+    description: site.sousTexte,
+    slogan: site.signature,
+    url: new URL('/', base).href,
+    logo: new URL(logo.src, base).href,
+    image: new URL('/og-image.jpg', base).href,
+    address: adresse(site.adresse.ville),
+    areaServed: { '@type': 'City', name: 'Montpellier' },
+    sameAs: [site.instagram.lien],
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: 'Services de conciergerie',
+      itemListElement: services.map((service) => ({
+        '@type': 'Offer',
+        itemOffered: { '@type': 'Service', name: service.titre, description: service.resume },
+      })),
+    },
+  };
+}
+
+/** Fil d'Ariane des pages intérieures, fidèle à celui affiché. */
+export function filAriane(maillons: Maillon[], base: URL, chemin: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: maillons.map((maillon, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: maillon.libelle,
+      item: new URL(i === maillons.length - 1 ? chemin : (maillon.href ?? chemin), base).href,
+    })),
+  };
+}
+
+/** Logement d'une fiche : capacité, équipements visibles et photos. */
+export function hebergement(logement: Logement, base: URL, chemin: string, images: string[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Accommodation',
+    name: logement.nom,
+    description: [logement.accroche, ...logement.description].join(' '),
+    url: new URL(chemin, base).href,
+    accommodationCategory: logement.type,
+    numberOfBedrooms: logement.chambres,
+    numberOfBathroomsTotal: logement.sallesDeBain,
+    occupancy: { '@type': 'QuantitativeValue', maxValue: logement.voyageurs },
+    amenityFeature: logement.equipements.map((equipement) => ({
+      '@type': 'LocationFeatureSpecification',
+      name: equipement.libelle,
+      value: true,
+    })),
+    image: images.map((src) => new URL(src, base).href),
+    address: adresse(logement.ville),
+  };
+}

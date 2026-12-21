@@ -1,9 +1,13 @@
 ---
-// Fil d'Ariane : repère de navigation sur les pages intérieures.
-export type Maillon = { libelle: string; href?: string };
+// Fil d'Ariane : repère de navigation sur les pages intérieures,
+// doublé de ses données structurées BreadcrumbList.
+import { cheminCanonique, filAriane, type Maillon } from '../lib/seo';
+export type { Maillon };
 interface Props { maillons: Maillon[] }
 const { maillons } = Astro.props;
+const donnees = filAriane(maillons, Astro.site!, cheminCanonique(Astro.url));
 ---
+<script type="application/ld+json" set:html={JSON.stringify(donnees)} />
 <nav class="fil" aria-label="Fil d’Ariane">
   <ol>
     {maillons.map((maillon, i) => (

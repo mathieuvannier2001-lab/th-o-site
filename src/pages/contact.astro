@@ -5,6 +5,9 @@ import Icone from '../components/Icone.astro';
 import ContactForm from '../components/ContactForm.astro';
 import CoastMap from '../components/CoastMap.astro';
 import { site, communes } from '../data/site';
+import { entrepriseLocale } from '../lib/seo';
+
+const entreprise = await entrepriseLocale(Astro.site!);
 
 const coordonnees = [
   { icone: 'telephone', libelle: 'Téléphone', texte: site.telephone.affichage, href: site.telephone.lien, demo: 'Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.', provisoire: true },
@@ -16,6 +19,7 @@ const coordonnees = [
 <BaseLayout
   title="Contact | Sud Signature, conciergerie à Montpellier"
   description="Contactez Sud Signature par téléphone, e-mail, WhatsApp ou Instagram, ou écrivez-nous avec le formulaire. Conciergerie à Montpellier et alentours."
+  jsonLd={[entreprise]}
 >
   <PageHero
     titre="Parlons de votre logement ou de votre séjour."
