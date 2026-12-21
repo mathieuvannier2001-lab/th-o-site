@@ -1,0 +1,23 @@
+{
+  "name": "sud-signature-site",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Site de la conciergerie Sud Signature — maquette Astro",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview --port 4321",
+    "test": "playwright test",
+    "photos": "bash scripts/prepare-photos.sh"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "astro": "7.5.2",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0"
+  }
+}

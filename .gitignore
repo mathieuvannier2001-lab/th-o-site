@@ -1,0 +1,14 @@
+# build
+dist/
+.astro/
+# deps
+node_modules/
+# netlify
+.netlify/
+# tests
+test-results/
+playwright-report/
+# plan workspaces
+.superpowers/
+# os
+.DS_Store
