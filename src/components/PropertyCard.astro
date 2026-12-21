@@ -1,0 +1,59 @@
+---
+import ArchImage from './ArchImage.astro';
+import Icone from './Icone.astro';
+import { libelleChambres, type Logement } from '../data/logements';
+
+interface Props {
+  logement: Logement;
+  /** Niveau de titre selon la page (h2 sur le catalogue, h3 sur l'accueil). */
+  niveau?: 2 | 3;
+  sizes?: string;
+}
+const { logement, niveau = 3, sizes = '(min-width: 960px) 40vw, 92vw' } = Astro.props;
+const Titre = `h${niveau}` as 'h2' | 'h3';
+const photo = logement.photos[0];
+---
+<article class="carte-logement">
+  <ArchImage src={photo.src} alt={photo.alt} sizes={sizes} ratio="4 / 5" position={photo.position} />
+  <div class="carte-logement__texte">
+    <p class="carte-logement__lieu">
+      <Icone nom="lieu" taille={16} /> {logement.ville}
+      {logement.provisoire && <span class="provisoire">à confirmer</span>}
+    </p>
+    <Titre class="carte-logement__titre">
+      <a class="carte-logement__lien" href={`/logements/${logement.slug}`}>{logement.nom}</a>
+    </Titre>
+    {logement.provisoire && <p class="carte-logement__provisoire"><span class="provisoire">nom provisoire</span></p>}
+    <p class="carte-logement__accroche">{logement.accroche}</p>
+    <ul class="carte-logement__faits" role="list">
+      <li><Icone nom="voyageurs" taille={18} /> {logement.voyageurs} voyageurs</li>
+      <li><Icone nom="logement" taille={18} /> {libelleChambres(logement)}</li>
+      <li><Icone nom="lit" taille={18} /> {logement.couchages}</li>
+    </ul>
+    <span class="carte-logement__voir" aria-hidden="true">Voir le logement</span>
+  </div>
+</article>
+
+<style>
+  .carte-logement { position: relative; display: grid; gap: 1.5rem; align-content: start; }
+  .carte-logement__texte { display: grid; gap: 0.6rem; }
+  .carte-logement__lieu { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; font-size: var(--t-petit); color: var(--gris-pierre); }
+  .carte-logement__lieu :global(.icone) { color: var(--bronze); }
+  .carte-logement__titre { font-size: var(--t-h3); }
+  .carte-logement__lien { text-decoration: none; }
+  .carte-logement__lien::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+  .carte-logement__lien:focus-visible { outline: none; }
+  .carte-logement:has(.carte-logement__lien:focus-visible) { outline: 2px solid var(--bronze); outline-offset: 6px; }
+  .carte-logement__provisoire { margin-top: -0.2rem; }
+  .carte-logement__accroche { color: var(--encre-douce); max-width: 30rem; }
+  .carte-logement__faits { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: var(--t-petit); }
+  .carte-logement__faits li { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .carte-logement__faits :global(.icone) { color: var(--bronze); }
+  .carte-logement__voir {
+    justify-self: start; margin-top: 0.4rem; font-weight: 500;
+    text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.35em;
+  }
+  .carte-logement :global(.cadre img) { transition: transform 0.8s var(--ease); }
+  .carte-logement:hover :global(.cadre img) { transform: scale(1.03); }
+  .carte-logement:hover .carte-logement__voir { text-decoration-color: currentColor; }
+</style>

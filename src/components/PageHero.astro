@@ -1,0 +1,48 @@
+---
+// Ouverture des pages intérieures : fil d'Ariane, titre, introduction, image en arche.
+import ArchImage from './ArchImage.astro';
+import Fil, { type Maillon } from './Fil.astro';
+
+interface Props {
+  titre: string;
+  intro?: string;
+  fil: Maillon[];
+  image?: ImageMetadata;
+  alt?: string;
+  position?: string;
+  /** Légende sous l'image (crédit d'une photo d'ambiance provisoire). */
+  legende?: string;
+}
+const { titre, intro, fil, image, alt = '', position, legende } = Astro.props;
+---
+<section class:list={['entete-page', { 'entete-page--image': image }]} data-section="entete">
+  <div class="conteneur entete-page__grille">
+    <div class="entete-page__texte">
+      <Fil maillons={fil} />
+      <h1>{titre}</h1>
+      {intro && <p class="lead">{intro}</p>}
+      {Astro.slots.has('default') && <div class="entete-page__actions"><slot /></div>}
+    </div>
+    {image && (
+      <figure class="entete-page__image">
+        <ArchImage src={image} alt={alt} sizes="(min-width: 960px) 34vw, 92vw" ratio="4 / 5" priorite position={position} />
+        {legende && <figcaption class="note-maquette"><span class="provisoire">provisoire</span> {legende}</figcaption>}
+      </figure>
+    )}
+  </div>
+</section>
+
+<style>
+  .entete-page { padding-block: clamp(2rem, 1.5rem + 3vw, 4.5rem) clamp(3rem, 2rem + 4vw, 6rem); }
+  .entete-page__grille { display: grid; gap: clamp(2rem, 1rem + 4vw, 4.5rem); align-items: end; }
+  .entete-page__texte { display: grid; gap: 1.25rem; align-content: start; }
+  .entete-page__texte .lead { max-width: 34rem; }
+  .entete-page__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+  .entete-page__image { display: grid; gap: 0.75rem; --ratio-force: 5 / 4; }
+  .entete-page__image figcaption { font-size: var(--t-mini); }
+
+  @media (min-width: 960px) {
+    .entete-page--image .entete-page__grille { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr); }
+    .entete-page__image { --ratio-force: 4 / 5; }
+  }
+</style>

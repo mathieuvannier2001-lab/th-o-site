@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Page introuvable | Sud Signature" description="Cette page n’existe pas ou a été déplacée.">
+  <section class="introuvable">
+    <div class="conteneur introuvable__contenu">
+      <p class="introuvable__code" aria-hidden="true">404</p>
+      <h1>Cette page est introuvable.</h1>
+      <p class="lead">L’adresse est peut-être incomplète, ou la page a été déplacée.</p>
+      <div class="introuvable__actions">
+        <a class="bouton" href="/">Retour à l’accueil</a>
+        <a class="bouton bouton--clair" href="/logements">Nos logements</a>
+        <a class="bouton bouton--clair" href="/contact">Contact</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .introuvable { padding-block: clamp(4rem, 3rem + 6vw, 9rem); }
+  .introuvable__contenu { display: grid; justify-items: center; text-align: center; gap: 1.25rem; max-width: 40rem; }
+  .introuvable__code { font-family: var(--f-titre); font-size: clamp(4rem, 3rem + 6vw, 7rem); line-height: 1; color: var(--sable); }
+  .introuvable__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.75rem; }
+</style>

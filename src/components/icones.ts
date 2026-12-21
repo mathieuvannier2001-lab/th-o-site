@@ -31,6 +31,19 @@ import lamp from 'lucide-static/icons/lamp.svg?raw';
 import bath from 'lucide-static/icons/bath.svg?raw';
 import utensils from 'lucide-static/icons/utensils-crossed.svg?raw';
 import houseHeart from 'lucide-static/icons/house-plus.svg?raw';
+import megaphone from 'lucide-static/icons/megaphone.svg?raw';
+import squarePen from 'lucide-static/icons/square-pen.svg?raw';
+import clock from 'lucide-static/icons/clock.svg?raw';
+import info from 'lucide-static/icons/info.svg?raw';
+import eye from 'lucide-static/icons/eye.svg?raw';
+import doorOpen from 'lucide-static/icons/door-open.svg?raw';
+import quote from 'lucide-static/icons/quote.svg?raw';
+import check from 'lucide-static/icons/check.svg?raw';
+import ruler from 'lucide-static/icons/ruler.svg?raw';
+import images from 'lucide-static/icons/images.svg?raw';
+import handHeart from 'lucide-static/icons/hand-heart.svg?raw';
+import notebookPen from 'lucide-static/icons/notebook-pen.svg?raw';
+import house from 'lucide-static/icons/house.svg?raw';
 import whatsapp from 'simple-icons/icons/whatsapp.svg?raw';
 import instagram from 'simple-icons/icons/instagram.svg?raw';
 import airbnb from 'simple-icons/icons/airbnb.svg?raw';
@@ -43,7 +56,9 @@ export const traits = {
   message: messageCircle, telephone: phone, email: mail, lieu: mapPin, linge: shirt,
   canape: sofa, laveVaisselle: washingMachine, suivi: clipboardCheck, accueil: heartHandshake,
   precedent: chevronLeft, suivant: chevronRight, fermer: x, externe: arrowUpRight, lampe: lamp,
-  salleDeBain: bath, couverts: utensils, maison: houseHeart,
+  salleDeBain: bath, couverts: utensils, maison: houseHeart, commercialisation: megaphone,
+  annonce: squarePen, horloge: clock, info, transparence: eye, arrivee: doorOpen, citation: quote,
+  coche: check, surface: ruler, galerie: images, soin: handHeart, etude: notebookPen, logement: house,
 } as const;
 
 export const marques = { whatsapp, instagram, airbnb, booking } as const;

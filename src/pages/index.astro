@@ -1,12 +1,254 @@
 ---
+import '@fontsource/allura/latin-400.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { site } from '../data/site';
+import ArchImage from '../components/ArchImage.astro';
+import Icone from '../components/Icone.astro';
+import ServiceList from '../components/ServiceList.astro';
+import PropertyCard from '../components/PropertyCard.astro';
+import CoastMap from '../components/CoastMap.astro';
+import Testimonials from '../components/Testimonials.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import { site, communes } from '../data/site';
+import { logements } from '../data/logements';
+import { engagements } from '../data/services';
+import { ambiance } from '../data/credits';
+import porteProprietaire from '../assets/logements/appartement/sejour-canape.jpg';
+import porteVoyageur from '../assets/logements/studio/lit-suspensions.jpg';
+import detailCafe from '../assets/logements/appartement/detail-cafe.jpg';
 ---
 <BaseLayout
-  title="Sud Signature | Conciergerie Airbnb à Montpellier"
-  description="Conciergerie premium à Montpellier et sur le littoral : gestion de locations saisonnières pour les propriétaires, logements soignés pour les voyageurs."
+  title="Conciergerie Airbnb à Montpellier | Sud Signature"
+  description="Sud Signature, conciergerie de location courte durée à Montpellier et alentours : annonces, réservations, accueil des voyageurs, ménage et linge."
 >
-  <section class="conteneur section">
-    <h1>{site.accroche}</h1>
+  <section class="ouverture" data-section="ouverture">
+    <div class="conteneur ouverture__grille">
+      <div class="ouverture__texte">
+        <h1>{site.accroche}</h1>
+        <p class="lead">{site.sousTexte}</p>
+      </div>
+
+      <div class="ouverture__portes">
+        <article class="porte-entree">
+          <ArchImage
+            src={porteProprietaire}
+            alt="Séjour d’un appartement accompagné par Sud Signature, canapé clair et tables basses en pierre"
+            sizes="(min-width: 960px) 22vw, 46vw"
+            ratio="3 / 4"
+            priorite
+          />
+          <div class="porte-entree__texte">
+            <h2>Je suis propriétaire</h2>
+            <p>Confiez la gestion de votre location saisonnière.</p>
+            <a class="bouton porte-entree__lien" href="/proprietaires">Confier mon logement</a>
+          </div>
+        </article>
+        <article class="porte-entree porte-entree--voyageur">
+          <ArchImage
+            src={porteVoyageur}
+            alt="Lit double préparé avec serviettes roulées, sous les poutres d’un studio"
+            sizes="(min-width: 960px) 22vw, 46vw"
+            ratio="3 / 4"
+            priorite
+          />
+          <div class="porte-entree__texte">
+            <h2>Je cherche un logement</h2>
+            <p>Des séjours soignés à Montpellier et alentours.</p>
+            <a class="bouton bouton--clair porte-entree__lien" href="/logements">Découvrir nos logements</a>
+          </div>
+        </article>
+      </div>
+    </div>
   </section>
+
+  <section class="section presentation" data-section="presentation" aria-labelledby="presentation-titre">
+    <div class="conteneur presentation__grille">
+      <figure class="presentation__image">
+        <ArchImage
+          src={ambiance.palavasCouchant.src}
+          alt={ambiance.palavasCouchant.alt}
+          sizes="(min-width: 960px) 30vw, 70vw"
+          ratio="3 / 4"
+        />
+        <figcaption class="note-maquette"><span class="provisoire">photo d’ambiance</span> {ambiance.palavasCouchant.auteur}, Unsplash</figcaption>
+      </figure>
+      <div class="presentation__texte">
+        <h2 id="presentation-titre">Une conciergerie à taille humaine, entre Montpellier et la mer.</h2>
+        <p class="lead">
+          Sud Signature accompagne les propriétaires de logements en location courte durée et accueille leurs voyageurs,
+          avec le soin d’une maison d’hôtes et la rigueur d’une gestion suivie.
+        </p>
+        <p>
+          De la mise en valeur du logement à l’accueil des voyageurs, nous prenons en charge chaque étape pour que votre bien
+          soit présenté et entretenu avec le même soin, séjour après séjour.
+        </p>
+        <p class="signature-manuscrite">{site.signature}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--pierre" data-section="services" aria-labelledby="services-titre">
+    <div class="conteneur">
+      <div class="entete-section">
+        <h2 id="services-titre">Nos services</h2>
+        <p class="lead">De l’annonce au départ des voyageurs, cinq savoir-faire réunis pour que votre logement soit présenté, réservé et entretenu avec soin.</p>
+      </div>
+      <ServiceList />
+      <p class="suite"><a class="lien-fleche" href="/services">Découvrir le détail de nos services</a></p>
+    </div>
+  </section>
+
+  <section class="section" data-section="logements" aria-labelledby="logements-titre">
+    <div class="conteneur">
+      <div class="entete-section">
+        <h2 id="logements-titre">Nos logements</h2>
+        <p class="lead">Des logements préparés avec soin, à réserver sur Airbnb ou Booking.com.</p>
+      </div>
+      <div class="selection">
+        {logements.map((logement) => <PropertyCard logement={logement} />)}
+      </div>
+      <p class="suite"><a class="lien-fleche" href="/logements">Voir tous les logements</a></p>
+    </div>
+  </section>
+
+  <section class="section section--sable pourquoi" data-section="pourquoi" aria-labelledby="pourquoi-titre">
+    <div class="conteneur pourquoi__grille">
+      <div class="pourquoi__intro">
+        <h2 id="pourquoi-titre">Pourquoi choisir Sud Signature</h2>
+        <p class="note-maquette"><span class="provisoire">provisoire</span> Engagements proposés, à valider.</p>
+        <ArchImage
+          src={detailCafe}
+          alt="Machine à café et coffret de capsules préparés pour l’arrivée des voyageurs"
+          sizes="(min-width: 960px) 22vw, 50vw"
+          ratio="4 / 5"
+          class="pourquoi__image"
+        />
+      </div>
+      <ul class="engagements" role="list">
+        {engagements.map((engagement) => (
+          <li>
+            <Icone nom={engagement.icone} taille={28} trait={1.2} />
+            <h3>{engagement.titre}</h3>
+            <p>{engagement.texte}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section zone" data-section="zone" aria-labelledby="zone-titre">
+    <div class="conteneur zone__grille">
+      <div class="zone__texte">
+        <h2 id="zone-titre">Notre zone d’intervention</h2>
+        <p class="lead">Montpellier et ses alentours, de la ville jusqu’au littoral.</p>
+        <ul class="zone__communes" role="list">
+          {communes.map((commune) => (
+            <li>
+              {commune.slug
+                ? <a href={`/${commune.slug}`}>{commune.nom}</a>
+                : <span>{commune.nom}</span>}
+              {commune.provisoire && <span class="provisoire">à confirmer</span>}
+            </li>
+          ))}
+        </ul>
+        <p class="discret">La liste des communes desservies sera confirmée avant la mise en ligne.</p>
+      </div>
+      <CoastMap id="carte-accueil" />
+    </div>
+  </section>
+
+  <Testimonials />
+
+  <CtaFinal
+    titre="Parlons de votre logement."
+    texte="Un projet de location saisonnière, une question sur nos services ? Nous vous répondons personnellement."
+  >
+    <a class="bouton bouton--champagne" href="/proprietaires#etude">Demander une étude personnalisée</a>
+    <a class="bouton bouton--ligne-nuit" href="/contact">Nous écrire</a>
+    <a class="lien-nuit" href={site.whatsapp.lien} data-demo="Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.">Échanger sur WhatsApp</a>
+  </CtaFinal>
 </BaseLayout>
+
+<style>
+  /* Ouverture : deux portes en arche, propriétaires et voyageurs */
+  .ouverture { padding-block: clamp(1.75rem, 1rem + 3vw, 4rem) clamp(3.5rem, 2rem + 5vw, 7rem); }
+  .ouverture__grille { display: grid; gap: clamp(2rem, 1.25rem + 3vw, 3.5rem); align-items: center; }
+  .ouverture__texte { display: grid; gap: 1.25rem; }
+  .ouverture__texte .lead { max-width: 33rem; }
+  .ouverture__portes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.85rem, 0.5rem + 1.5vw, 1.75rem); align-items: start; }
+  .porte-entree { position: relative; display: grid; gap: 1rem; }
+  .porte-entree__texte { display: grid; gap: 0.45rem; justify-items: start; }
+  .porte-entree h2 { font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.65rem); line-height: 1.2; }
+  .porte-entree p { font-size: var(--t-petit); color: var(--encre-douce); }
+  .porte-entree__lien { margin-top: 0.45rem; font-size: 0.95rem; padding-inline: 1rem; }
+  .porte-entree__lien::after { content: ''; position: absolute; inset: 0; }
+
+  @media (max-width: 599px) {
+    .ouverture__portes { --ratio-force: 4 / 5; }
+    .porte-entree__texte p { display: none; }
+    .porte-entree__lien {
+      min-height: 0; padding: 0; border: 0; background: none; color: var(--encre); text-align: left;
+      text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.35em;
+    }
+  }
+  @media (min-width: 960px) {
+    .ouverture__grille { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 4rem; }
+    .porte-entree--voyageur { margin-top: 4.5rem; }
+  }
+
+  /* Un seul mouvement orchestré : les portes s'ouvrent au chargement */
+  @media (prefers-reduced-motion: no-preference) {
+    .ouverture__texte > * { animation: apparaitre 0.9s var(--ease) both; }
+    .ouverture__texte > .lead { animation-delay: 0.12s; }
+    .porte-entree :global(.cadre) { animation: ouvrir 1.25s cubic-bezier(0.65, 0, 0.35, 1) both; animation-delay: 0.2s; }
+    .porte-entree--voyageur :global(.cadre) { animation-delay: 0.38s; }
+    .porte-entree :global(.cadre img) { animation: approcher 1.8s var(--ease) both; animation-delay: 0.2s; }
+    .porte-entree__texte { animation: apparaitre 0.8s var(--ease) both; animation-delay: 0.85s; }
+  }
+  @keyframes apparaitre { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes ouvrir { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes approcher { from { transform: scale(1.14); } }
+
+  /* Présentation */
+  .presentation__grille { display: grid; gap: clamp(2.5rem, 1.5rem + 4vw, 5rem); align-items: center; }
+  .presentation__image { display: grid; gap: 0.75rem; max-width: 24rem; }
+  .presentation__image figcaption { font-size: var(--t-mini); }
+  .presentation__texte { display: grid; gap: 1.25rem; max-width: 38rem; }
+  .signature-manuscrite {
+    font-family: 'Allura', cursive; font-size: clamp(2.1rem, 1.6rem + 2vw, 3rem); line-height: 1.1; color: var(--bronze);
+    margin-top: 0.5rem;
+  }
+  @media (min-width: 960px) {
+    .presentation__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  }
+
+  .suite { margin-top: clamp(2rem, 1.5rem + 2vw, 3rem); }
+
+  /* Sélection de logements */
+  .selection { display: grid; gap: 3rem 2.5rem; }
+  @media (min-width: 760px) { .selection { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 960px) { .selection > :global(:nth-child(2)) { margin-top: 5rem; } }
+
+  /* Pourquoi nous choisir */
+  .pourquoi__grille { display: grid; gap: 2.5rem 4rem; }
+  .pourquoi__intro { display: grid; gap: 1.25rem; align-content: start; }
+  .pourquoi__intro :global(.pourquoi__image) { width: min(15rem, 60%); margin-top: 1rem; }
+  .engagements { list-style: none; padding: 0; display: grid; gap: 2rem 2.5rem; }
+  .engagements li { display: grid; gap: 0.6rem; align-content: start; padding-top: 1.5rem; border-top: 1px solid #cdb995; }
+  .engagements :global(.icone) { color: var(--bronze); }
+  .engagements h3 { font-size: 1.35rem; }
+  .engagements p { color: var(--encre-douce); }
+  @media (min-width: 700px) { .engagements { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 960px) { .pourquoi__grille { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); } }
+
+  /* Zone d'intervention */
+  .zone__grille { display: grid; gap: 3rem; align-items: center; }
+  .zone__texte { display: grid; gap: 1.25rem; align-content: start; }
+  .zone__communes { list-style: none; padding: 0; display: grid; border-top: var(--filet); }
+  .zone__communes li {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.85rem 0; border-bottom: var(--filet); font-family: var(--f-titre); font-size: 1.3rem;
+  }
+  .zone__communes a { text-decoration-color: var(--champagne); }
+  .zone__grille :global(.carte) { max-width: 30rem; width: 100%; justify-self: center; }
+  @media (min-width: 960px) { .zone__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5rem; } }
+</style>

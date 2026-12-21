@@ -1,0 +1,38 @@
+/* Formulaires : champs larges, lisibles, erreurs explicites. */
+.champ { display: grid; gap: 0.45rem; align-content: start; }
+.champ label, .groupe-choix legend { font-weight: 500; font-size: 1rem; }
+.champ__facultatif { font-weight: 400; color: var(--gris-pierre); }
+.champ__aide { font-size: var(--t-petit); color: var(--gris-pierre); }
+.champ__saisie { position: relative; }
+.champ input:not([type='checkbox'], [type='radio']), .champ select, .champ textarea {
+  width: 100%; min-height: 3.1rem; padding: 0.7rem 0.95rem;
+  background: #fffdf9; border: 1px solid #a99a86; border-radius: var(--rayon);
+  font-size: 1rem; line-height: 1.4;
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+.champ textarea { min-height: 8rem; resize: vertical; }
+.champ select {
+  appearance: none; padding-right: 2.5rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--encre) 50%), linear-gradient(135deg, var(--encre) 50%, transparent 50%);
+  background-position: calc(100% - 1.25rem) 55%, calc(100% - 0.9rem) 55%;
+  background-size: 0.35rem 0.35rem; background-repeat: no-repeat;
+}
+.champ input:not([type='checkbox'], [type='radio']):hover, .champ select:hover, .champ textarea:hover { border-color: var(--encre-douce); }
+.champ input:not([type='checkbox'], [type='radio']):focus-visible, .champ select:focus-visible, .champ textarea:focus-visible {
+  outline: none; border-color: var(--encre); box-shadow: 0 0 0 3px rgb(198 165 110 / 0.45);
+}
+.champ__saisie:has(.champ__suffixe) input { padding-right: 3rem; }
+.champ__suffixe { position: absolute; right: 0.95rem; top: 50%; transform: translateY(-50%); color: var(--gris-pierre); pointer-events: none; }
+[aria-invalid='true'] { border-color: var(--erreur) !important; }
+.champ__erreur { color: var(--erreur); font-size: var(--t-petit); font-weight: 500; }
+
+.groupe-choix { border: 0; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.groupe-choix legend { padding: 0; margin-bottom: 0.6rem; }
+.choix { display: flex; gap: 0.75rem; align-items: flex-start; cursor: pointer; line-height: 1.5; }
+.choix input { flex: none; width: 1.3rem; height: 1.3rem; margin: 0.1rem 0 0; accent-color: var(--encre); }
+.choix--pastille {
+  align-items: center; padding: 0.7rem 0.95rem; border: 1px solid var(--sable); border-radius: var(--rayon); background: #fffdf9;
+}
+.choix--pastille:has(input:checked) { border-color: var(--encre); background: var(--chaux); }
+.consentement { font-size: var(--t-petit); color: var(--encre-douce); }
+.consentement a { color: var(--encre); }

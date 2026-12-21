@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import ArchImage from '../components/ArchImage.astro';
+import Icone from '../components/Icone.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import { services } from '../data/services';
+import { ambiance } from '../data/credits';
+import sejourCanape from '../assets/logements/appartement/sejour-canape.jpg';
+import coinRepas from '../assets/logements/appartement/coin-repas.jpg';
+import cafe from '../assets/logements/appartement/detail-cafe.jpg';
+import litServiettes from '../assets/logements/studio/lit-suspensions.jpg';
+import kitchenette from '../assets/logements/studio/kitchenette.jpg';
+
+const visuels: Record<string, { src: ImageMetadata; alt: string; credit?: string }> = {
+  commercialisation: { src: sejourCanape, alt: 'Séjour mis en valeur pour une annonce : canapé clair, coussins et tableaux' },
+  reservations: { src: coinRepas, alt: 'Coin repas dressé avec sets de table, prêt pour l’arrivée des voyageurs' },
+  accueil: { src: cafe, alt: 'Machine à café et capsules mises à disposition des voyageurs' },
+  entretien: { src: litServiettes, alt: 'Lit double fait, avec serviettes roulées posées sur le plaid' },
+  tarification: { src: ambiance.grandeMotte.src, alt: ambiance.grandeMotte.alt, credit: ambiance.grandeMotte.auteur },
+};
+---
+<BaseLayout
+  title="Services de conciergerie et gestion Airbnb | Sud Signature"
+  description="Commercialisation, réservations, accueil des voyageurs, ménage et linge, optimisation tarifaire : les services de conciergerie de Sud Signature à Montpellier."
+>
+  <PageHero
+    titre="Nos services de conciergerie, de l’annonce au départ des voyageurs."
+    intro="Cinq services complémentaires pour gérer votre location saisonnière à Montpellier et alentours. Leur périmètre exact est défini avec vous."
+    fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Nos services' }]}
+    image={kitchenette}
+    alt="Coin cuisine d’un studio avec évier, plaque de cuisson et machine à café"
+  >
+    <a class="bouton" href="/proprietaires#etude">Demander une étude personnalisée</a>
+  </PageHero>
+
+  <div class="services">
+    {services.map((service, i) => (
+      <section class:list={['service', { 'service--inverse': i % 2 === 1, 'section--pierre': i % 2 === 1 }]} id={service.slug} aria-labelledby={`${service.slug}-titre`}>
+        <div class="conteneur service__grille">
+          <figure class="service__image">
+            <ArchImage src={visuels[service.slug].src} alt={visuels[service.slug].alt} sizes="(min-width: 960px) 30vw, 80vw" ratio="4 / 5" />
+            {visuels[service.slug].credit && (
+              <figcaption class="note-maquette"><span class="provisoire">photo d’ambiance</span> {visuels[service.slug].credit}, Unsplash</figcaption>
+            )}
+          </figure>
+          <div class="service__texte">
+            <Icone nom={service.icone} taille={32} trait={1.15} class="service__icone" />
+            <h2 id={`${service.slug}-titre`}>{service.titre}</h2>
+            <p class="lead">{service.resume}</p>
+            <ul class="liste-coches" role="list">
+              {service.details.map((detail) => <li><Icone nom="coche" taille={18} /> {detail}</li>)}
+            </ul>
+          </div>
+        </div>
+      </section>
+    ))}
+  </div>
+
+  <section class="section perimetre" aria-labelledby="perimetre-titre">
+    <div class="conteneur perimetre__ligne">
+      <h2 id="perimetre-titre">Un accompagnement défini ensemble</h2>
+      <p>
+        Les services retenus, les modalités d’accueil des voyageurs et l’activation de la tarification dynamique sont précisés
+        avec chaque propriétaire. Les textes de cette page seront ajustés au périmètre réel de l’activité.
+      </p>
+    </div>
+  </section>
+
+  <CtaFinal
+    titre="Parlons de votre logement."
+    texte="Nous vous proposons l’accompagnement qui correspond à votre bien et à vos attentes."
+  >
+    <a class="bouton bouton--champagne" href="/proprietaires#etude">Demander une étude personnalisée</a>
+    <a class="bouton bouton--ligne-nuit" href="/contact">Nous écrire</a>
+  </CtaFinal>
+</BaseLayout>
+
+<style>
+  .service { padding-block: clamp(3.5rem, 2.5rem + 4vw, 6.5rem); }
+  .service__grille { display: grid; gap: 2.5rem 5rem; align-items: center; }
+  .service__image { display: grid; gap: 0.75rem; width: min(100%, 26rem); }
+  .service__image figcaption { font-size: var(--t-mini); }
+  .service__texte { display: grid; gap: 1.1rem; max-width: 34rem; }
+  .service__texte :global(.service__icone) { color: var(--bronze); }
+  .service__texte .liste-coches { margin-top: 0.5rem; }
+  @media (min-width: 960px) {
+    .service__grille { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+    .service--inverse .service__image { order: 2; justify-self: end; }
+  }
+  .perimetre__ligne { display: grid; gap: 1.25rem; max-width: 48rem; }
+  .perimetre__ligne p { color: var(--encre-douce); }
+</style>

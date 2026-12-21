@@ -15,5 +15,21 @@ export const test = base.extend<{ deverrouille: void }>({
 
 export { expect };
 
-/** Pages existantes du site (complétée au fil des tâches). */
-export const PAGES = ['/'];
+/** Logements de la maquette (noms provisoires). */
+export const SLUGS = ['appartement-travertin', 'studio-atelier'];
+
+/** Pages existantes du site. */
+export const PAGES = [
+  '/',
+  '/proprietaires',
+  '/logements',
+  ...SLUGS.map((slug) => `/logements/${slug}`),
+  '/services',
+  '/a-propos',
+  '/contact',
+  '/conciergerie-montpellier',
+  '/mentions-legales',
+  '/confidentialite',
+  '/cookies',
+  '/merci',
+];

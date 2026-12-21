@@ -31,7 +31,15 @@ const empreinte = createHash('sha256').update(site.codeAcces.trim().toUpperCase(
         return hex === empreinte;
       });
     }
-    if (code) verifier(code).then(function (ok) { if (ok) ouvrir(); });
+    function signalerErreur() {
+      var afficher = function () {
+        var erreur = document.getElementById('porte-erreur');
+        if (erreur) erreur.hidden = false;
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afficher);
+      else afficher();
+    }
+    if (code !== null) verifier(code).then(function (ok) { if (ok) ouvrir(); else signalerErreur(); });
 
     document.addEventListener('DOMContentLoaded', function () {
       var form = document.getElementById('porte-form');

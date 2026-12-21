@@ -1,0 +1,131 @@
+---
+// Formulaire de demande d'étude personnalisée (Netlify Forms, notification par e-mail).
+// Trois étapes avec JavaScript ; sans JavaScript, tout s'affiche et l'envoi reste natif.
+import Champ from './Champ.astro';
+import Icone from './Icone.astro';
+import '../styles/formulaires.css';
+
+const reperes = ['Le logement', 'Vos coordonnées', 'Votre demande'];
+---
+<form
+  name="etude-proprietaire"
+  method="POST"
+  action="/merci"
+  data-netlify="true"
+  netlify-honeypot="bot-field"
+  class="etude"
+  data-valider
+>
+  <input type="hidden" name="form-name" value="etude-proprietaire" />
+  <div hidden>
+    <label>Ne pas remplir ce champ <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+  </div>
+
+  <ol class="etude__reperes" data-navigation hidden>
+    {reperes.map((libelle, i) => (
+      <li data-repere>
+        <span class="etude__numero" aria-hidden="true">{i + 1}</span>
+        <span class="etude__libelle">{libelle}</span>
+        <Icone nom="coche" taille={14} class="etude__fait" />
+      </li>
+    ))}
+  </ol>
+  <p class="sr-only" data-statut aria-live="polite"></p>
+
+  <fieldset class="etude__etape" data-etape="1">
+    <legend>Le logement</legend>
+    <div class="etude__grille">
+      <Champ nom="ville" libelle="Ville du logement" requis autocomplete="address-level2" manquant="Indiquez la ville du logement." class="etude__large" />
+      <Champ
+        nom="type_logement" libelle="Type de logement" type="select" requis
+        options={['Appartement', 'Studio', 'Maison', 'Villa', 'Autre']}
+        manquant="Choisissez le type de logement." class="etude__large"
+      />
+      <Champ nom="surface" libelle="Surface" type="number" inputmode="numeric" min={5} max={2000} suffixe="m²" invalide="Indiquez une surface en m², par exemple 45." />
+      <Champ nom="chambres" libelle="Chambres" type="number" inputmode="numeric" min={0} max={30} invalide="Indiquez un nombre de chambres, par exemple 2." />
+      <Champ nom="capacite" libelle="Capacité (couchages)" type="number" inputmode="numeric" min={1} max={40} invalide="Indiquez le nombre de couchages, par exemple 4." class="etude__large" />
+    </div>
+    <div class="etude__actions" data-navigation hidden>
+      <button type="button" class="bouton" data-suivant>Continuer</button>
+    </div>
+  </fieldset>
+
+  <fieldset class="etude__etape" data-etape="2">
+    <legend>Vos coordonnées</legend>
+    <div class="etude__grille">
+      <Champ nom="nom" libelle="Nom" requis autocomplete="family-name" manquant="Indiquez votre nom." />
+      <Champ nom="prenom" libelle="Prénom" requis autocomplete="given-name" manquant="Indiquez votre prénom." />
+      <Champ
+        nom="email" libelle="E-mail" type="email" requis autocomplete="email" inputmode="email"
+        manquant="Indiquez votre adresse e-mail." invalide="Indiquez une adresse e-mail valide, par exemple nom@domaine.fr."
+        class="etude__large"
+      />
+      <Champ
+        nom="telephone" libelle="Téléphone" type="tel" requis autocomplete="tel" inputmode="tel" pattern="[0-9 +().\-]{10,20}"
+        manquant="Indiquez votre numéro de téléphone." invalide="Indiquez un numéro de téléphone valide, par exemple 06 12 34 56 78."
+        class="etude__large"
+      />
+    </div>
+    <div class="etude__actions" data-navigation hidden>
+      <button type="button" class="bouton bouton--clair" data-precedent>Retour</button>
+      <button type="button" class="bouton" data-suivant>Continuer</button>
+    </div>
+  </fieldset>
+
+  <fieldset class="etude__etape" data-etape="3">
+    <legend>Votre demande</legend>
+    <div class="etude__grille">
+      <Champ
+        nom="message" libelle="Votre message" type="textarea" lignes={5} class="etude__large"
+        aide="Disponibilités, situation actuelle du logement, questions : tout ce qui nous aide à préparer l’échange."
+      />
+      <div class="champ etude__large">
+        <label class="choix consentement">
+          <input type="checkbox" name="consentement" value="oui" required aria-describedby="erreur-consentement" data-manquant="Cochez cette case pour que nous puissions vous recontacter." />
+          <span>J’accepte que Sud Signature utilise ces informations pour me recontacter au sujet de ma demande. Plus de détails dans notre <a href="/confidentialite">politique de confidentialité</a>.</span>
+        </label>
+        <p class="champ__erreur" id="erreur-consentement" hidden></p>
+      </div>
+    </div>
+    <div class="etude__actions">
+      <button type="button" class="bouton bouton--clair" data-precedent data-navigation hidden>Retour</button>
+      <button type="submit" class="bouton">Envoyer ma demande</button>
+    </div>
+  </fieldset>
+</form>
+
+<script>
+  import '../scripts/formulaires';
+</script>
+
+<style>
+  .etude { display: grid; gap: 1.75rem; scroll-margin-top: calc(var(--header-h) + 1.5rem); }
+  .etude__reperes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .etude__reperes li {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; padding-top: 0.75rem;
+    border-top: 2px solid var(--sable); color: var(--gris-pierre); font-size: var(--t-mini); line-height: 1.3;
+  }
+  .etude__reperes li[aria-current='step'] { border-color: var(--encre); color: var(--encre); font-weight: 500; }
+  .etude__reperes li[data-fait] { border-color: var(--bronze); color: var(--encre-douce); }
+  .etude__numero {
+    flex: none; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px 999px 0 0;
+    border: 1px solid currentColor; font-family: var(--f-titre); font-size: 0.85rem;
+  }
+  .etude__reperes :global(.etude__fait) { display: none; color: var(--bronze); }
+  .etude__reperes li[data-fait] .etude__numero { display: none; }
+  .etude__reperes li[data-fait] :global(.etude__fait) { display: block; }
+  .etude__etape { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 1.25rem; }
+  .etude__etape legend { padding: 0; margin-bottom: 1.1rem; font-family: var(--f-titre); font-size: var(--t-h3); }
+  .etude:not(.est-par-etapes) .etude__etape + .etude__etape { padding-top: 1.75rem; border-top: var(--filet); }
+  .etude__grille { display: grid; gap: 1.1rem 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .etude__grille > :global(*) { grid-column: 1 / -1; }
+  .etude__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; margin-top: 0.5rem; }
+  .etude__actions .bouton:last-child { margin-left: auto; }
+  @media (min-width: 560px) {
+    .etude__grille > :global(.champ:not(.etude__large)) { grid-column: auto; }
+    .etude__reperes li { font-size: var(--t-petit); }
+  }
+  @media (min-width: 700px) {
+    .etude__reperes li { flex-direction: row; align-items: center; gap: 0.55rem; }
+  }
+</style>

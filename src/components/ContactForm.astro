@@ -1,0 +1,62 @@
+---
+// Formulaire de contact court (Netlify Forms, notification par e-mail).
+import Champ from './Champ.astro';
+import '../styles/formulaires.css';
+
+const profils = [
+  { valeur: 'proprietaire', libelle: 'Je suis propriétaire' },
+  { valeur: 'voyageur', libelle: 'Je suis voyageur ou voyageuse' },
+  { valeur: 'autre', libelle: 'Autre demande' },
+];
+---
+<form name="contact" method="POST" action="/merci" data-netlify="true" netlify-honeypot="bot-field" class="contact-form" data-valider>
+  <input type="hidden" name="form-name" value="contact" />
+  <div hidden>
+    <label>Ne pas remplir ce champ <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+  </div>
+
+  <fieldset class="groupe-choix">
+    <legend>Vous êtes <span class="champ__facultatif">(facultatif)</span></legend>
+    <div class="contact-form__profils">
+      {profils.map((profil) => (
+        <label class="choix choix--pastille">
+          <input type="radio" name="profil" value={profil.valeur} />
+          <span>{profil.libelle}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+
+  <Champ nom="nom" libelle="Nom et prénom" requis autocomplete="name" manquant="Indiquez votre nom." />
+  <div class="contact-form__duo">
+    <Champ
+      nom="email" libelle="E-mail" type="email" requis autocomplete="email" inputmode="email"
+      manquant="Indiquez votre adresse e-mail." invalide="Indiquez une adresse e-mail valide, par exemple nom@domaine.fr."
+    />
+    <Champ nom="telephone" libelle="Téléphone" type="tel" autocomplete="tel" inputmode="tel" pattern="[0-9 +().\-]{10,20}" invalide="Indiquez un numéro de téléphone valide, par exemple 06 12 34 56 78." />
+  </div>
+  <Champ nom="message" libelle="Votre message" type="textarea" requis lignes={5} manquant="Écrivez votre message." />
+
+  <div class="champ">
+    <label class="choix consentement">
+      <input type="checkbox" name="consentement" value="oui" required aria-describedby="erreur-consentement" data-manquant="Cochez cette case pour que nous puissions vous répondre." />
+      <span>J’accepte que Sud Signature utilise ces informations pour répondre à mon message. Plus de détails dans notre <a href="/confidentialite">politique de confidentialité</a>.</span>
+    </label>
+    <p class="champ__erreur" id="erreur-consentement" hidden></p>
+  </div>
+
+  <div><button type="submit" class="bouton">Envoyer le message</button></div>
+</form>
+
+<script>
+  import '../scripts/formulaires';
+</script>
+
+<style>
+  .contact-form { display: grid; gap: 1.2rem; }
+  .contact-form__profils { display: grid; gap: 0.5rem; }
+  .contact-form__duo { display: grid; gap: 1.2rem; }
+  @media (min-width: 560px) {
+    .contact-form__duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  }
+</style>

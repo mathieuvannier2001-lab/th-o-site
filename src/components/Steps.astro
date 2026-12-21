@@ -1,0 +1,39 @@
+---
+// Méthode en étapes : une vraie séquence, d'où la numérotation.
+import type { Etape } from '../data/etapes';
+interface Props { etapes: Etape[] }
+const { etapes } = Astro.props;
+---
+<ol class="etapes" role="list">
+  {etapes.map((etape, i) => (
+    <li class="etapes__item">
+      <span class="etapes__numero" aria-hidden="true">{i + 1}</span>
+      <div class="etapes__texte">
+        <h3>{etape.titre}</h3>
+        <p>{etape.texte}</p>
+      </div>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .etapes { list-style: none; padding: 0; display: grid; gap: 0; counter-reset: etape; }
+  .etapes__item { position: relative; display: grid; grid-template-columns: 3.25rem 1fr; gap: 1.25rem; padding-bottom: 2rem; }
+  .etapes__item:not(:last-child)::before {
+    content: ''; position: absolute; left: calc(1.625rem - 0.5px); top: 3.6rem; bottom: 0.4rem; width: 1px; background: var(--sable);
+  }
+  .etapes__numero {
+    display: grid; place-items: center; width: 3.25rem; height: 3.6rem; padding-top: 0.35rem;
+    border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche);
+    font-family: var(--f-titre); font-size: 1.45rem; color: var(--bronze);
+  }
+  .etapes__texte { display: grid; gap: 0.4rem; padding-top: 0.6rem; }
+  .etapes__texte h3 { font-size: 1.3rem; }
+  .etapes__texte p { color: var(--encre-douce); max-width: 30rem; }
+
+  @media (min-width: 1100px) {
+    .etapes { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.75rem; }
+    .etapes__item { grid-template-columns: 1fr; gap: 1.1rem; padding-bottom: 0; }
+    .etapes__item:not(:last-child)::before { left: 3.6rem; right: -1.75rem; top: 1.8rem; bottom: auto; width: auto; height: 1px; }
+  }
+</style>

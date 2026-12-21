@@ -40,3 +40,16 @@ test('la porte d’accès tient dans un écran de 320 px', async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('un lien profond avec ?acces= ouvre la fiche demandée et nettoie l’adresse', async ({ page }) => {
+  await page.goto(`/logements/appartement-travertin?acces=${CODE_ACCES}`);
+  await expect(page.locator('.fiche__entete h1')).toBeVisible();
+  await expect(page).toHaveURL(/\/logements\/appartement-travertin$/);
+});
+
+test('un lien avec un code erroné affiche la porte et un message d’erreur', async ({ page }) => {
+  await page.goto('/logements/appartement-travertin?acces=FAUX');
+  await expect(page.getByRole('heading', { name: 'Maquette privée' })).toBeVisible();
+  await expect(page.getByText('Ce code ne correspond pas')).toBeVisible();
+  await expect(page).toHaveURL(/\/logements\/appartement-travertin$/);
+});

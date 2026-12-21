@@ -1,0 +1,28 @@
+---
+// Barre de réservation fixe en bas d'écran, sur mobile et tablette.
+import BookingLinks from './BookingLinks.astro';
+import type { Logement } from '../data/logements';
+interface Props { logement: Logement }
+const { logement } = Astro.props;
+---
+<div class="barre-reservation" role="region" aria-label="Réserver ce logement">
+  <BookingLinks logement={logement} variante="barre" />
+</div>
+
+<style>
+  .barre-reservation {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    padding: 0.65rem var(--gouttiere) calc(0.65rem + env(safe-area-inset-bottom));
+    background: rgb(248 244 238 / 0.94);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--sable);
+  }
+  :global(body.avec-barre) { --decalage-bas: 4.6rem; }
+  :global(body.avec-barre .site-footer) { padding-bottom: 7rem; }
+  @media (min-width: 960px) {
+    .barre-reservation { display: none; }
+    :global(body.avec-barre) { --decalage-bas: 0px; }
+    :global(body.avec-barre .site-footer) { padding-bottom: 2rem; }
+  }
+</style>

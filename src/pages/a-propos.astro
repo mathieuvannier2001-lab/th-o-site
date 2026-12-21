@@ -1,0 +1,143 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import ArchImage from '../components/ArchImage.astro';
+import Icone from '../components/Icone.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import { engagements } from '../data/services';
+import { ambiance } from '../data/credits';
+
+const qualite = [
+  'Un état des lieux et une vérification du logement avant chaque arrivée',
+  'Des informations claires envoyées aux voyageurs avant leur séjour',
+  'Un point régulier avec chaque propriétaire',
+];
+---
+<BaseLayout
+  title="À propos de Sud Signature, conciergerie à Montpellier"
+  description="Sud Signature, conciergerie de location courte durée portée par deux associés à Montpellier : notre histoire, notre vision de l’hospitalité, nos engagements."
+>
+  <PageHero
+    titre="Deux associés, une même idée de l’hospitalité."
+    intro="Une conciergerie à taille humaine, pour les propriétaires qui veulent une gestion attentive et les voyageurs qui aiment être bien reçus."
+    fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'À propos' }]}
+  />
+
+  <section class="histoire" aria-labelledby="histoire-titre">
+    <div class="conteneur histoire__grille">
+      <div class="photo-commune" role="img" aria-label="Emplacement de la photo commune des deux associés">
+        <span class="photo-commune__texte">Photo commune des deux associés</span>
+        <span class="provisoire">à fournir</span>
+      </div>
+      <div class="histoire__texte">
+        <h2 id="histoire-titre">Notre histoire</h2>
+        <p class="note-maquette"><span class="provisoire">provisoire</span> Texte à fournir par Sud Signature.</p>
+        <p class="emplacement">
+          Comment est né Sud Signature, ce qui a réuni les deux associés, pourquoi Montpellier et la location courte durée :
+          l’origine du projet sera racontée ici, avec vos mots.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--pierre" aria-labelledby="associes-titre">
+    <div class="conteneur">
+      <div class="entete-section">
+        <h2 id="associes-titre">Les associés</h2>
+        <p class="lead">Deux interlocuteurs directs pour les propriétaires comme pour les voyageurs.</p>
+      </div>
+      <div class="associes">
+        {[1, 2].map((n) => (
+          <article class="associe">
+            <div class="associe__portrait" aria-hidden="true"><Icone nom="soin" taille={34} trait={1} /></div>
+            <div class="associe__texte">
+              <h3>Associé {n}</h3>
+              <p class="associe__role">Prénom, nom et rôle à préciser <span class="provisoire">à fournir</span></p>
+              <p>Biographie courte : parcours, ce qui l’a mené à la conciergerie, ce qu’il ou elle apporte aux propriétaires et aux voyageurs.</p>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section vision" aria-labelledby="vision-titre">
+    <div class="conteneur vision__grille">
+      <div class="vision__texte">
+        <h2 id="vision-titre">Notre vision de l’hospitalité</h2>
+        <p class="vision__phrase">Recevoir chaque voyageur comme on aimerait être reçu, et prendre soin de chaque logement comme s’il était le nôtre.</p>
+        <p class="note-maquette"><span class="provisoire">provisoire</span> Formulation proposée, à valider.</p>
+      </div>
+      <figure class="vision__image">
+        <ArchImage src={ambiance.palavasPlage.src} alt={ambiance.palavasPlage.alt} sizes="(min-width: 960px) 40vw, 92vw" ratio="4 / 3" forme="douce" />
+        <figcaption class="note-maquette"><span class="provisoire">photo d’ambiance</span> {ambiance.palavasPlage.auteur}, Unsplash</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section section--sable" aria-labelledby="engagements-titre">
+    <div class="conteneur engagements-grille">
+      <div class="entete-section">
+        <h2 id="engagements-titre">Nos engagements</h2>
+        <p class="note-maquette"><span class="provisoire">provisoire</span> Engagements proposés, à valider.</p>
+      </div>
+      <ul class="engagements" role="list">
+        {engagements.map((e) => (
+          <li><Icone nom={e.icone} taille={26} trait={1.2} /><h3>{e.titre}</h3><p>{e.texte}</p></li>
+        ))}
+      </ul>
+      <div class="qualite">
+        <h3>Notre approche qualité</h3>
+        <ul class="liste-coches" role="list">
+          {qualite.map((q) => <li><Icone nom="coche" taille={18} /> {q}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <CtaFinal titre="Faisons connaissance." texte="Propriétaire ou voyageur, nous serons ravis d’échanger avec vous.">
+    <a class="bouton bouton--champagne" href="/contact">Nous contacter</a>
+    <a class="bouton bouton--ligne-nuit" href="/proprietaires#etude">Demander une étude personnalisée</a>
+  </CtaFinal>
+</BaseLayout>
+
+<style>
+  .histoire { padding-bottom: var(--section); }
+  .histoire__grille { display: grid; gap: 2.5rem 5rem; align-items: center; }
+  .photo-commune {
+    display: grid; place-content: center; justify-items: center; gap: 0.75rem; aspect-ratio: 4 / 5; width: min(100%, 26rem);
+    border-radius: var(--arche); border: 1px dashed #bda782; background: var(--pierre); text-align: center; padding: 2rem;
+  }
+  .photo-commune__texte { font-family: var(--f-titre); font-size: 1.4rem; color: var(--encre-douce); max-width: 12rem; }
+  .histoire__texte { display: grid; gap: 1.1rem; max-width: 36rem; }
+  .emplacement { padding: 1.25rem 1.4rem; border-left: 2px solid var(--champagne); background: var(--pierre); color: var(--encre-douce); }
+  @media (min-width: 960px) { .histoire__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
+
+  .associes { display: grid; gap: 2.5rem; }
+  .associe { display: grid; grid-template-columns: 7rem 1fr; gap: 1.5rem; align-items: start; }
+  .associe__portrait {
+    display: grid; place-items: center; aspect-ratio: 3 / 4; border-radius: var(--arche);
+    border: 1px dashed #bda782; background: var(--chaux); color: var(--champagne);
+  }
+  .associe__texte { display: grid; gap: 0.5rem; }
+  .associe__role { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; color: var(--gris-pierre); font-size: var(--t-petit); }
+  .associe__texte p:last-child { color: var(--encre-douce); }
+  @media (min-width: 860px) { .associes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; } .associe { grid-template-columns: 9rem 1fr; } }
+
+  .vision__grille { display: grid; gap: 2.5rem 5rem; align-items: center; }
+  .vision__texte { display: grid; gap: 1.25rem; }
+  .vision__phrase { font-family: var(--f-titre); font-size: clamp(1.55rem, 1.2rem + 1.5vw, 2.3rem); line-height: 1.3; color: var(--encre); max-width: 32rem; }
+  .vision__image { display: grid; gap: 0.75rem; }
+  .vision__image figcaption { font-size: var(--t-mini); }
+  @media (min-width: 960px) { .vision__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+  .engagements-grille { display: grid; gap: 1rem; }
+  .engagements { list-style: none; padding: 0; display: grid; gap: 2rem 2.5rem; }
+  .engagements li { display: grid; gap: 0.55rem; align-content: start; padding-top: 1.4rem; border-top: 1px solid #cdb995; }
+  .engagements :global(.icone) { color: var(--bronze); }
+  .engagements h3 { font-size: 1.3rem; }
+  .engagements p { color: var(--encre-douce); }
+  .qualite { display: grid; gap: 1rem; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid #cdb995; max-width: 40rem; }
+  @media (min-width: 760px) { .engagements { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .engagements { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+</style>

@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Prose from '../components/Prose.astro';
+---
+<BaseLayout title="Cookies | Sud Signature" description="Informations sur les cookies et traceurs du site Sud Signature : la maquette n’utilise ni cookie publicitaire ni mesure d’audience.">
+  <PageHero titre="Cookies" fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Cookies' }]} />
+  <div class="conteneur">
+    <Prose>
+      <h2>Sur cette maquette</h2>
+      <p>La maquette ne dépose aucun cookie publicitaire ni de mesure d’audience. Elle utilise uniquement le stockage local de votre navigateur pour retenir que vous avez saisi le code d’accès.</p>
+      <h2>Sur le site définitif</h2>
+      <p>Si une mesure d’audience comme Google Analytics 4 est ajoutée, un bandeau vous permettra d’accepter ou de refuser ces traceurs avant tout dépôt, et vous pourrez modifier votre choix à tout moment depuis cette page.</p>
+    </Prose>
+  </div>
+</BaseLayout>

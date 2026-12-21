@@ -60,3 +60,96 @@ test('les icônes gardent leurs formes (rectangle de l’icône e-mail)', async 
   await expect(rect).toHaveAttribute('width', '20');
   await expect(rect).toHaveAttribute('height', '16');
 });
+
+test('sur mobile, le bouton WhatsApp attend un premier défilement pour ne pas masquer les portes de l’accueil', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const bouton = page.locator('.whatsapp-flottant');
+  await expect(bouton).toBeHidden();
+  await page.evaluate(() => window.scrollTo({ top: 900, behavior: 'instant' }));
+  await expect(bouton).toBeVisible();
+});
+
+test('sur ordinateur, le bouton WhatsApp est visible dès l’arrivée', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.whatsapp-flottant')).toBeVisible();
+});
+
+for (const largeur of [390, 1024, 1200, 1440]) {
+  test(`l’arche décorative de l’appel final ne traverse pas le texte (${largeur} px)`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 900 });
+    await page.goto('/');
+    const chevauche = await page.evaluate(() => {
+      const arche = document.querySelector('.appel__arche');
+      if (!arche || getComputedStyle(arche).display === 'none') return false;
+      const a = arche.getBoundingClientRect();
+      return [...document.querySelectorAll('.appel__texte > *')].some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top;
+      });
+    });
+    expect(chevauche).toBe(false);
+  });
+}
+
+test('sur mobile, la carte reste lisible, entière dans son arche, avec une légende homogène', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/contact');
+  const mesures = await page.evaluate(() => {
+    const fenetre = document.querySelector('.carte__fenetre')!.getBoundingClientRect();
+    const svg = document.querySelector<SVGSVGElement>('.carte__fenetre svg')!;
+    const echelle = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+    const textes = [...svg.querySelectorAll('text')].map((t) => ({
+      commune: t.classList.contains('carte__nom'),
+      taille: parseFloat(getComputedStyle(t).fontSize) * echelle,
+    }));
+    // Chaque halo de commune doit tenir dans la fenêtre : rectangle surmonté d'un demi-cercle.
+    const rayon = fenetre.width / 2;
+    const centre = { x: fenetre.left + rayon, y: fenetre.top + rayon };
+    const halos = [...svg.querySelectorAll('.carte__halo')].map((c) => {
+      const r = c.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2, demi = r.width / 2;
+      if (y >= centre.y) return x - demi >= fenetre.left && x + demi <= fenetre.right && y + demi <= fenetre.bottom;
+      return Math.hypot(x - centre.x, y - centre.y) + demi <= rayon;
+    });
+    return { textes, halos };
+  });
+  for (const { commune, taille } of mesures.textes) expect(taille).toBeGreaterThanOrEqual(commune ? 12 : 10);
+  expect(mesures.halos.every(Boolean)).toBe(true);
+  const largeurs = await page.locator('.carte__legende svg').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+  expect(new Set(largeurs).size).toBe(1);
+});
+
+test('sur mobile, les repères d’étapes du formulaire tiennent chacun dans leur colonne', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/proprietaires');
+  const reperes = page.locator('.etude__reperes li');
+  await expect(reperes.first()).toBeVisible();
+  const debords = await reperes.evaluateAll((lis) =>
+    lis.map((li) => li.querySelector('.etude__libelle')!.getBoundingClientRect().right - li.getBoundingClientRect().right),
+  );
+  for (const debord of debords) expect(debord).toBeLessThanOrEqual(0.5);
+});
+
+test('sur ordinateur, l’encadré de réservation est une carte fermée, à la hauteur de son contenu', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/logements/appartement-travertin');
+  const mesure = await page.locator('#reserver').evaluate((el) => {
+    const boite = el.getBoundingClientRect();
+    return {
+      hauteur: boite.height,
+      contenu: el.lastElementChild!.getBoundingClientRect().bottom - boite.top,
+      bordureBas: getComputedStyle(el).borderBottomWidth,
+    };
+  });
+  expect(mesure.hauteur).toBeLessThan(mesure.contenu + 80);
+  expect(mesure.bordureBas).toBe('1px');
+});
+
+test('l’en-tête collant masque entièrement le contenu qui défile dessous', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const fond = await page.locator('header.site-header').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(fond).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+});

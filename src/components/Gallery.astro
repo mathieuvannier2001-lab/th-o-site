@@ -1,0 +1,167 @@
+---
+// Galerie de fiche logement : bande à faire défiler au doigt sur mobile, mosaïque sur
+// grand écran, visionneuse plein écran (clavier, glissement, Échap).
+import { getImage } from 'astro:assets';
+import ArchImage from './ArchImage.astro';
+import Icone from './Icone.astro';
+import type { Photo } from '../data/logements';
+
+interface Props { photos: Photo[]; nom: string }
+const { photos, nom } = Astro.props;
+const total = photos.length;
+const grandes = await Promise.all(
+  photos.map((photo) => getImage({ src: photo.src, width: Math.min(photo.src.width, 1600), format: 'webp' })),
+);
+---
+<div class="galerie" data-galerie>
+  <ul class="galerie__liste" role="list">
+    {photos.map((photo, i) => (
+      <li class="galerie__item">
+        <button
+          type="button"
+          class="galerie__bouton"
+          data-index={i}
+          data-grand={grandes[i].src}
+          data-alt={photo.alt}
+          aria-label={`Agrandir la photo ${i + 1} sur ${total} : ${photo.alt}`}
+        >
+          <ArchImage
+            src={photo.src}
+            alt={photo.alt}
+            sizes="(min-width: 960px) 30vw, 78vw"
+            ratio="3 / 4"
+            forme={i === 0 ? 'arche' : 'douce'}
+            priorite={i === 0}
+            loading={i < 3 ? 'eager' : 'lazy'}
+            position={photo.position}
+          />
+        </button>
+      </li>
+    ))}
+  </ul>
+  <button type="button" class="bouton bouton--clair galerie__tout" data-index="0">
+    <Icone nom="galerie" taille={18} /> Voir les {total} photos
+  </button>
+
+  <dialog class="visionneuse" aria-label={`Photos de ${nom}`}>
+    <div class="visionneuse__haut">
+      <p class="visionneuse__compteur" aria-live="polite">1 / {total}</p>
+      <button type="button" class="visionneuse__bouton" data-fermer aria-label="Fermer la visionneuse">
+        <Icone nom="fermer" taille={22} />
+      </button>
+    </div>
+    <figure class="visionneuse__figure">
+      <img class="visionneuse__image" src={grandes[0].src} alt={photos[0].alt} decoding="async" />
+      <figcaption class="visionneuse__legende" aria-hidden="true">{photos[0].alt}</figcaption>
+    </figure>
+    <button type="button" class="visionneuse__bouton visionneuse__nav visionneuse__nav--prec" data-precedent aria-label="Photo précédente">
+      <Icone nom="precedent" taille={26} />
+    </button>
+    <button type="button" class="visionneuse__bouton visionneuse__nav visionneuse__nav--suiv" data-suivant aria-label="Photo suivante">
+      <Icone nom="suivant" taille={26} />
+    </button>
+  </dialog>
+</div>
+
+<script>
+  for (const galerie of document.querySelectorAll<HTMLElement>('[data-galerie]')) {
+    const visionneuse = galerie.querySelector('dialog');
+    if (!visionneuse || typeof visionneuse.showModal !== 'function') continue;
+    const vignettes = [...galerie.querySelectorAll<HTMLButtonElement>('.galerie__bouton')];
+    const image = visionneuse.querySelector<HTMLImageElement>('.visionneuse__image')!;
+    const legende = visionneuse.querySelector<HTMLElement>('.visionneuse__legende')!;
+    const compteur = visionneuse.querySelector<HTMLElement>('.visionneuse__compteur')!;
+    let courante = 0;
+
+    const afficher = (index: number) => {
+      courante = (index + vignettes.length) % vignettes.length;
+      const { grand = '', alt = '' } = vignettes[courante].dataset;
+      image.src = grand;
+      image.alt = alt;
+      legende.textContent = alt;
+      compteur.textContent = `${courante + 1} / ${vignettes.length}`;
+      const suivante = vignettes[(courante + 1) % vignettes.length].dataset.grand;
+      if (suivante) new Image().src = suivante;
+    };
+
+    galerie.querySelectorAll<HTMLElement>('[data-index]').forEach((declencheur) =>
+      declencheur.addEventListener('click', () => {
+        afficher(Number(declencheur.dataset.index));
+        visionneuse.showModal();
+      }),
+    );
+    visionneuse.querySelector('[data-precedent]')?.addEventListener('click', () => afficher(courante - 1));
+    visionneuse.querySelector('[data-suivant]')?.addEventListener('click', () => afficher(courante + 1));
+    visionneuse.querySelector('[data-fermer]')?.addEventListener('click', () => visionneuse.close());
+    visionneuse.addEventListener('keydown', (evenement) => {
+      if (evenement.key === 'ArrowLeft') afficher(courante - 1);
+      if (evenement.key === 'ArrowRight') afficher(courante + 1);
+    });
+    visionneuse.addEventListener('click', (evenement) => {
+      if (evenement.target === visionneuse || evenement.target === visionneuse.querySelector('.visionneuse__figure')) visionneuse.close();
+    });
+
+    // Glissement au doigt : photo suivante ou précédente.
+    let depart: number | null = null;
+    visionneuse.addEventListener('pointerdown', (evenement) => { depart = evenement.clientX; });
+    visionneuse.addEventListener('pointerup', (evenement) => {
+      if (depart === null) return;
+      const ecart = evenement.clientX - depart;
+      depart = null;
+      if (Math.abs(ecart) > 50) afficher(courante + (ecart < 0 ? 1 : -1));
+    });
+  }
+</script>
+
+<style>
+  .galerie { position: relative; }
+  .galerie__liste {
+    list-style: none; margin: 0; padding: 0 var(--gouttiere);
+    display: flex; gap: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--gouttiere); scrollbar-width: none;
+  }
+  .galerie__liste::-webkit-scrollbar { display: none; }
+  .galerie__item { flex: 0 0 min(78%, 22rem); scroll-snap-align: start; }
+  .galerie__bouton {
+    display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 999px 999px 0 0;
+  }
+  .galerie__bouton :global(.cadre img) { transition: transform 0.6s var(--ease); }
+  .galerie__bouton:hover :global(.cadre img) { transform: scale(1.025); }
+  .galerie__tout { display: none; }
+
+  @media (min-width: 960px) {
+    .galerie { width: min(100% - 2 * var(--gouttiere), var(--largeur)); margin-inline: auto; }
+    .galerie__liste {
+      padding: 0; overflow: visible;
+      display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: repeat(2, 16.5rem); gap: 0.9rem;
+    }
+    .galerie__item { min-height: 0; }
+    .galerie__item:first-child { grid-row: span 2; }
+    .galerie__item:nth-child(n + 6) { display: none; }
+    .galerie__bouton { height: 100%; --ratio-force: auto; }
+    .galerie__bouton :global(.cadre) { height: 100%; }
+    .galerie__tout { display: inline-flex; position: absolute; right: 1rem; bottom: 1rem; background: var(--chaux); }
+    .galerie__tout:hover { background: var(--encre); }
+  }
+
+  .visionneuse {
+    width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: rgb(12 10 8 / 0.96); color: var(--ivoire); overflow: hidden;
+  }
+  .visionneuse[open] { display: grid; grid-template-rows: auto 1fr; }
+  .visionneuse::backdrop { background: rgb(0 0 0 / 0.6); }
+  .visionneuse__haut { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem var(--gouttiere); }
+  .visionneuse__compteur { font-size: var(--t-petit); letter-spacing: 0.04em; color: var(--champagne-clair); }
+  .visionneuse__figure { display: grid; grid-template-rows: 1fr auto; gap: 0.9rem; min-height: 0; padding: 0 var(--gouttiere) 1.25rem; }
+  .visionneuse__image { width: 100%; height: 100%; min-height: 0; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+  .visionneuse__legende { text-align: center; font-size: var(--t-petit); color: rgb(245 239 228 / 0.75); max-width: 40rem; margin-inline: auto; }
+  .visionneuse__bouton {
+    display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; cursor: pointer;
+    border: 1px solid rgb(198 165 110 / 0.5); border-radius: 50%; background: rgb(0 0 0 / 0.35); color: var(--ivoire);
+  }
+  .visionneuse__bouton:hover { background: var(--ivoire); color: var(--nuit); }
+  .visionneuse :focus-visible { outline-color: var(--champagne); }
+  .visionneuse__nav { position: absolute; top: 50%; transform: translateY(-50%); }
+  .visionneuse__nav--prec { left: max(0.75rem, env(safe-area-inset-left)); }
+  .visionneuse__nav--suiv { right: max(0.75rem, env(safe-area-inset-right)); }
+</style>

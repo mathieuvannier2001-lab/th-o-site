@@ -1,0 +1,39 @@
+---
+// Appel final, sur le noir du logo : la page se termine « à la nuit tombée ».
+interface Props {
+  titre: string;
+  texte: string;
+  /** Valeur de data-section (ordre des sections testé sur l'accueil). */
+  section?: string;
+}
+const { titre, texte, section = 'contact' } = Astro.props;
+---
+<section class="appel nuit" data-section={section} aria-labelledby="appel-titre">
+  <div class="conteneur appel__grille">
+    <svg class="appel__arche" viewBox="0 0 200 260" aria-hidden="true" focusable="false">
+      <path d="M10 260 V100 A90 90 0 0 1 190 100 V260" fill="none" stroke="currentColor" stroke-width="0.6" />
+      <path d="M34 260 V104 A66 66 0 0 1 166 104 V260" fill="none" stroke="currentColor" stroke-width="0.4" />
+    </svg>
+    <div class="appel__texte">
+      <h2 id="appel-titre">{titre}</h2>
+      <p>{texte}</p>
+      <div class="appel__actions"><slot /></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .appel { padding-block: var(--section); overflow: hidden; }
+  .appel__grille { position: relative; display: grid; }
+  /* L'arche n'apparaît que lorsqu'elle a la place de rester à côté du texte, sans le traverser. */
+  .appel__arche {
+    display: none; position: absolute; right: 4%; bottom: calc(-1 * var(--section)); width: 26rem; height: auto;
+    color: var(--champagne); opacity: 0.55; pointer-events: none;
+  }
+  .appel__texte { position: relative; display: grid; gap: 1.25rem; max-width: 40rem; }
+  .appel h2 { color: var(--ivoire); }
+  .appel p { color: rgb(245 239 228 / 0.78); font-size: var(--t-lead); line-height: 1.55; }
+  .appel__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
+  .appel__actions :global(.lien-nuit) { align-self: center; color: var(--champagne-clair); text-underline-offset: 0.3em; }
+  @media (min-width: 75rem) { .appel__arche { display: block; } }
+</style>

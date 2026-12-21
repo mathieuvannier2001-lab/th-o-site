@@ -1,0 +1,32 @@
+---
+// Questions fréquentes, en accordéon natif (fonctionne sans JavaScript).
+import type { Question } from '../data/faq';
+interface Props { questions: Question[] }
+const { questions } = Astro.props;
+---
+<div class="faq">
+  {questions.map((q) => (
+    <details class="faq__item">
+      <summary><span>{q.question}</span><span class="faq__signe" aria-hidden="true"></span></summary>
+      <p>{q.reponse}</p>
+    </details>
+  ))}
+</div>
+
+<style>
+  .faq { border-top: var(--filet); }
+  .faq__item { border-bottom: var(--filet); }
+  .faq summary {
+    display: flex; justify-content: space-between; gap: 1.5rem; align-items: center; padding: 1.25rem 0;
+    cursor: pointer; list-style: none; font-family: var(--f-titre); font-size: 1.2rem; line-height: 1.35;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq__signe { position: relative; flex: none; width: 1rem; height: 1rem; }
+  .faq__signe::before, .faq__signe::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--bronze);
+    transition: transform 0.25s var(--ease);
+  }
+  .faq__signe::after { transform: rotate(90deg); }
+  .faq__item[open] .faq__signe::after { transform: rotate(0deg); }
+  .faq__item p { padding-bottom: 1.4rem; max-width: 44rem; color: var(--encre-douce); }
+</style>

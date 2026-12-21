@@ -1,0 +1,53 @@
+---
+// Champ de formulaire : libellé, aide, saisie et message d'erreur reliés pour les lecteurs d'écran.
+// Les messages d'erreur (data-manquant / data-invalide) sont lus par src/scripts/formulaires.ts.
+interface Props {
+  nom: string;
+  libelle: string;
+  type?: 'text' | 'email' | 'tel' | 'number' | 'select' | 'textarea';
+  requis?: boolean;
+  autocomplete?: string;
+  manquant?: string;
+  invalide?: string;
+  aide?: string;
+  options?: string[];
+  lignes?: number;
+  inputmode?: 'numeric' | 'decimal' | 'tel' | 'email' | 'text';
+  min?: number;
+  max?: number;
+  pattern?: string;
+  suffixe?: string;
+  class?: string;
+}
+const {
+  nom, libelle, type = 'text', requis = false, autocomplete, manquant, invalide, aide, options = [],
+  lignes = 5, inputmode, min, max, pattern, suffixe, class: classe,
+} = Astro.props;
+const id = `champ-${nom}`;
+const idErreur = `erreur-${nom}`;
+const idAide = aide ? `aide-${nom}` : undefined;
+const decrit = [idAide, idErreur].filter(Boolean).join(' ');
+---
+<div class:list={['champ', classe]}>
+  <label for={id}>
+    {libelle}{!requis && <span class="champ__facultatif"> (facultatif)</span>}
+  </label>
+  {aide && <p class="champ__aide" id={idAide}>{aide}</p>}
+  {type === 'select' ? (
+    <select id={id} name={nom} required={requis} autocomplete={autocomplete} aria-describedby={decrit} data-manquant={manquant}>
+      <option value="">Choisir…</option>
+      {options.map((option) => <option>{option}</option>)}
+    </select>
+  ) : type === 'textarea' ? (
+    <textarea id={id} name={nom} rows={lignes} required={requis} aria-describedby={decrit} data-manquant={manquant}></textarea>
+  ) : (
+    <div class="champ__saisie">
+      <input
+        id={id} name={nom} type={type} required={requis} autocomplete={autocomplete} inputmode={inputmode}
+        min={min} max={max} pattern={pattern} aria-describedby={decrit} data-manquant={manquant} data-invalide={invalide}
+      />
+      {suffixe && <span class="champ__suffixe" aria-hidden="true">{suffixe}</span>}
+    </div>
+  )}
+  <p class="champ__erreur" id={idErreur} hidden></p>
+</div>

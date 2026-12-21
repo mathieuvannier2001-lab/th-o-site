@@ -25,7 +25,25 @@ import { site } from '../data/site';
     background: var(--nuit);
     color: var(--ivoire);
     box-shadow: 0 0 0 1px rgb(198 165 110 / 0.7), 0 12px 24px -12px rgb(0 0 0 / 0.55);
-    transition: transform 0.2s var(--ease), background-color 0.2s var(--ease);
+    transition: opacity 0.25s var(--ease), transform 0.25s var(--ease), visibility 0.25s, background-color 0.2s var(--ease);
   }
   .whatsapp-flottant:hover { transform: translateY(-2px); background: #1a1714; }
+  /* Sur mobile, le bouton attend un premier défilement : l'écran d'arrivée garde ses propres appels à l'action. */
+  @media (max-width: 959.98px) {
+    :global(.js) .whatsapp-flottant:not(.est-visible) { opacity: 0; visibility: hidden; transform: translateY(0.75rem); }
+  }
 </style>
+
+<script>
+  const bouton = document.querySelector<HTMLElement>('.whatsapp-flottant');
+  if (bouton) {
+    const seuil = () => Math.min(window.innerHeight * 0.4, 320);
+    const mettreAJour = () => {
+      const pageCourte = document.documentElement.scrollHeight - window.innerHeight < seuil();
+      bouton.classList.toggle('est-visible', pageCourte || window.scrollY > seuil());
+    };
+    mettreAJour();
+    window.addEventListener('scroll', mettreAJour, { passive: true });
+    window.addEventListener('resize', mettreAJour, { passive: true });
+  }
+</script>

@@ -17,6 +17,7 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+[hidden] { display: none !important; }
 img, svg, picture { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-color: var(--champagne); }
@@ -85,6 +86,22 @@ p { text-wrap: pretty; }
 
 .lien-fleche { font-weight: 500; text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.35em; }
 .lien-fleche:hover { text-decoration-color: currentColor; }
+
+/* Titres de section */
+.entete-section { display: grid; gap: 1rem; margin-bottom: clamp(2.25rem, 1.5rem + 3vw, 4rem); }
+.entete-section .lead { max-width: var(--mesure); }
+.entete-section--centre { justify-items: center; text-align: center; }
+
+/* Liste simple avec coches */
+.liste-coches { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+.liste-coches li { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.7rem; align-items: start; }
+.liste-coches .icone { margin-top: 0.3em; color: var(--bronze); }
+
+/* Note de maquette (contenu à valider) */
+.note-maquette {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+  font-size: var(--t-petit); color: var(--gris-pierre);
+}
 
 /* Contenus provisoires (maquette) */
 .provisoire {

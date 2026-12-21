@@ -1,0 +1,25 @@
+---
+// Fil d'Ariane : repère de navigation sur les pages intérieures.
+export type Maillon = { libelle: string; href?: string };
+interface Props { maillons: Maillon[] }
+const { maillons } = Astro.props;
+---
+<nav class="fil" aria-label="Fil d’Ariane">
+  <ol>
+    {maillons.map((maillon, i) => (
+      <li>
+        {maillon.href && i < maillons.length - 1
+          ? <a href={maillon.href}>{maillon.libelle}</a>
+          : <span aria-current="page">{maillon.libelle}</span>}
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .fil ol { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0; font-size: var(--t-mini); color: var(--gris-pierre); }
+  .fil li { display: inline-flex; align-items: center; }
+  .fil li + li::before { content: '/'; margin-inline: 0.55rem; color: var(--sable); }
+  .fil a { color: var(--encre-douce); text-decoration: none; }
+  .fil a:hover { text-decoration: underline; }
+</style>

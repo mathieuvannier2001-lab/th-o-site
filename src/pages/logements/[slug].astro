@@ -1,0 +1,149 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Fil from '../../components/Fil.astro';
+import Gallery from '../../components/Gallery.astro';
+import BookingLinks from '../../components/BookingLinks.astro';
+import BookingBar from '../../components/BookingBar.astro';
+import PropertyCard from '../../components/PropertyCard.astro';
+import Icone from '../../components/Icone.astro';
+import { logements, libelleChambres, type Logement } from '../../data/logements';
+
+export function getStaticPaths() {
+  return logements.map((logement) => ({ params: { slug: logement.slug }, props: { logement } }));
+}
+
+interface Props { logement: Logement }
+const { logement } = Astro.props;
+const autres = logements.filter((l) => l.slug !== logement.slug);
+const caracteristiques = [
+  { icone: 'voyageurs', texte: `${logement.voyageurs} voyageurs` },
+  { icone: 'logement', texte: libelleChambres(logement) },
+  { icone: 'lit', texte: logement.couchages },
+  { icone: 'douche', texte: `${logement.sallesDeBain} salle d’eau` },
+] as const;
+---
+<BaseLayout
+  title={`${logement.nom}, ${logement.type.toLowerCase()} à ${logement.ville} | Sud Signature`}
+  description={`${logement.accroche} ${logement.type} pour ${logement.voyageurs} voyageurs à ${logement.ville}, à réserver sur Airbnb ou Booking.com.`}
+  classeCorps="avec-barre"
+>
+  <div class="conteneur fiche__haut">
+    <Fil maillons={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Nos logements', href: '/logements' }, { libelle: logement.nom }]} />
+    <header class="fiche__entete">
+      <h1>{logement.nom}</h1>
+      <p class="fiche__lieu">
+        <Icone nom="lieu" taille={18} />
+        {logement.ville}{logement.quartier ? `, ${logement.quartier}` : ', quartier à préciser'}
+        {logement.provisoire && <span class="provisoire">nom et contenus provisoires</span>}
+      </p>
+      <p class="lead">{logement.accroche}</p>
+    </header>
+  </div>
+
+  <Gallery photos={logement.photos} nom={logement.nom} />
+
+  <div class="conteneur fiche__corps">
+    <div class="fiche__contenu">
+      <ul class="fiche__caracteristiques" role="list" aria-label="Caractéristiques">
+        {caracteristiques.map((c) => <li><Icone nom={c.icone} taille={22} trait={1.3} /> {c.texte}</li>)}
+      </ul>
+
+      <section class="fiche__bloc" aria-labelledby="description-titre">
+        <h2 id="description-titre">Le logement</h2>
+        <div class="fiche__description">
+          {logement.description.map((paragraphe) => <p>{paragraphe}</p>)}
+        </div>
+        {logement.provisoire && (
+          <p class="note-maquette"><span class="provisoire">provisoire</span> Description rédigée d’après les photos, à compléter.</p>
+        )}
+      </section>
+
+      <section class="fiche__bloc" aria-labelledby="equipements-titre">
+        <h2 id="equipements-titre">Équipements</h2>
+        <ul class="fiche__equipements" role="list">
+          {logement.equipements.map((e) => <li><Icone nom={e.icone} taille={22} trait={1.3} /> {e.libelle}</li>)}
+        </ul>
+        <p class="note-maquette">Équipements visibles sur les photos ; la liste complète sera confirmée.</p>
+      </section>
+
+      <section class="fiche__bloc" aria-labelledby="infos-titre">
+        <h2 id="infos-titre">Informations utiles</h2>
+        <ul class="fiche__infos" role="list">
+          {logement.infos.map((info) => <li><Icone nom="info" taille={18} /> {info}</li>)}
+        </ul>
+      </section>
+
+      <section class="fiche__bloc" aria-labelledby="situation-titre">
+        <h2 id="situation-titre">Situation</h2>
+        <p>
+          {logement.ville}, Hérault. Le quartier et les points d’intérêt à proximité seront précisés ici ;
+          l’adresse exacte est communiquée aux voyageurs avant le séjour.
+        </p>
+      </section>
+    </div>
+
+    <aside class="fiche__reservation" id="reserver" aria-labelledby="reserver-titre">
+      <h2 id="reserver-titre">Réserver ce logement</h2>
+      <p>La réservation, les disponibilités et les tarifs se font sur les plateformes.</p>
+      <BookingLinks logement={logement} />
+      <p class="note-maquette"><span class="provisoire">provisoire</span> Liens à relier aux annonces réelles.</p>
+    </aside>
+  </div>
+
+  {autres.length > 0 && (
+    <section class="section section--pierre" aria-labelledby="autres-titre">
+      <div class="conteneur">
+        <h2 id="autres-titre" class="fiche__autres-titre">Découvrir aussi</h2>
+        <div class="fiche__autres">
+          {autres.map((autre) => <PropertyCard logement={autre} sizes="(min-width: 960px) 34vw, 92vw" />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <BookingBar logement={logement} />
+</BaseLayout>
+
+<style>
+  .fiche__haut { display: grid; gap: 1.5rem; padding-block: clamp(1.75rem, 1rem + 2vw, 3rem) clamp(1.75rem, 1rem + 2vw, 2.75rem); }
+  .fiche__entete { display: grid; gap: 0.9rem; }
+  .fiche__lieu { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--encre-douce); }
+  .fiche__lieu :global(.icone) { color: var(--bronze); }
+  .fiche__entete .lead { max-width: 36rem; }
+
+  .fiche__corps { display: grid; gap: 3rem 5rem; padding-block: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) var(--section); }
+  .fiche__contenu { display: grid; gap: clamp(2.5rem, 2rem + 2vw, 3.5rem); }
+  .fiche__caracteristiques {
+    list-style: none; padding: 1.25rem 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;
+    border-block: var(--filet);
+  }
+  .fiche__caracteristiques li { display: flex; align-items: center; gap: 0.65rem; font-weight: 500; }
+  .fiche__caracteristiques :global(.icone) { color: var(--bronze); flex: none; }
+  .fiche__bloc { display: grid; gap: 1.1rem; }
+  .fiche__bloc h2 { font-size: var(--t-h3); }
+  .fiche__description { display: grid; gap: 0.9rem; max-width: 40rem; color: var(--encre-douce); }
+  .fiche__equipements { list-style: none; padding: 0; display: grid; gap: 0.9rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
+  .fiche__equipements li { display: flex; align-items: center; gap: 0.75rem; }
+  .fiche__equipements :global(.icone) { color: var(--bronze); flex: none; }
+  .fiche__infos { list-style: none; padding: 0; display: grid; gap: 0.7rem; }
+  .fiche__infos li { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.7rem; color: var(--encre-douce); }
+  .fiche__infos :global(.icone) { margin-top: 0.25rem; color: var(--bronze); }
+
+  .fiche__reservation {
+    display: grid; gap: 1rem; align-content: start; padding: 2.5rem 1.75rem 1.75rem;
+    border: 1px solid var(--sable); border-radius: 3rem 3rem 0 0; background: #fffdf9;
+  }
+  .fiche__reservation h2 { font-size: var(--t-h3); }
+  .fiche__reservation > p:first-of-type { color: var(--encre-douce); font-size: var(--t-petit); }
+
+  .fiche__autres-titre { margin-bottom: 2.5rem; }
+  .fiche__autres { display: grid; gap: 3rem; max-width: 34rem; }
+
+  @media (min-width: 700px) {
+    .fiche__caracteristiques { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+  }
+  @media (min-width: 960px) {
+    .fiche__corps { grid-template-columns: minmax(0, 1fr) 22rem; }
+    .fiche__reservation { position: sticky; top: calc(var(--header-h) + 1.5rem); align-self: start; }
+  }
+</style>

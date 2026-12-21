@@ -39,6 +39,7 @@ const imagePartage = new URL(image, Astro.site).href;
     <!-- Maquette : ne pas indexer. À retirer au lancement. -->
     <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href={canonique} />
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <AccessGateScript />
     <link rel="preload" href={marcellusLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={jostLatin} as="font" type="font/woff2" crossorigin />

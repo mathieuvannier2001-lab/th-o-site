@@ -1,0 +1,108 @@
+import { test, expect, PAGES } from './fixtures';
+
+test('accueil : accroche, sous-texte et deux portes d’entrée', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toHaveText('L’excellence de la location courte durée dans le Sud.');
+  const ouverture = page.locator('[data-section="ouverture"]');
+  await expect(ouverture).toContainText(
+    'Sud Signature accompagne propriétaires et voyageurs avec une gestion personnalisée de locations saisonnières à Montpellier et ses alentours.',
+  );
+  await expect(ouverture.getByRole('heading', { name: 'Je suis propriétaire' })).toBeVisible();
+  await expect(ouverture.getByRole('heading', { name: 'Je cherche un logement' })).toBeVisible();
+  await expect(ouverture.getByRole('link', { name: 'Confier mon logement' })).toHaveAttribute('href', '/proprietaires');
+  await expect(ouverture.getByRole('link', { name: 'Découvrir nos logements' })).toHaveAttribute('href', '/logements');
+});
+
+test('accueil : sections dans l’ordre du cahier des charges (§4.1)', async ({ page }) => {
+  await page.goto('/');
+  const ordre = await page.locator('main > [data-section]').evaluateAll((els) =>
+    els.map((el) => (el as HTMLElement).dataset.section),
+  );
+  expect(ordre).toEqual(['ouverture', 'presentation', 'services', 'logements', 'pourquoi', 'zone', 'avis', 'contact']);
+});
+
+test('accueil : les avis sont des emplacements signalés, aucun avis inventé', async ({ page }) => {
+  await page.goto('/');
+  const avis = page.locator('[data-section="avis"]');
+  await expect(avis.locator('.provisoire').first()).toBeVisible();
+  await expect(avis).toContainText('avis réels');
+  await expect(avis.locator('[itemprop="review"], .etoiles')).toHaveCount(0);
+});
+
+test('accueil : la carte de la zone relie Montpellier à sa page locale', async ({ page }) => {
+  await page.goto('/');
+  const zone = page.locator('[data-section="zone"]');
+  for (const commune of ['Montpellier', 'Lunel', 'Mauguio', 'La Grande-Motte', 'Palavas-les-Flots']) {
+    await expect(zone.getByText(commune, { exact: true }).first()).toBeVisible();
+  }
+  await expect(zone.getByRole('link', { name: /Montpellier/ }).first()).toHaveAttribute('href', '/conciergerie-montpellier');
+});
+
+test('propriétaires : accroche du cahier et ancre du formulaire d’étude', async ({ page }) => {
+  await page.goto('/proprietaires');
+  await expect(page.locator('h1')).toHaveText('Votre bien immobilier mérite une gestion à la hauteur de son potentiel.');
+  await expect(page.locator('#etude')).toHaveCount(1);
+  await expect(page.locator('main')).not.toContainText(/garanti|€ par mois|revenus de \d/i);
+});
+
+test('logements : une carte par logement, chacune signalée provisoire', async ({ page }) => {
+  await page.goto('/logements');
+  const cartes = page.locator('main article.carte-logement');
+  await expect(cartes).toHaveCount(2);
+  for (const carte of await cartes.all()) {
+    await expect(carte.locator('.provisoire').first()).toBeVisible();
+    await expect(carte.getByRole('link').first()).toHaveAttribute('href', /^\/logements\/[a-z-]+$/);
+  }
+});
+
+test('services : les cinq prestations du cahier, dans l’ordre', async ({ page }) => {
+  await page.goto('/services');
+  const titres = await page.locator('main h2').allTextContents();
+  const attendus = ['Commercialisation', 'Gestion des réservations', 'Accueil voyageurs', 'Entretien', 'Optimisation tarifaire'];
+  const trouves = titres.map((t) => t.trim()).filter((t) => attendus.includes(t));
+  expect(trouves).toEqual(attendus);
+});
+
+test('à propos : les deux associés sont des emplacements signalés', async ({ page }) => {
+  await page.goto('/a-propos');
+  const associes = page.locator('.associe');
+  await expect(associes).toHaveCount(2);
+  for (const associe of await associes.all()) await expect(associe.locator('.provisoire')).toBeVisible();
+});
+
+test('contact : coordonnées, réseaux et communes desservies', async ({ page }) => {
+  await page.goto('/contact');
+  const main = page.locator('main');
+  await expect(main.getByRole('link', { name: /06 00 00 00 00/ })).toBeVisible();
+  await expect(main.getByRole('link', { name: /contact@sudsignature\.fr/ })).toBeVisible();
+  await expect(main.getByRole('link', { name: /WhatsApp/ })).toBeVisible();
+  await expect(main.getByRole('link', { name: '@sudsignature', exact: true })).toHaveAttribute('href', 'https://www.instagram.com/sudsignature/');
+  await expect(main.getByText('Palavas-les-Flots').first()).toBeVisible();
+});
+
+test('page locale Montpellier', async ({ page }) => {
+  await page.goto('/conciergerie-montpellier');
+  await expect(page.locator('h1')).toContainText('Montpellier');
+  await expect(page.locator('h1')).toContainText(/[Cc]onciergerie/);
+});
+
+test('une adresse inconnue renvoie la page 404', async ({ page }) => {
+  const reponse = await page.goto('/page-inconnue');
+  expect(reponse?.status()).toBe(404);
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('main').getByRole('link', { name: /accueil/i })).toHaveAttribute('href', '/');
+});
+
+test('tous les liens internes mènent à une page existante', async ({ page, request }) => {
+  const cibles = new Set<string>();
+  for (const chemin of PAGES) {
+    await page.goto(chemin);
+    const liens = await page.locator('a[href^="/"]').evaluateAll((els) => els.map((a) => a.getAttribute('href') ?? ''));
+    for (const href of liens) if (!href.startsWith('//')) cibles.add(href.split('#')[0].split('?')[0] || '/');
+  }
+  expect(cibles.size).toBeGreaterThan(10);
+  for (const cible of cibles) {
+    const reponse = await request.get(cible);
+    expect(reponse.status(), `lien ${cible}`).toBe(200);
+  }
+});

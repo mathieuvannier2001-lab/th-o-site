@@ -23,7 +23,7 @@ const {
 const largeurs = [320, 480, 640, 960, 1280, 1600, 2000].filter((w) => w <= src.width);
 if (!largeurs.includes(Math.min(src.width, 2000))) largeurs.push(Math.min(src.width, 2000));
 ---
-<div class:list={['cadre', `cadre--${forme}`, classe]} style={`aspect-ratio: ${ratio}`}>
+<div class:list={['cadre', `cadre--${forme}`, classe]} style={`--ratio: ${ratio}`}>
   <Picture
     src={src}
     alt={alt}
@@ -39,6 +39,7 @@ if (!largeurs.includes(Math.min(src.width, 2000))) largeurs.push(Math.min(src.wi
 
 <style>
   .cadre {
+    aspect-ratio: var(--ratio-force, var(--ratio));
     position: relative;
     overflow: hidden;
     background: var(--sable-clair);

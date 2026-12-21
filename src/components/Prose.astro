@@ -1,0 +1,12 @@
+---
+// Mise en forme des pages de texte (pages légales).
+---
+<div class="prose"><slot /></div>
+
+<style>
+  .prose { max-width: 44rem; display: grid; gap: 1rem; padding-bottom: var(--section); }
+  .prose :global(h2) { font-size: var(--t-h3); margin-top: 1.75rem; }
+  .prose :global(p), .prose :global(li) { color: var(--encre-douce); }
+  .prose :global(ul) { padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+  .prose :global(.a-completer) { padding: 0.15rem 0.45rem; background: var(--pierre); border-radius: var(--rayon); color: var(--encre); }
+</style>

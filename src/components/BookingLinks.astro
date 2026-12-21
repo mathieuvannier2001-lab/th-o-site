@@ -1,0 +1,37 @@
+---
+// Boutons de réservation. Sans lien réel (maquette), un message explique le futur comportement.
+import Icone from './Icone.astro';
+import type { Logement } from '../data/logements';
+
+interface Props {
+  logement: Logement;
+  /** 'plein' : libellés complets ; 'barre' : libellés courts (barre mobile). */
+  variante?: 'plein' | 'barre';
+}
+const { logement, variante = 'plein' } = Astro.props;
+const plateformes = [
+  { nom: 'Airbnb', icone: 'airbnb', url: logement.airbnbUrl, classe: 'bouton' },
+  { nom: 'Booking.com', icone: 'booking', url: logement.bookingUrl, classe: 'bouton bouton--clair' },
+] as const;
+---
+<div class:list={['reservation-liens', `reservation-liens--${variante}`]}>
+  {plateformes.map((p) => (
+    <a
+      class={p.classe}
+      href={p.url ?? '#reserver'}
+      target={p.url ? '_blank' : undefined}
+      rel={p.url ? 'noopener' : undefined}
+      aria-label={variante === 'barre' ? `Réserver sur ${p.nom}` : undefined}
+      data-demo={p.url ? undefined : `Lien de démonstration : l’annonce ${p.nom} de ce logement sera reliée ici.`}
+    >
+      <Icone nom={p.icone} taille={18} />
+      {variante === 'barre' ? p.nom : `Réserver sur ${p.nom}`}
+    </a>
+  ))}
+</div>
+
+<style>
+  .reservation-liens { display: grid; gap: 0.6rem; }
+  .reservation-liens--barre { grid-template-columns: 1fr 1fr; }
+  .reservation-liens a { width: 100%; }
+</style>

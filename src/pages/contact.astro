@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icone from '../components/Icone.astro';
+import ContactForm from '../components/ContactForm.astro';
+import CoastMap from '../components/CoastMap.astro';
+import { site, communes } from '../data/site';
+
+const coordonnees = [
+  { icone: 'telephone', libelle: 'Téléphone', texte: site.telephone.affichage, href: site.telephone.lien, demo: 'Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.', provisoire: true },
+  { icone: 'email', libelle: 'E-mail', texte: site.email.adresse, href: `mailto:${site.email.adresse}`, demo: 'Adresse provisoire : l’e-mail professionnel de Sud Signature sera affiché ici.', provisoire: true },
+  { icone: 'whatsapp', libelle: 'WhatsApp Business', texte: 'Discuter sur WhatsApp', href: site.whatsapp.lien, demo: 'Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.', provisoire: true },
+  { icone: 'instagram', libelle: 'Instagram', texte: site.instagram.compte, href: site.instagram.lien, provisoire: false },
+] as const;
+---
+<BaseLayout
+  title="Contact | Sud Signature, conciergerie à Montpellier"
+  description="Contactez Sud Signature par téléphone, e-mail, WhatsApp ou Instagram, ou écrivez-nous avec le formulaire. Conciergerie à Montpellier et alentours."
+>
+  <PageHero
+    titre="Parlons de votre logement ou de votre séjour."
+    intro="Une question, un projet, une demande de réservation ? Choisissez le moyen qui vous convient : nous vous répondons personnellement."
+    fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Contact' }]}
+  />
+
+  <section class="contact" aria-label="Coordonnées et formulaire">
+    <div class="conteneur contact__grille">
+      <div class="contact__coordonnees">
+        <h2>Nous joindre</h2>
+        <ul class="coordonnees" role="list">
+          {coordonnees.map((c) => (
+            <li>
+              <span class="coordonnees__icone"><Icone nom={c.icone} taille={22} trait={1.3} /></span>
+              <span class="coordonnees__texte">
+                <span class="coordonnees__libelle">{c.libelle}</span>
+                <a
+                  href={c.href}
+                  data-demo={'demo' in c ? c.demo : undefined}
+                  target={c.icone === 'instagram' ? '_blank' : undefined}
+                  rel={c.icone === 'instagram' ? 'noopener' : undefined}
+                >{c.texte}</a>
+              </span>
+              {c.provisoire && <span class="provisoire">provisoire</span>}
+            </li>
+          ))}
+        </ul>
+        <p class="note-maquette">Les coordonnées définitives seront communiquées par Sud Signature.</p>
+      </div>
+      <div class="contact__formulaire">
+        <h2>Écrire un message</h2>
+        <ContactForm />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--pierre" aria-labelledby="secteur-titre">
+    <div class="conteneur secteur__grille">
+      <div class="secteur__texte">
+        <h2 id="secteur-titre">Secteur d’intervention</h2>
+        <p class="lead">Montpellier et ses alentours.</p>
+        <ul class="secteur__communes" role="list">
+          {communes.map((commune) => (
+            <li>
+              {commune.slug ? <a href={`/${commune.slug}`}>{commune.nom}</a> : commune.nom}
+              {commune.provisoire && <span class="provisoire">à confirmer</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <CoastMap id="carte-contact" />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .contact { padding-bottom: var(--section); }
+  .contact__grille { display: grid; gap: 3.5rem 5rem; align-items: start; }
+  .contact h2 { font-size: var(--t-h3); margin-bottom: 1.5rem; }
+  .coordonnees { list-style: none; padding: 0; display: grid; border-top: var(--filet); }
+  .coordonnees li { display: grid; grid-template-columns: 2.75rem 1fr auto; gap: 1rem; align-items: center; padding: 1.1rem 0; border-bottom: var(--filet); }
+  .coordonnees__icone {
+    display: grid; place-items: center; width: 2.75rem; height: 3rem; border-radius: var(--arche);
+    background: var(--pierre); color: var(--bronze);
+  }
+  .coordonnees__texte { display: grid; gap: 0.1rem; min-width: 0; }
+  .coordonnees__libelle { font-size: var(--t-mini); color: var(--gris-pierre); }
+  .coordonnees a { font-weight: 500; overflow-wrap: anywhere; text-decoration-color: var(--champagne); }
+  .contact__coordonnees .note-maquette { margin-top: 1.25rem; }
+  .contact__formulaire {
+    padding: clamp(1.5rem, 1rem + 2.5vw, 2.75rem); background: #fffdf9; border: 1px solid var(--sable); border-radius: 2.5rem 2.5rem 0 0;
+  }
+  @media (min-width: 960px) { .contact__grille { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); } }
+
+  .secteur__grille { display: grid; gap: 3rem 5rem; align-items: center; }
+  .secteur__texte { display: grid; gap: 1.1rem; }
+  .secteur__communes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; font-family: var(--f-titre); font-size: 1.2rem; }
+  .secteur__communes li { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .secteur__grille :global(.carte) { max-width: 28rem; width: 100%; justify-self: center; }
+  @media (min-width: 960px) { .secteur__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,128 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Icone from '../components/Icone.astro';
+import Steps from '../components/Steps.astro';
+import StudyForm from '../components/StudyForm.astro';
+import Faq from '../components/Faq.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import { site } from '../data/site';
+import { benefices } from '../data/services';
+import { etapes } from '../data/etapes';
+import { faqProprietaires } from '../data/faq';
+import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
+---
+<BaseLayout
+  title="Confier mon logement à une conciergerie | Sud Signature"
+  description="Propriétaires à Montpellier et alentours : confiez votre location saisonnière à Sud Signature et demandez une étude personnalisée de votre logement."
+>
+  <PageHero
+    titre="Votre bien immobilier mérite une gestion à la hauteur de son potentiel."
+    intro="Sud Signature prend en charge la location courte durée de votre logement, de l’annonce au départ des voyageurs, avec une attention constante portée à votre bien."
+    fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Propriétaires' }]}
+    image={sejour}
+    alt="Séjour lumineux avec canapé, tables basses et coin repas, dans un appartement accompagné par Sud Signature"
+  >
+    <a class="bouton" href="#etude">Demander une étude personnalisée</a>
+    <a class="bouton bouton--clair" href="/services">Voir nos services</a>
+  </PageHero>
+
+  <section class="section section--pierre" aria-labelledby="benefices-titre">
+    <div class="conteneur">
+      <div class="entete-section">
+        <h2 id="benefices-titre">Ce que nous prenons en charge</h2>
+        <p class="lead">Une gestion complète et suivie, pensée pour mettre votre logement en valeur sans vous en occuper au quotidien.</p>
+      </div>
+      <ul class="benefices" role="list">
+        {benefices.map((benefice) => (
+          <li>
+            <Icone nom={benefice.icone} taille={26} trait={1.25} />
+            <h3>{benefice.titre}</h3>
+            <p>{benefice.texte}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="note-maquette benefices__note">
+        Aucun montant de revenus n’est promis : chaque logement est étudié individuellement.
+      </p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="methode-titre">
+    <div class="conteneur">
+      <div class="entete-section">
+        <h2 id="methode-titre">Comment nous travaillons</h2>
+        <p class="lead">Cinq étapes, du premier échange au suivi de votre location.</p>
+        <p class="note-maquette"><span class="provisoire">provisoire</span> Méthode proposée, à valider.</p>
+      </div>
+      <Steps etapes={etapes} />
+    </div>
+  </section>
+
+  <section class="section section--sable etude-section" id="etude" aria-labelledby="etude-titre">
+    <div class="conteneur etude-section__grille">
+      <div class="etude-section__intro">
+        <h2 id="etude-titre">Demander une étude personnalisée</h2>
+        <p class="lead">Présentez-nous votre logement en quelques minutes. Nous revenons vers vous pour en parler et organiser une visite.</p>
+        <ul class="liste-coches" role="list">
+          <li><Icone nom="coche" taille={18} /> Une étude adaptée à votre logement, sans calcul automatique</li>
+          <li><Icone nom="coche" taille={18} /> Un échange direct avec les associés de Sud Signature</li>
+          <li><Icone nom="coche" taille={18} /> Vos informations servent uniquement à vous recontacter</li>
+        </ul>
+        <p class="etude-section__autre">
+          Vous préférez en parler de vive voix ?
+          <a href={site.telephone.lien} data-demo="Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.">{site.telephone.affichage}</a>
+          <span class="provisoire">provisoire</span>
+        </p>
+      </div>
+      <div class="etude-section__formulaire">
+        <StudyForm />
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="faq-titre">
+    <div class="conteneur faq-grille">
+      <div class="entete-section">
+        <h2 id="faq-titre">Questions fréquentes</h2>
+        <p class="note-maquette"><span class="provisoire">provisoire</span> Réponses proposées, à valider.</p>
+      </div>
+      <Faq questions={faqProprietaires} />
+    </div>
+  </section>
+
+  <CtaFinal
+    titre="Une question avant de vous lancer ?"
+    texte="Écrivez-nous ou appelez-nous : nous prenons le temps de comprendre votre projet."
+  >
+    <a class="bouton bouton--champagne" href="/contact">Nous écrire</a>
+    <a class="lien-nuit" href={site.whatsapp.lien} data-demo="Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.">Échanger sur WhatsApp</a>
+  </CtaFinal>
+</BaseLayout>
+
+<style>
+  .benefices { list-style: none; padding: 0; display: grid; gap: 2rem 2.5rem; }
+  .benefices li { display: grid; gap: 0.55rem; align-content: start; padding-top: 1.4rem; border-top: 1px solid #d6c6aa; }
+  .benefices :global(.icone) { color: var(--bronze); }
+  .benefices h3 { font-size: 1.3rem; }
+  .benefices p { color: var(--encre-douce); }
+  .benefices__note { margin-top: 2.5rem; }
+  @media (min-width: 700px) { .benefices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .benefices { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  .etude-section__grille { display: grid; gap: 2.5rem 5rem; align-items: start; }
+  .etude-section__intro { display: grid; gap: 1.4rem; }
+  .etude-section__autre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; font-size: var(--t-petit); color: var(--encre-douce); }
+  .etude-section__autre a { font-weight: 500; color: var(--encre); }
+  .etude-section__formulaire {
+    padding: clamp(1.5rem, 1rem + 2.5vw, 2.75rem); background: var(--chaux);
+    border-radius: 2.5rem 2.5rem 0 0; box-shadow: 0 1px 0 var(--sable);
+  }
+  @media (min-width: 960px) {
+    .etude-section__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+    .etude-section__intro { position: sticky; top: calc(var(--header-h) + 2rem); }
+  }
+
+  .faq-grille { display: grid; gap: 1rem 5rem; }
+  @media (min-width: 960px) { .faq-grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
+</style>

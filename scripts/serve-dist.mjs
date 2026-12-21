@@ -34,9 +34,17 @@ async function resolve(urlPath) {
 createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${port}`);
   if (req.method === 'POST') {
-    // Netlify Forms : en local on simule une soumission acceptée.
+    // Netlify Forms : la soumission est acceptée puis la page d'action est servie.
     req.resume();
-    req.on('end', () => { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); });
+    await new Promise((fin) => req.on('end', fin));
+    const cible = await resolve(url.pathname);
+    if (cible && extname(cible) === '.html') {
+      res.writeHead(200, { 'content-type': types['.html'] });
+      res.end(await readFile(cible));
+    } else {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      res.end('ok');
+    }
     return;
   }
   const file = await resolve(url.pathname);

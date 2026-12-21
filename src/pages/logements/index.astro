@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import PropertyCard from '../../components/PropertyCard.astro';
+import CtaFinal from '../../components/CtaFinal.astro';
+import { site } from '../../data/site';
+import { logements } from '../../data/logements';
+---
+<BaseLayout
+  title="Nos logements à Montpellier | Sud Signature"
+  description="Les logements accompagnés par Sud Signature à Montpellier et alentours : photos, équipements et liens de réservation Airbnb et Booking.com."
+>
+  <PageHero
+    titre="Nos logements"
+    intro="Des logements préparés avec soin, à Montpellier et dans ses alentours. Chaque fiche présente le logement en détail et renvoie vers sa réservation sur Airbnb ou Booking.com."
+    fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Nos logements' }]}
+  />
+
+  <section class="catalogue" aria-label="Liste des logements">
+    <div class="conteneur">
+      <p class="note-maquette catalogue__note">
+        <span class="provisoire">provisoire</span>
+        Noms et descriptions rédigés d’après les photos, à valider avec les propriétaires.
+      </p>
+      <div class="catalogue__grille">
+        {logements.map((logement) => <PropertyCard logement={logement} niveau={2} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--pierre proprietaires-relais" aria-labelledby="relais-titre">
+    <div class="conteneur proprietaires-relais__ligne">
+      <div>
+        <h2 id="relais-titre">Votre logement pourrait rejoindre cette sélection.</h2>
+        <p class="lead">Propriétaire à Montpellier ou alentours ? Parlons de votre projet de location saisonnière.</p>
+      </div>
+      <a class="bouton" href="/proprietaires#etude">Confier mon logement</a>
+    </div>
+  </section>
+
+  <CtaFinal
+    titre="Une question sur un séjour ?"
+    texte="Disponibilités, arrivée, équipements : écrivez-nous, nous vous répondons."
+  >
+    <a class="bouton bouton--champagne" href="/contact">Nous écrire</a>
+    <a class="lien-nuit" href={site.whatsapp.lien} data-demo="Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.">Échanger sur WhatsApp</a>
+  </CtaFinal>
+</BaseLayout>
+
+<style>
+  .catalogue { padding-bottom: var(--section); }
+  .catalogue__note { margin-bottom: 2.5rem; }
+  .catalogue__grille { display: grid; gap: 4rem 3rem; }
+  @media (min-width: 760px) { .catalogue__grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .proprietaires-relais__ligne { display: grid; gap: 1.75rem; align-items: center; }
+  .proprietaires-relais__ligne > div { display: grid; gap: 1rem; max-width: 40rem; }
+  @media (min-width: 960px) { .proprietaires-relais__ligne { grid-template-columns: 1fr auto; } }
+</style>

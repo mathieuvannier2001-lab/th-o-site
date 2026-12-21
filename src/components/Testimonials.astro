@@ -1,0 +1,35 @@
+---
+// Avis : emplacements réservés aux avis réels (aucun avis inventé, cf. cahier des charges).
+import Icone from './Icone.astro';
+const emplacements = ['Avis d’un voyageur', 'Avis d’un propriétaire', 'Avis d’un voyageur'];
+---
+<section class="section section--pierre avis" data-section="avis" aria-labelledby="avis-titre">
+  <div class="conteneur">
+    <div class="entete-section">
+      <h2 id="avis-titre">Avis de voyageurs et de propriétaires</h2>
+      <p class="lead">Cet espace accueillera les avis réels de vos voyageurs et de vos propriétaires, repris avec leur autorisation.</p>
+    </div>
+    <ul class="avis__liste" role="list">
+      {emplacements.map((libelle) => (
+        <li class="avis__emplacement">
+          <Icone nom="citation" taille={28} trait={1.1} class="avis__citation" />
+          <p class="avis__texte">Emplacement réservé à un avis réel</p>
+          <p class="avis__source">{libelle}, publié avec autorisation</p>
+          <span class="provisoire">à venir</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .avis__liste { list-style: none; padding: 0; display: grid; gap: 1rem; }
+  .avis__emplacement {
+    display: grid; justify-items: start; gap: 0.75rem; padding: 2.5rem 1.75rem 1.75rem;
+    border: 1px dashed #bda782; border-radius: 3rem 3rem 0 0; background: rgb(255 255 255 / 0.35);
+  }
+  .avis__emplacement :global(.avis__citation) { color: var(--champagne); }
+  .avis__texte { font-family: var(--f-titre); font-size: 1.3rem; line-height: 1.3; color: var(--encre-douce); }
+  .avis__source { font-size: var(--t-petit); color: var(--gris-pierre); }
+  @media (min-width: 860px) { .avis__liste { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } }
+</style>
