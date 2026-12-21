@@ -1,9 +1,12 @@
 ---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { site } from '../data/site';
 ---
-<html lang="fr">
-  <head>
-    <meta charset="utf-8" />
-    <title>Sud Signature — Conciergerie</title>
-  </head>
-  <body><h1>Sud Signature</h1></body>
-</html>
+<BaseLayout
+  title="Sud Signature | Conciergerie Airbnb à Montpellier"
+  description="Conciergerie premium à Montpellier et sur le littoral : gestion de locations saisonnières pour les propriétaires, logements soignés pour les voyageurs."
+>
+  <section class="conteneur section">
+    <h1>{site.accroche}</h1>
+  </section>
+</BaseLayout>

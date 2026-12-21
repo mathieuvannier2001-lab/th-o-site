@@ -1,0 +1,31 @@
+---
+import Icone from './Icone.astro';
+import { site } from '../data/site';
+---
+<a
+  class="whatsapp-flottant"
+  href={site.whatsapp.lien}
+  aria-label="Écrire sur WhatsApp"
+  data-demo="Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature."
+>
+  <Icone nom="whatsapp" taille={26} />
+</a>
+
+<style>
+  .whatsapp-flottant {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--decalage-bas, 0px));
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--nuit);
+    color: var(--ivoire);
+    box-shadow: 0 0 0 1px rgb(198 165 110 / 0.7), 0 12px 24px -12px rgb(0 0 0 / 0.55);
+    transition: transform 0.2s var(--ease), background-color 0.2s var(--ease);
+  }
+  .whatsapp-flottant:hover { transform: translateY(-2px); background: #1a1714; }
+</style>

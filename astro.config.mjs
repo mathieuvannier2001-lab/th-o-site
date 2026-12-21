@@ -15,7 +15,4 @@ export default defineConfig({
       filter: (page) => !/\/(merci|404)$/.test(page),
     }),
   ],
-  image: {
-    responsiveStyles: true,
-  },
 });

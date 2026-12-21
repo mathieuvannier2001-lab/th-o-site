@@ -1,0 +1,50 @@
+/* Sud Signature — jetons de design
+   Lumière du Sud : chaux, pierre et sable le jour ; la nuit du logo en pied de page. */
+:root {
+  /* Couleurs */
+  --chaux: #f8f4ee;        /* fond principal, blanc cassé */
+  --pierre: #eee6da;       /* fond secondaire, calcaire */
+  --sable: #dccbb0;        /* filets, blocs */
+  --sable-clair: #e9dcc8;
+  --encre: #221d18;        /* texte, boutons propriétaires */
+  --encre-douce: #4a4239;  /* texte secondaire */
+  --gris-pierre: #6b6157;  /* texte discret (contraste AA sur chaux) */
+  --nuit: #000;            /* noir du logo d'origine */
+  --nuit-douce: #12100d;
+  --champagne: #c6a56e;    /* doré, décor et texte sur fond nuit */
+  --champagne-clair: #dcc49a;
+  --bronze: #7e5f2e;       /* doré lisible sur fond clair (5,4:1) */
+  --ivoire: #f5efe4;       /* texte sur fond nuit */
+  --erreur: #9b2c1f;
+  --succes: #3d5a3a;
+
+  /* Typographie */
+  --f-titre: 'Marcellus', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --f-texte: 'Jost Variable', 'Jost', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --t-h1: clamp(2.35rem, 1.55rem + 3.9vw, 4.6rem);
+  --t-h2: clamp(1.9rem, 1.4rem + 2.4vw, 3.15rem);
+  --t-h3: clamp(1.3rem, 1.15rem + 0.7vw, 1.7rem);
+  --t-lead: clamp(1.1rem, 1rem + 0.45vw, 1.32rem);
+  --t-corps: 1.0625rem;
+  --t-petit: 0.9375rem;
+  --t-mini: 0.8125rem;
+
+  /* Espaces */
+  --gouttiere: clamp(1rem, 0.6rem + 2vw, 2.5rem);
+  --section: clamp(4.25rem, 3rem + 5.5vw, 8.5rem);
+  --largeur: 76rem;
+  --mesure: 36rem;
+
+  /* Formes */
+  --arche: 999px 999px 0 0;  /* demi-cercle quelle que soit la largeur */
+  --rayon: 3px;
+  --filet: 1px solid var(--sable);
+
+  /* Mouvement */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --header-h: 6.25rem;
+}
+
+@media (min-width: 1100px) {
+  :root { --header-h: 5.25rem; }
+}

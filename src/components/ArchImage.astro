@@ -1,0 +1,56 @@
+---
+import { Picture } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /** Attribut sizes : largeur d'affichage selon l'écran. */
+  sizes: string;
+  /** Proportion du cadre, ex. « 3 / 4 ». */
+  ratio?: string;
+  loading?: 'eager' | 'lazy';
+  priorite?: boolean;
+  /** 'arche' : demi-cercle ; 'douce' : arche surbaissée ; 'aucune' : rectangle. */
+  forme?: 'arche' | 'douce' | 'aucune';
+  position?: string;
+  class?: string;
+}
+const {
+  src, alt, sizes, ratio = '3 / 4', loading = 'lazy', priorite = false, forme = 'arche',
+  position = 'center', class: classe,
+} = Astro.props;
+
+const largeurs = [320, 480, 640, 960, 1280, 1600, 2000].filter((w) => w <= src.width);
+if (!largeurs.includes(Math.min(src.width, 2000))) largeurs.push(Math.min(src.width, 2000));
+---
+<div class:list={['cadre', `cadre--${forme}`, classe]} style={`aspect-ratio: ${ratio}`}>
+  <Picture
+    src={src}
+    alt={alt}
+    widths={largeurs}
+    sizes={sizes}
+    formats={['avif', 'webp']}
+    loading={priorite ? 'eager' : loading}
+    fetchpriority={priorite ? 'high' : undefined}
+    decoding="async"
+    style={`object-position: ${position}`}
+  />
+</div>
+
+<style>
+  .cadre {
+    position: relative;
+    overflow: hidden;
+    background: var(--sable-clair);
+    isolation: isolate;
+  }
+  .cadre--arche { border-radius: var(--arche); }
+  .cadre--douce { border-radius: 50% 50% 0 0 / 22% 22% 0 0; }
+  .cadre :global(picture),
+  .cadre :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .cadre :global(img) { object-fit: cover; }
+</style>

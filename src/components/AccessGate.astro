@@ -1,0 +1,66 @@
+---
+// Porte d'accès de la maquette : protection légère côté navigateur (le code
+// n'apparaît qu'en empreinte SHA-256). Le verrouillage se fait dans <head>
+// (voir AccessGateScript.astro) pour éviter tout affichage furtif du site.
+---
+<div class="porte" role="dialog" aria-modal="true" aria-labelledby="porte-titre" aria-describedby="porte-texte">
+  <div class="porte__carte">
+    <img class="porte__logo" src="/brand/sud-signature-logotype-clair.svg" alt="Sud Signature, conciergerie" width="571" height="174" />
+    <h2 id="porte-titre">Maquette privée</h2>
+    <p id="porte-texte">
+      Cette maquette de travail est préparée pour Sud Signature. Saisissez le code d’accès indiqué dans l’e-mail de présentation.
+    </p>
+    <form id="porte-form" class="porte__form" novalidate>
+      <label for="porte-code">Code d’accès</label>
+      <div class="porte__ligne">
+        <input id="porte-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+        <button class="bouton" type="submit">Entrer</button>
+      </div>
+      <p id="porte-erreur" class="porte__erreur" role="alert" hidden>Ce code ne correspond pas. Vérifiez celui indiqué dans l’e-mail.</p>
+    </form>
+  </div>
+</div>
+
+<style is:global>
+  .porte { display: none; }
+  html.is-locked body > :not(.porte) { display: none !important; }
+  html.is-locked .porte {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    min-height: 100dvh;
+    padding: var(--gouttiere);
+    background:
+      radial-gradient(120% 70% at 50% 110%, var(--sable-clair), transparent 60%),
+      var(--chaux);
+  }
+</style>
+<style>
+  .porte__carte {
+    position: relative;
+    width: min(100%, 30rem);
+    padding: clamp(3.5rem, 12vw, 5.5rem) clamp(1.5rem, 6vw, 3rem) clamp(2rem, 6vw, 3rem);
+    text-align: center;
+    border: 1px solid var(--sable);
+    border-radius: var(--arche);
+    background: color-mix(in srgb, var(--chaux) 85%, white);
+  }
+  .porte__logo { width: 11rem; margin: 0 auto 2rem; }
+  .porte h2 { font-size: clamp(1.8rem, 1.4rem + 2vw, 2.4rem); }
+  .porte p { margin-top: 0.85rem; color: var(--encre-douce); }
+  .porte__form { margin-top: 2rem; text-align: left; }
+  .porte__form label { display: block; font-weight: 500; margin-bottom: 0.5rem; }
+  .porte__ligne { display: flex; gap: 0.5rem; }
+  .porte__ligne input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 3rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--encre-douce);
+    border-radius: var(--rayon);
+    background: white;
+    letter-spacing: 0.08em;
+  }
+  .porte__erreur { color: var(--erreur) !important; font-size: var(--t-petit); }
+</style>

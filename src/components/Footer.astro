@@ -1,0 +1,126 @@
+---
+import { Image } from 'astro:assets';
+import medaillon from '../assets/brand/medaillon.png';
+import Icone from './Icone.astro';
+import { site, navigation, liensLegaux, communes } from '../data/site';
+---
+<footer class="site-footer nuit">
+  <div class="conteneur site-footer__grille">
+    <div class="site-footer__marque">
+      <Image src={medaillon} alt="Médaillon Sud Signature, conciergerie" width={176} densities={[1, 2]} loading="lazy" />
+      <p class="site-footer__signature">{site.signature}</p>
+      <p class="site-footer__texte">
+        Conciergerie de locations saisonnières à Montpellier et sur le littoral héraultais, pour les propriétaires comme pour les voyageurs.
+      </p>
+    </div>
+
+    <div class="site-footer__contact">
+      <h2 class="site-footer__titre">Nous joindre</h2>
+      <ul class="site-footer__liste">
+        <li>
+          <a href={site.telephone.lien} data-demo="Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.">
+            <Icone nom="telephone" taille={18} /> {site.telephone.affichage}
+          </a>
+          <span class="provisoire">provisoire</span>
+        </li>
+        <li>
+          <a href={`mailto:${site.email.adresse}`} data-demo="Adresse provisoire : l’e-mail professionnel de Sud Signature sera affiché ici.">
+            <Icone nom="email" taille={18} /> {site.email.adresse}
+          </a>
+          <span class="provisoire">provisoire</span>
+        </li>
+        <li>
+          <a href={site.whatsapp.lien} data-demo="Numéro WhatsApp provisoire : le numéro WhatsApp Business sera branché ici.">
+            <Icone nom="whatsapp" taille={17} /> WhatsApp
+          </a>
+          <span class="provisoire">provisoire</span>
+        </li>
+        <li>
+          <a href={site.instagram.lien} rel="noopener" target="_blank">
+            <Icone nom="instagram" taille={17} /> <span class="sr-only">Instagram </span>{site.instagram.compte}
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="site-footer__titre">Le site</h2>
+      <ul class="site-footer__liste">
+        {navigation.map((item) => <li><a href={item.href}>{item.libelle}</a></li>)}
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="site-footer__titre">Zone d’intervention</h2>
+      <ul class="site-footer__liste">
+        {communes.map((c) => (
+          <li>{c.slug ? <a href={`/${c.slug}`}>{c.nom}</a> : c.nom}</li>
+        ))}
+      </ul>
+      <p class="site-footer__note">Liste des communes à confirmer <span class="provisoire">provisoire</span></p>
+    </div>
+  </div>
+
+  <div class="conteneur site-footer__bas">
+    <p>© 2026 {site.nom}</p>
+    <ul class="site-footer__legal">
+      {liensLegaux.map((l) => <li><a href={l.href}>{l.libelle}</a></li>)}
+    </ul>
+    <p>Photos d’ambiance provisoires : Unsplash</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer { padding-block: clamp(3.5rem, 2.5rem + 4vw, 6rem) 2rem; font-size: var(--t-petit); }
+  .site-footer a { text-decoration: none; }
+  .site-footer a:hover { color: var(--champagne-clair); }
+  .site-footer__grille {
+    display: grid;
+    gap: 2.75rem 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .site-footer__marque,
+  .site-footer__contact { grid-column: 1 / -1; }
+  .site-footer__marque :global(img) { width: 8.5rem; height: auto; }
+  .site-footer__signature {
+    margin-top: 1.5rem;
+    font-family: var(--f-titre);
+    font-size: 1.5rem;
+    line-height: 1.25;
+    color: var(--champagne-clair);
+  }
+  .site-footer__texte { margin-top: 0.75rem; max-width: 22rem; color: rgb(245 239 228 / 0.72); }
+  .site-footer__titre {
+    font-family: var(--f-texte);
+    font-size: var(--t-petit);
+    font-weight: 500;
+    color: var(--champagne);
+    margin-bottom: 1rem;
+  }
+  .site-footer__liste { list-style: none; padding: 0; display: grid; gap: 0.65rem; }
+  .site-footer__liste li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+  .site-footer__liste a { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 1.75rem; }
+  .site-footer__note { margin-top: 1rem; color: rgb(245 239 228 / 0.6); font-size: var(--t-mini); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .site-footer__bas {
+    margin-top: 3.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgb(198 165 110 / 0.28);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 2rem;
+    justify-content: space-between;
+    color: rgb(245 239 228 / 0.6);
+    font-size: var(--t-mini);
+  }
+  .site-footer__legal { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+  .site-footer__legal a { color: rgb(245 239 228 / 0.85); }
+
+  @media (min-width: 720px) {
+    .site-footer__grille { gap: 2.75rem 2rem; }
+    .site-footer__marque,
+    .site-footer__contact { grid-column: auto; }
+  }
+  @media (min-width: 1100px) {
+    .site-footer__grille { grid-template-columns: 1.4fr 1fr 0.8fr 1fr; }
+  }
+</style>

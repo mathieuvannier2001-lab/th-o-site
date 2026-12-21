@@ -1,0 +1,25 @@
+---
+import { traits, marques, type NomIcone } from './icones';
+
+interface Props {
+  nom: NomIcone;
+  taille?: number;
+  trait?: number;
+  class?: string;
+}
+const { nom, taille = 24, trait = 1.4, class: classe } = Astro.props;
+
+let svg: string = (traits as Record<string, string>)[nom] ?? (marques as Record<string, string>)[nom];
+if (!svg) throw new Error(`Icône inconnue : ${nom}`);
+const estMarque = nom in marques;
+// Seule la balise <svg> ouvrante est réécrite : les <rect> et <circle> gardent leurs dimensions.
+svg = svg
+  .replace(/<!--[\s\S]*?-->/g, '')
+  .replace(/<svg[^>]*>/, (ouverture) =>
+    ouverture
+      .replace(/\s(class|width|height)="[^"]*"/g, '')
+      .replace('<svg', `<svg width="${taille}" height="${taille}" aria-hidden="true" focusable="false" class="icone${classe ? ` ${classe}` : ''}"${estMarque ? ' fill="currentColor"' : ''}`),
+  );
+if (!estMarque) svg = svg.replace(/stroke-width="[^"]*"/, `stroke-width="${trait}"`);
+---
+<Fragment set:html={svg} />

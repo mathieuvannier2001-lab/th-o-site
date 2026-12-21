@@ -1,0 +1,104 @@
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 1rem); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+body {
+  margin: 0;
+  background: var(--chaux);
+  color: var(--encre);
+  font-family: var(--f-texte);
+  font-size: var(--t-corps);
+  font-weight: 400;
+  line-height: 1.65;
+  font-feature-settings: 'kern', 'liga';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+img, svg, picture { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: var(--champagne); }
+button, input, select, textarea { font: inherit; color: inherit; }
+p, ul, ol, dl, figure, blockquote { margin: 0; }
+
+h1, h2, h3, h4 {
+  font-family: var(--f-titre);
+  font-weight: 400;
+  margin: 0;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--t-h1); line-height: 1.06; }
+h2 { font-size: var(--t-h2); line-height: 1.1; }
+h3 { font-size: var(--t-h3); line-height: 1.22; }
+p { text-wrap: pretty; }
+
+:focus-visible { outline: 2px solid var(--bronze); outline-offset: 3px; border-radius: 2px; }
+.nuit :focus-visible, .site-footer :focus-visible { outline-color: var(--champagne); }
+
+::selection { background: var(--sable-clair); color: var(--encre); }
+
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.lien-evitement {
+  position: absolute; left: 1rem; top: -4rem; z-index: 100;
+  background: var(--encre); color: var(--chaux); padding: 0.75rem 1rem; text-decoration: none;
+}
+.lien-evitement:focus { top: 1rem; }
+
+/* Mise en page */
+.conteneur { width: min(100% - 2 * var(--gouttiere), var(--largeur)); margin-inline: auto; }
+.section { padding-block: var(--section); }
+.section--pierre { background: var(--pierre); }
+.section--sable { background: var(--sable-clair); }
+.nuit { background: var(--nuit); color: var(--ivoire); }
+.mesure { max-width: var(--mesure); }
+.lead { font-size: var(--t-lead); line-height: 1.55; color: var(--encre-douce); }
+.discret { color: var(--gris-pierre); font-size: var(--t-petit); }
+.pile > * + * { margin-top: var(--pile, 1.25rem); }
+
+/* Boutons */
+.bouton {
+  --fond: var(--encre); --texte: var(--chaux); --bord: var(--encre);
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 3rem; padding: 0.7rem 1.35rem;
+  background: var(--fond); color: var(--texte); border: 1px solid var(--bord); border-radius: var(--rayon);
+  font-family: var(--f-texte); font-size: 1rem; font-weight: 500; letter-spacing: 0.01em; line-height: 1.2;
+  text-decoration: none; text-align: center; cursor: pointer;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.bouton:hover { --fond: #3a3129; --bord: #3a3129; text-decoration: none; }
+.bouton--clair { --fond: transparent; --texte: var(--encre); --bord: var(--encre); }
+.bouton--clair:hover { --fond: var(--encre); --texte: var(--chaux); }
+.bouton--sable { --fond: var(--sable); --texte: var(--encre); --bord: var(--sable); }
+.bouton--sable:hover { --fond: #cdb995; --bord: #cdb995; }
+.bouton--champagne { --fond: var(--champagne); --texte: var(--nuit); --bord: var(--champagne); }
+.bouton--champagne:hover { --fond: var(--champagne-clair); --bord: var(--champagne-clair); }
+.bouton--ligne-nuit { --fond: transparent; --texte: var(--ivoire); --bord: rgba(245, 239, 228, 0.45); }
+.bouton--ligne-nuit:hover { --fond: var(--ivoire); --texte: var(--nuit); --bord: var(--ivoire); }
+.bouton[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+
+.lien-fleche { font-weight: 500; text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.35em; }
+.lien-fleche:hover { text-decoration-color: currentColor; }
+
+/* Contenus provisoires (maquette) */
+.provisoire {
+  display: inline-block; vertical-align: middle;
+  font-family: var(--f-texte); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.02em; line-height: 1;
+  color: var(--bronze); border: 1px dashed currentColor; border-radius: 999px; padding: 0.28em 0.6em 0.32em;
+  white-space: nowrap;
+}
+.nuit .provisoire, .site-footer .provisoire { color: var(--champagne); }
+
+/* Arche : le motif signature (arceaux de Montpellier) */
+.arche { border-radius: var(--arche); overflow: hidden; background: var(--sable-clair); }
+.arche img { width: 100%; height: 100%; object-fit: cover; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,58 @@
+---
+import { createHash } from 'node:crypto';
+import { site } from '../data/site';
+const empreinte = createHash('sha256').update(site.codeAcces.trim().toUpperCase()).digest('hex');
+---
+<script is:inline define:vars={{ empreinte }}>
+  (function () {
+    var CLE = 'ss-acces';
+    var racine = document.documentElement;
+    var params = new URLSearchParams(location.search);
+    var code = params.get('acces');
+    if (code !== null) {
+      params.delete('acces');
+      var reste = params.toString();
+      history.replaceState(null, '', location.pathname + (reste ? '?' + reste : '') + location.hash);
+    }
+    var memorise = false;
+    try { memorise = localStorage.getItem(CLE) === 'ok'; } catch (e) {}
+    if (memorise) return;
+    racine.classList.add('is-locked');
+
+    function ouvrir() {
+      try { localStorage.setItem(CLE, 'ok'); } catch (e) {}
+      racine.classList.remove('is-locked');
+    }
+    function verifier(texte) {
+      if (!window.crypto || !crypto.subtle) return Promise.resolve(true);
+      var octets = new TextEncoder().encode(String(texte).trim().toUpperCase());
+      return crypto.subtle.digest('SHA-256', octets).then(function (tampon) {
+        var hex = Array.from(new Uint8Array(tampon)).map(function (o) { return o.toString(16).padStart(2, '0'); }).join('');
+        return hex === empreinte;
+      });
+    }
+    if (code) verifier(code).then(function (ok) { if (ok) ouvrir(); });
+
+    document.addEventListener('DOMContentLoaded', function () {
+      var form = document.getElementById('porte-form');
+      var champ = document.getElementById('porte-code');
+      var erreur = document.getElementById('porte-erreur');
+      if (!form || !champ || !erreur) return;
+      form.addEventListener('submit', function (evenement) {
+        evenement.preventDefault();
+        verifier(champ.value || '').then(function (ok) {
+          if (ok) {
+            erreur.hidden = true;
+            ouvrir();
+            var contenu = document.getElementById('contenu');
+            if (contenu) contenu.focus();
+          } else {
+            erreur.hidden = false;
+            champ.focus();
+            champ.select();
+          }
+        });
+      });
+    });
+  })();
+</script>
