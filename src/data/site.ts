@@ -10,10 +10,11 @@ export const site = {
     'Sud Signature accompagne propriétaires et voyageurs avec une gestion personnalisée de locations saisonnières à Montpellier et ses alentours.',
   /** Code de la porte d'accès de la maquette (protection légère). */
   codeAcces: 'SUD2027',
-  telephone: { affichage: '06 00 00 00 00', lien: 'tel:+33600000000', provisoire: true },
+  // Numéro de la plage 06 39 98, réservée par l’Arcep aux fictions : un clic ne joint personne.
+  telephone: { affichage: '06 39 98 00 00', lien: 'tel:+33639980000', provisoire: true },
   email: { adresse: 'contact@sudsignature.fr', provisoire: true },
   whatsapp: {
-    lien: 'https://wa.me/33600000000?text=' + encodeURIComponent('Bonjour Sud Signature, '),
+    lien: 'https://wa.me/33639980000?text=' + encodeURIComponent('Bonjour Sud Signature, '),
     provisoire: true,
   },
   instagram: { compte: '@sudsignature', lien: 'https://www.instagram.com/sudsignature/' },

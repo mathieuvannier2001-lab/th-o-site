@@ -73,7 +73,7 @@ test('à propos : les deux associés sont des emplacements signalés', async ({ 
 test('contact : coordonnées, réseaux et communes desservies', async ({ page }) => {
   await page.goto('/contact');
   const main = page.locator('main');
-  await expect(main.getByRole('link', { name: /06 00 00 00 00/ })).toBeVisible();
+  await expect(main.getByRole('link', { name: /06 39 98 00 00/ })).toBeVisible();
   await expect(main.getByRole('link', { name: /contact@sudsignature\.fr/ })).toBeVisible();
   await expect(main.getByRole('link', { name: /WhatsApp/ })).toBeVisible();
   await expect(main.getByRole('link', { name: '@sudsignature', exact: true })).toHaveAttribute('href', 'https://www.instagram.com/sudsignature/');
@@ -105,4 +105,22 @@ test('tous les liens internes mènent à une page existante', async ({ page, req
     const reponse = await request.get(cible);
     expect(reponse.status(), `lien ${cible}`).toBe(200);
   }
+});
+
+test('numéros provisoires : un clic d’appel ou WhatsApp ne peut joindre aucun abonné réel', async ({ page }) => {
+  // Plage 06 39 98 xx xx réservée par l’Arcep aux œuvres de fiction : jamais attribuée.
+  const fiction = /^33639 ?98\d{4}$/;
+  let verifies = 0;
+  for (const chemin of PAGES) {
+    await page.goto(chemin);
+    const liens = await page.locator('a[href^="tel:"], a[href*="wa.me/"]').evaluateAll((els) =>
+      els.map((el) => (el as HTMLAnchorElement).href),
+    );
+    for (const lien of liens) {
+      const numero = lien.startsWith('tel:') ? lien.slice(4).replace(/^\+/, '') : new URL(lien).pathname.slice(1);
+      expect(numero, `${chemin} : ${lien}`).toMatch(fiction);
+      verifies++;
+    }
+  }
+  expect(verifies).toBeGreaterThan(PAGES.length);
 });
