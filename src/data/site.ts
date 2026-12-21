@@ -21,6 +21,12 @@ export const site = {
   adresse: { ville: 'Montpellier', region: 'Hérault, Occitanie', publiee: false },
 } as const;
 
+/**
+ * Lien de l'adresse e-mail. Tant qu'elle est provisoire, il mène au formulaire de contact :
+ * sans JavaScript, un `mailto:` écrirait à un domaine dont le titulaire n'est pas vérifié.
+ */
+export const lienEmail: string = site.email.provisoire ? '/contact#ecrire' : `mailto:${site.email.adresse}`;
+
 export const navigation = [
   { libelle: 'Accueil', href: '/' },
   { libelle: 'Propriétaires', href: '/proprietaires' },

@@ -1,7 +1,12 @@
 @import './tokens.css';
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 1rem); }
+html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 1rem);
+  scrollbar-gutter: stable;
+}
+/* Visionneuse ou menu ouvert : la page derrière ne défile plus (molette, doigt sur iPhone). */
+html:has(dialog[open]), html:has(.site-nav[data-ouvert]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 body {

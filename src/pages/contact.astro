@@ -4,14 +4,14 @@ import PageHero from '../components/PageHero.astro';
 import Icone from '../components/Icone.astro';
 import ContactForm from '../components/ContactForm.astro';
 import CoastMap from '../components/CoastMap.astro';
-import { site, communes } from '../data/site';
+import { site, communes, lienEmail } from '../data/site';
 import { entrepriseLocale } from '../lib/seo';
 
 const entreprise = await entrepriseLocale(Astro.site!);
 
 const coordonnees = [
   { icone: 'telephone', libelle: 'Téléphone', texte: site.telephone.affichage, href: site.telephone.lien, demo: 'Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.', provisoire: true },
-  { icone: 'email', libelle: 'E-mail', texte: site.email.adresse, href: `mailto:${site.email.adresse}`, demo: 'Adresse provisoire : l’e-mail professionnel de Sud Signature sera affiché ici.', provisoire: true },
+  { icone: 'email', libelle: 'E-mail', texte: site.email.adresse, href: lienEmail, demo: 'Adresse provisoire : l’e-mail professionnel de Sud Signature sera affiché ici.', provisoire: true },
   { icone: 'whatsapp', libelle: 'WhatsApp Business', texte: 'Discuter sur WhatsApp', href: site.whatsapp.lien, demo: 'Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.', provisoire: true },
   { icone: 'instagram', libelle: 'Instagram', texte: site.instagram.compte, href: site.instagram.lien, provisoire: false },
 ] as const;
@@ -50,7 +50,7 @@ const coordonnees = [
         </ul>
         <p class="note-maquette">Les coordonnées définitives seront communiquées par Sud Signature.</p>
       </div>
-      <div class="contact__formulaire">
+      <div class="contact__formulaire" id="ecrire">
         <h2>Écrire un message</h2>
         <ContactForm />
       </div>

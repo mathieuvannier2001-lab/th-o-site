@@ -9,6 +9,7 @@ import { site } from '../data/site';
   data-demo="Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature."
 >
   <Icone nom="whatsapp" taille={26} />
+  <span class="whatsapp-flottant__texte" aria-hidden="true">WhatsApp</span>
 </a>
 
 <style>
@@ -17,33 +18,87 @@ import { site } from '../data/site';
     right: max(1rem, env(safe-area-inset-right));
     bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--decalage-bas, 0px));
     z-index: 40;
-    display: grid;
-    place-items: center;
-    width: 3.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0;
     height: 3.5rem;
-    border-radius: 50%;
+    padding-inline: 0.9rem;
+    border-radius: 999px;
     background: var(--nuit);
     color: var(--ivoire);
+    text-decoration: none;
     box-shadow: 0 0 0 1px rgb(198 165 110 / 0.7), 0 12px 24px -12px rgb(0 0 0 / 0.55);
-    transition: opacity 0.25s var(--ease), transform 0.25s var(--ease), visibility 0.25s, background-color 0.2s var(--ease);
+    transition:
+      opacity 0.25s var(--ease), transform 0.25s var(--ease), visibility 0.25s,
+      background-color 0.2s var(--ease), gap var(--duree) var(--ease);
   }
-  .whatsapp-flottant:hover { transform: translateY(-2px); background: #1a1714; }
-  /* Sur mobile, le bouton attend un premier défilement : l'écran d'arrivée garde ses propres appels à l'action. */
-  @media (max-width: 959.98px) {
-    :global(.js) .whatsapp-flottant:not(.est-visible) { opacity: 0; visibility: hidden; transform: translateY(0.75rem); }
+  /* Sur ordinateur, le libellé se déploie au survol ou au focus. */
+  .whatsapp-flottant__texte {
+    max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0;
+    font-size: var(--t-petit); font-weight: 500; letter-spacing: 0.01em;
+    transition: max-width var(--duree) var(--ease), opacity var(--duree) var(--ease);
+  }
+  @media (hover: hover) and (min-width: 960px) {
+    .whatsapp-flottant:hover, .whatsapp-flottant:focus-visible { gap: 0.6rem; background: #1a1714; }
+    .whatsapp-flottant:hover .whatsapp-flottant__texte,
+    .whatsapp-flottant:focus-visible .whatsapp-flottant__texte { max-width: 7rem; opacity: 1; }
+  }
+  .whatsapp-flottant:active { transform: scale(0.96); }
+
+  /* Effacé tant qu'il recouvrirait un formulaire, un bouton, l'appel final ou le pied de page,
+     et sous le menu ou la visionneuse. Sur mobile, il attend aussi un premier défilement. */
+  :global(.js) .whatsapp-flottant.est-masque,
+  :global(html:has(dialog[open])) .whatsapp-flottant,
+  :global(html:has(.site-nav[data-ouvert])) .whatsapp-flottant {
+    opacity: 0; visibility: hidden; transform: translateY(0.75rem);
   }
 </style>
 
 <script>
   const bouton = document.querySelector<HTMLElement>('.whatsapp-flottant');
   if (bouton) {
-    const seuil = () => Math.min(window.innerHeight * 0.4, 320);
+    // Zones où le bouton s'efface en entier : il y a déjà un moyen de contact, ou l'on est en train d'écrire.
+    const zones = [...document.querySelectorAll<HTMLElement>('form[data-valider], .appel, .site-footer')];
+    // Commandes qu'il ne doit jamais recouvrir, où qu'elles soient. Les grandes surfaces cliquables
+    // (photos de galerie) restent utilisables même si un coin est couvert : elles ne comptent pas.
+    const commandes = [
+      ...document.querySelectorAll<HTMLElement>('.bouton, button, input:not([type="hidden"]), select, textarea, .choix'),
+    ].filter((el) => !bouton.contains(el));
+    const estSurface = (r: DOMRect) => r.width > 240 && r.height > 160;
+    const mobile = window.matchMedia('(max-width: 959.98px)');
+
+    const chevauche = (zone: DOMRect, r: DOMRect) =>
+      zone.width > 0 && zone.left < r.right && zone.right > r.left && zone.top < r.bottom && zone.bottom > r.top;
+
     const mettreAJour = () => {
-      const pageCourte = document.documentElement.scrollHeight - window.innerHeight < seuil();
-      bouton.classList.toggle('est-visible', pageCourte || window.scrollY > seuil());
+      // Position de repos (sans le décalage d'apparition), marge de confort de 8 px.
+      const r = bouton.getBoundingClientRect();
+      const ecart = parseFloat(getComputedStyle(bouton).transform.split(',')[5] ?? '0') || 0;
+      const repos = new DOMRect(r.left - 8, r.top - ecart - 8, r.width + 16, r.height + 16);
+      const seuil = Math.min(window.innerHeight * 0.4, 320);
+      const pageCourte = document.documentElement.scrollHeight - window.innerHeight < seuil;
+      const attendDefilement = mobile.matches && !pageCourte && window.scrollY <= seuil;
+      const recouvre =
+        zones.some((zone) => chevauche(zone.getBoundingClientRect(), repos)) ||
+        commandes.some((el) => {
+          if (el.offsetParent === null) return false;
+          const boite = el.getBoundingClientRect();
+          return !estSurface(boite) && chevauche(boite, repos);
+        });
+      bouton.classList.toggle('est-masque', attendDefilement || recouvre);
+    };
+
+    let prevu = false;
+    const planifier = () => {
+      if (prevu) return;
+      prevu = true;
+      requestAnimationFrame(() => { prevu = false; mettreAJour(); });
     };
     mettreAJour();
-    window.addEventListener('scroll', mettreAJour, { passive: true });
-    window.addEventListener('resize', mettreAJour, { passive: true });
+    window.addEventListener('scroll', planifier, { passive: true });
+    window.addEventListener('resize', planifier, { passive: true });
+    // Une étape de formulaire qui change, un accordéon qui s'ouvre : la page bouge sans défiler.
+    document.addEventListener('click', () => setTimeout(planifier, 60));
+    document.addEventListener('toggle', planifier, true);
   }
 </script>

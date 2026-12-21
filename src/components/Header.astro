@@ -151,6 +151,17 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
     .site-header__actions .bouton { font-size: 0.875rem; padding-inline: 0.5rem; }
   }
 
+  /* Tablette : une seule rangée, boutons à leur taille (les deux appels restent visibles, cahier §3). */
+  @media (min-width: 700px) and (max-width: 1099.98px) {
+    .site-header__barre {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'logo actions menu';
+      padding-block: 0.7rem;
+    }
+    .site-header__actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+    .site-header__actions .bouton { padding-inline: 1.05rem; }
+  }
+
   @media (min-width: 1100px) {
     .site-header__barre {
       grid-template-columns: auto 1fr auto;

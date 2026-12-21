@@ -63,7 +63,7 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-valider
       else repere.removeAttribute('aria-current');
     });
     const titre = etapes[index].querySelector('legend')?.textContent?.trim() ?? '';
-    if (statut) statut.textContent = `Étape ${index + 1} sur ${etapes.length} : ${titre}`;
+    if (statut) statut.textContent = `Étape ${index + 1} sur ${etapes.length}\u00a0: ${titre}`;
     if (deplacerFocus) {
       form.scrollIntoView({ block: 'start' });
       champsDe(etapes[index])[0]?.focus({ preventScroll: true });

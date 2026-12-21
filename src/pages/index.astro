@@ -242,6 +242,12 @@ const entreprise = await entrepriseLocale(Astro.site!);
   .engagements h3 { font-size: 1.35rem; }
   .engagements p { color: var(--encre-douce); }
   @media (min-width: 700px) { .engagements { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Tablette : la photo se place à côté du titre plutôt que seule sur sa ligne. */
+  @media (min-width: 600px) and (max-width: 959.98px) {
+    .pourquoi__intro { grid-template-columns: minmax(0, 1fr) auto; column-gap: clamp(1.5rem, 4vw, 3rem); align-items: start; }
+    .pourquoi__intro h2, .pourquoi__intro .note-maquette { grid-column: 1; }
+    .pourquoi__intro :global(.pourquoi__image) { grid-column: 2; grid-row: 1 / span 3; width: 13rem; margin-top: 0; }
+  }
   @media (min-width: 960px) { .pourquoi__grille { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); } }
 
   /* Zone d'intervention */

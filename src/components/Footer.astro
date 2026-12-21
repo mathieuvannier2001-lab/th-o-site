@@ -2,7 +2,7 @@
 import { Image } from 'astro:assets';
 import medaillon from '../assets/brand/medaillon.png';
 import Icone from './Icone.astro';
-import { site, navigation, liensLegaux, communes } from '../data/site';
+import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site';
 ---
 <footer class="site-footer nuit">
   <div class="conteneur site-footer__grille">
@@ -24,7 +24,7 @@ import { site, navigation, liensLegaux, communes } from '../data/site';
           <span class="provisoire">provisoire</span>
         </li>
         <li>
-          <a href={`mailto:${site.email.adresse}`} data-demo="Adresse provisoire : l’e-mail professionnel de Sud Signature sera affiché ici.">
+          <a href={lienEmail} data-demo="Adresse provisoire : l’e-mail professionnel de Sud Signature sera affiché ici.">
             <Icone nom="email" taille={18} /> {site.email.adresse}
           </a>
           <span class="provisoire">provisoire</span>
