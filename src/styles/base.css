@@ -76,7 +76,9 @@ p { text-wrap: pretty; }
 .bouton {
   --fond: var(--encre); --texte: var(--chaux); --bord: var(--encre);
   --survol: #3a3129; --texte-survol: var(--texte); --bord-survol: var(--survol);
-  position: relative; isolation: isolate; overflow: hidden;
+  /* L'arche de survol est découpée aux bords du bouton. « clip » plutôt que « hidden » : le bouton ne peut
+     jamais devenir plus étroit que son mot le plus long (texte agrandi, petit écran). */
+  position: relative; isolation: isolate; overflow: hidden; overflow: clip;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
   min-height: 3rem; padding: 0.7rem 1.35rem;
   background: var(--fond); color: var(--texte); border: 1px solid var(--bord); border-radius: var(--rayon);

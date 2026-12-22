@@ -182,6 +182,68 @@ test.describe('téléphone', () => {
     expect(await page.locator('main').evaluate((el) => (el as HTMLElement).inert)).toBe(false);
   });
 
+  test('texte agrandi à 200 % : les deux appels et le menu restent entiers, lisibles et dans l’écran', async ({ page }) => {
+    // Agrandissement du texte seul (réglage du navigateur, zoom texte) : la taille de base double.
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.fontSize = '200%';
+    }));
+    await page.goto('/');
+    const entete = page.locator('header.site-header');
+    for (const [position, compact] of [[0, false], [1400, true]] as const) {
+      await defiler(page, position);
+      if (compact) await expect(entete).toHaveClass(/est-compact/);
+      else await expect(entete).not.toHaveClass(/est-compact/);
+      await page.waitForTimeout(500); // fin du glissement
+      const boites = await entete.locator('.site-header__actions .bouton, .site-header__menu').evaluateAll((elements) =>
+        elements.map((el) => {
+          const boite = el.getBoundingClientRect();
+          let texteCoupe = false;
+          const marcheur = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let n = marcheur.nextNode(); n; n = marcheur.nextNode()) {
+            if (!n.textContent!.trim() || getComputedStyle(n.parentElement!).position === 'absolute') continue;
+            const plage = document.createRange();
+            plage.selectNodeContents(n);
+            for (const r of plage.getClientRects()) {
+              if (r.left < boite.left - 1 || r.right > boite.right + 1) texteCoupe = true;
+            }
+          }
+          return {
+            nom: el.textContent!.trim().replace(/\s+/g, ' '),
+            g: boite.left, d: boite.right, h: boite.top, b: boite.bottom,
+            texteCoupe, taille: parseFloat(getComputedStyle(el).fontSize),
+          };
+        }),
+      );
+      const largeur = page.viewportSize()!.width;
+      for (const boite of boites) {
+        const ou = `${boite.nom} (${compact ? 'compact' : 'haut de page'})`;
+        expect(boite.texteCoupe, `${ou} : texte coupé`).toBe(false);
+        expect(boite.g, `${ou} : sort à gauche`).toBeGreaterThanOrEqual(0);
+        expect(boite.d, `${ou} : sort à droite`).toBeLessThanOrEqual(largeur);
+      }
+      // Les appels gardent un texte agrandi (au moins 1,6 fois 16 px).
+      for (const boite of boites.slice(0, 2)) expect(boite.taille, `${boite.nom} : taille du texte`).toBeGreaterThanOrEqual(25.6);
+      // Aucun bouton n'en chevauche un autre.
+      for (const [i, a] of boites.entries()) {
+        for (const b of boites.slice(i + 1)) {
+          const chevauche = a.g < b.d - 1 && b.g < a.d - 1 && a.h < b.b - 1 && b.h < a.b - 1;
+          expect(chevauche, `${a.nom} chevauche ${b.nom} (${compact ? 'compact' : 'haut de page'})`).toBe(false);
+        }
+      }
+    }
+  });
+
+  test('retour arrière depuis le cache du navigateur, menu ouvert : le menu est refermé, la page libre', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.locator('#navigation-principale')).toHaveAttribute('data-ouvert');
+    // Chromium automatisé n'utilise pas ce cache : on envoie l'événement que le navigateur émet en restaurant la page.
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await expect(page.locator('#navigation-principale')).not.toHaveAttribute('data-ouvert');
+    await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+    expect(await page.locator('main').evaluate((el) => (el as HTMLElement).inert)).toBe(false);
+  });
+
   test('menu : passer en format ordinateur le referme et libère la page', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Menu' }).click();

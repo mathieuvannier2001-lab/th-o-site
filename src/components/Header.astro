@@ -150,7 +150,8 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
   }
   .site-header__barre {
     display: grid;
-    grid-template-columns: 1fr auto;
+    /* Le logo cède la place au bouton Menu si le texte est très agrandi. */
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'logo menu'
       'actions actions';
@@ -162,7 +163,7 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
   /* L'en-tête collé est toujours à l'écran : sans cette marge négative, la marge de défilement de la page
      (scroll-padding) ferait remonter la page dès qu'un de ses liens reçoit le focus. */
   .site-header :is(a, button) { scroll-margin-top: calc(-1 * (var(--header-h) + 1rem)); }
-  .site-header__logo { grid-area: logo; display: inline-block; width: 8.4rem; }
+  .site-header__logo { grid-area: logo; display: inline-block; width: 8.4rem; max-width: 100%; }
   .site-header__logo img { width: 100%; height: auto; }
 
   .site-header__menu {
@@ -227,6 +228,15 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }
     .est-compact .site-header__actions .bouton { font-size: 0.875rem; padding-inline: 0.5rem; }
+    /* La rangée des appels mesure sa largeur en rem : elle sait quand le texte, agrandi, ne tient plus. */
+    .site-header__actions { container: appels / inline-size; }
+  }
+  /* Texte très agrandi (ou écran minuscule) : plutôt que de couper un appel, les deux s'empilent. */
+  @container appels (max-width: 13rem) {
+    .site-header:not(.est-compact) .site-header__actions .bouton { grid-column: 1 / -1; }
+  }
+  @container appels (max-width: 10rem) {
+    .est-compact .site-header__actions .bouton { grid-column: 1 / -1; min-height: 44px; padding-block: 0.3rem; }
   }
   /* Le bouton change de rangée sans bouger à l'œil : il part de son ancienne place pendant que l'en-tête glisse. */
   @media (max-width: 699.98px) and (prefers-reduced-motion: no-preference) {
