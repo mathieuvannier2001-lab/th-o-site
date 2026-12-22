@@ -126,18 +126,29 @@ const grandes = await Promise.all(
     let depart: number | null = null;
     let ecart = 0;
     let aGlisse = false;
+    const annuler = () => {
+      depart = null;
+      ecart = 0;
+      image.style.translate = '';
+    };
     visionneuse.addEventListener('pointerdown', (evenement) => {
+      // Un second doigt (pincer pour zoomer) annule le glissement.
+      if (!evenement.isPrimary) return annuler();
       if ((evenement.target as Element).closest('button') || evenement.button !== 0) return;
       depart = evenement.clientX;
       ecart = 0;
       aGlisse = false;
     });
     visionneuse.addEventListener('pointermove', (evenement) => {
-      if (depart === null) return;
+      if (depart === null || !evenement.isPrimary) return;
+      // Bouton relâché hors de la visionneuse : le geste est fini.
+      if (evenement.buttons === 0) return relacher();
       ecart = evenement.clientX - depart;
       if (Math.abs(ecart) > 6) aGlisse = true;
       if (!reduit.matches) image.style.translate = `${ecart}px 0`;
     });
+    // Refermée en plein geste (Échap) : rien n'en reste à la prochaine ouverture.
+    visionneuse.addEventListener('close', annuler);
     const relacher = () => {
       if (depart === null) return;
       depart = null;
@@ -148,8 +159,8 @@ const grandes = await Promise.all(
       }
       ecart = 0;
     };
-    visionneuse.addEventListener('pointerup', relacher);
-    visionneuse.addEventListener('pointercancel', relacher);
+    visionneuse.addEventListener('pointerup', (evenement) => evenement.isPrimary && relacher());
+    visionneuse.addEventListener('pointercancel', (evenement) => evenement.isPrimary && annuler());
   }
 </script>
 

@@ -98,6 +98,46 @@ test.describe('ordinateur', () => {
     await expect(compteur).toHaveText(/^3 \//);
     expect(await animations(image)).toBeGreaterThan(0);
   });
+
+  test('visionneuse : pincer à deux doigts pour zoomer ne change pas de photo', async ({ page }) => {
+    await page.goto('/logements/appartement-travertin');
+    await page.locator('.galerie__bouton').first().click();
+    const visionneuse = page.getByRole('dialog', { name: /Photos/ });
+    // Deux doigts qui s'écartent : seul le premier compte, le second annule le glissement.
+    await visionneuse.evaluate((d) => {
+      const doigt = (type: string, id: number, x: number, premier: boolean) =>
+        d.dispatchEvent(new PointerEvent(type, {
+          pointerId: id, clientX: x, clientY: 400, isPrimary: premier, pointerType: 'touch',
+          buttons: type === 'pointerup' ? 0 : 1, bubbles: true,
+        }));
+      doigt('pointerdown', 1, 200, true);
+      doigt('pointerdown', 2, 260, false);
+      doigt('pointermove', 2, 420, false);
+      doigt('pointermove', 1, 100, true);
+      doigt('pointerup', 1, 100, true);
+      doigt('pointerup', 2, 420, false);
+    });
+    await expect(visionneuse.locator('.visionneuse__compteur')).toHaveText(/^1 \//);
+    expect(await visionneuse.locator('.visionneuse__image').evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+  });
+
+  test('visionneuse : refermée pendant un glissement, elle ne garde pas le geste en mémoire', async ({ page }) => {
+    await page.goto('/logements/appartement-travertin');
+    await page.locator('.galerie__bouton').first().click();
+    const visionneuse = page.getByRole('dialog', { name: /Photos/ });
+    const souris = (type: string, x: number, bouton: number) =>
+      visionneuse.evaluate((d, [type, x, bouton]) => d.dispatchEvent(new PointerEvent(type as string, {
+        pointerId: 1, clientX: x as number, clientY: 400, isPrimary: true, pointerType: 'mouse', buttons: bouton as number, bubbles: true,
+      })), [type, x, bouton]);
+    await souris('pointerdown', 200, 1);
+    await page.keyboard.press('Escape'); // fermée en plein geste ; le relâchement a lieu ailleurs
+    await expect(visionneuse).toBeHidden();
+    await page.locator('.galerie__bouton').first().click();
+    await expect(visionneuse).toBeVisible();
+    await souris('pointermove', 400, 0); // la souris passe, sans bouton enfoncé
+    expect(await visionneuse.locator('.visionneuse__image').evaluate((el) => (el as HTMLElement).style.translate)).toBe('');
+    await expect(visionneuse.locator('.visionneuse__compteur')).toHaveText(/^1 \//);
+  });
 });
 
 test.describe('formulaires', () => {
