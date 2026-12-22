@@ -10,7 +10,7 @@ import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site
       <Image src={medaillon} alt="Médaillon Sud Signature, conciergerie" width={176} densities={[1, 2]} loading="lazy" />
       <p class="site-footer__signature">{site.signature}</p>
       <p class="site-footer__texte">
-        Conciergerie de locations saisonnières à Montpellier et sur le littoral héraultais, pour les propriétaires comme pour les voyageurs.
+        Conciergerie de locations saisonnières à Montpellier, Nîmes, Alès et leurs alentours, pour les propriétaires comme pour les voyageurs.
       </p>
     </div>
 
@@ -50,11 +50,11 @@ import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site
     <div>
       <h2 class="site-footer__titre">Zone d’intervention</h2>
       <ul class="site-footer__liste">
-        {communes.map((c) => (
+        {communes.filter((c) => c.nom === c.secteur).map((c) => (
           <li>{c.slug ? <a href={`/${c.slug}`}>{c.nom}</a> : c.nom}</li>
         ))}
       </ul>
-      <p class="site-footer__note">Liste des communes à confirmer <span class="provisoire">provisoire</span></p>
+      <p class="site-footer__note">Et leurs alentours, des Cévennes au littoral</p>
     </div>
   </div>
 

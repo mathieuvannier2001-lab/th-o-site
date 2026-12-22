@@ -1,0 +1,34 @@
+---
+// Zone d'intervention : les communes, groupées par ville principale. Chacune s'éclaire avec la carte voisine.
+import { communes, secteurs } from '../data/site';
+---
+<div class="secteurs">
+  {secteurs.map(({ ville, titre }) => (
+    <div class="secteurs__groupe">
+      <h3>{titre}</h3>
+      <ul role="list">
+        {communes.filter((commune) => commune.secteur === ville).map((commune) => (
+          <li data-commune={commune.nom}>
+            <span class="secteurs__nom">{commune.slug ? <a href={`/${commune.slug}`}>{commune.nom}</a> : commune.nom}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</div>
+
+<style>
+  .secteurs { display: grid; border-top: var(--filet); }
+  .secteurs__groupe { display: grid; gap: 0.6rem; padding: 1.25rem 0 1.35rem; border-bottom: var(--filet); }
+  .secteurs h3 { font-family: var(--f-texte); font-size: var(--t-petit); font-weight: 500; line-height: 1.4; color: var(--bronze); }
+  .secteurs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-family: var(--f-titre); font-size: 1.25rem; }
+  .secteurs li { cursor: default; }
+  /* Commune éclairée avec la carte : le nom prend le bronze et un filet champagne se trace dessous. */
+  .secteurs__nom {
+    padding-bottom: 0.15rem;
+    background: linear-gradient(var(--champagne), var(--champagne)) left bottom / 0 1px no-repeat;
+    transition: color 0.25s var(--ease), background-size 0.4s var(--ease-sortie);
+  }
+  .secteurs li[data-actif] .secteurs__nom { color: var(--bronze); background-size: 100% 1px; }
+  .secteurs__nom a { color: inherit; text-decoration-color: var(--champagne); }
+</style>

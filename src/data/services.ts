@@ -87,7 +87,7 @@ export type Engagement = { icone: NomIcone; titre: string; texte: string };
 // Engagements proposés : à valider par Sud Signature avant publication.
 export const engagements: Engagement[] = [
   { icone: 'soin', titre: 'Deux associés, un seul interlocuteur', texte: 'Vous échangez directement avec les associés de Sud Signature, qui connaissent votre logement.' },
-  { icone: 'lieu', titre: 'Une présence locale', texte: 'Nous intervenons à Montpellier et dans ses alentours, au plus près de votre logement.' },
+  { icone: 'lieu', titre: 'Une présence locale', texte: 'Nous intervenons autour de Montpellier, Nîmes et Alès, au plus près de votre logement.' },
   { icone: 'linge', titre: 'Le soin du détail', texte: 'Propreté, linge, informations claires : chaque séjour est préparé comme pour nos propres hôtes.' },
   { icone: 'transparence', titre: 'Une gestion transparente', texte: 'Vous savez où en sont vos réservations et ce qui se passe dans votre logement.' },
 ];

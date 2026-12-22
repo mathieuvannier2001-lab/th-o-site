@@ -3,7 +3,7 @@
 // par Théo le 2026-12-22 ; l'adresse postale s'ajoutera une fois communiquée.
 import { getImage } from 'astro:assets';
 import medaillon from '../assets/brand/medaillon.png';
-import { site } from '../data/site';
+import { communes, site } from '../data/site';
 import { services } from '../data/services';
 import type { Logement } from '../data/logements';
 
@@ -39,7 +39,7 @@ export async function entrepriseLocale(base: URL) {
     logo: new URL(logo.src, base).href,
     image: new URL('/og-image.jpg', base).href,
     address: adresse(site.adresse.ville),
-    areaServed: { '@type': 'City', name: 'Montpellier' },
+    areaServed: communes.map((commune) => ({ '@type': 'City', name: commune.nom })),
     sameAs: [site.instagram.lien],
     hasOfferCatalog: {
       '@type': 'OfferCatalog',

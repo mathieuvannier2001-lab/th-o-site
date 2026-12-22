@@ -24,7 +24,7 @@ export const faqProprietaires: Question[] = [
 export const faqMontpellier: Question[] = [
   {
     question: 'Intervenez-vous dans tout Montpellier ?',
-    reponse: 'Nous intervenons à Montpellier et dans ses alentours. Indiquez la ville et le type de votre logement dans le formulaire d’étude : nous vous confirmons si nous pouvons l’accompagner.',
+    reponse: 'Oui, et dans les communes alentour, ainsi qu’autour de Nîmes et d’Alès. Indiquez la ville et le type de votre logement dans le formulaire d’étude : nous vous confirmons si nous pouvons l’accompagner.',
   },
   {
     question: 'Qui loue un logement en courte durée à Montpellier ?',

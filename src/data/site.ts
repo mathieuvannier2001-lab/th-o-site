@@ -43,20 +43,34 @@ export const liensLegaux = [
   { libelle: 'Cookies', href: '/cookies' },
 ] as const;
 
+export type Secteur = 'Montpellier' | 'Nîmes' | 'Alès';
+
 export type Commune = {
   nom: string;
   slug?: string;
+  secteur: Secteur;
   /** Coordonnées réelles, projetées sur la carte stylisée. */
   lat: number;
   lon: number;
-  provisoire: boolean;
 };
 
-// Zone de départ indiquée dans le cahier des charges, à confirmer.
+/** Zone confirmée le 2026-12-22 : autour de Montpellier, de Nîmes et d'Alès. */
+export const secteurs: { ville: Secteur; titre: string }[] = [
+  { ville: 'Montpellier', titre: 'Autour de Montpellier' },
+  { ville: 'Nîmes', titre: 'Autour de Nîmes' },
+  { ville: 'Alès', titre: 'Autour d’Alès' },
+];
+
 export const communes: Commune[] = [
-  { nom: 'Montpellier', slug: 'conciergerie-montpellier', lat: 43.6109, lon: 3.8772, provisoire: false },
-  { nom: 'Lunel', lat: 43.6753, lon: 4.1361, provisoire: true },
-  { nom: 'Mauguio', lat: 43.6164, lon: 4.0083, provisoire: true },
-  { nom: 'La Grande-Motte', lat: 43.5614, lon: 4.085, provisoire: true },
-  { nom: 'Palavas-les-Flots', lat: 43.5286, lon: 3.9286, provisoire: true },
+  { nom: 'Montpellier', slug: 'conciergerie-montpellier', secteur: 'Montpellier', lat: 43.6109, lon: 3.8772 },
+  { nom: 'Palavas-les-Flots', secteur: 'Montpellier', lat: 43.5286, lon: 3.9286 },
+  { nom: 'La Grande-Motte', secteur: 'Montpellier', lat: 43.5614, lon: 4.085 },
+  { nom: 'Mauguio', secteur: 'Montpellier', lat: 43.6164, lon: 4.0083 },
+  { nom: 'Lunel', secteur: 'Montpellier', lat: 43.6753, lon: 4.1361 },
+  { nom: 'Nîmes', secteur: 'Nîmes', lat: 43.8367, lon: 4.3601 },
+  { nom: 'Sommières', secteur: 'Nîmes', lat: 43.7836, lon: 4.0897 },
+  { nom: 'Uzès', secteur: 'Nîmes', lat: 44.0121, lon: 4.4197 },
+  { nom: 'Aigues-Mortes', secteur: 'Nîmes', lat: 43.5668, lon: 4.1909 },
+  { nom: 'Alès', secteur: 'Alès', lat: 44.1249, lon: 4.0808 },
+  { nom: 'Anduze', secteur: 'Alès', lat: 44.0536, lon: 3.9857 },
 ];

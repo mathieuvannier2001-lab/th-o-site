@@ -117,6 +117,21 @@ test('sur mobile, la carte reste lisible, entière dans son arche, avec une lég
   });
   for (const { commune, taille } of mesures.textes) expect(taille).toBeGreaterThanOrEqual(commune ? 12 : 10);
   expect(mesures.halos.every(Boolean)).toBe(true);
+  // Aucune étiquette n'en recouvre une autre, ni ne sort de la fenêtre.
+  const conflits = await page.locator('.carte__fenetre').evaluate((fenetre) => {
+    const f = fenetre.getBoundingClientRect();
+    const noms = [...fenetre.querySelectorAll('.carte__nom')].map((t) => ({ nom: t.textContent, r: t.getBoundingClientRect() }));
+    const halos = [...fenetre.querySelectorAll('.carte__commune')].map((g) => ({ nom: g.getAttribute('data-commune'), r: g.querySelector('.carte__halo')!.getBoundingClientRect() }));
+    const croise = (a: DOMRect, b: DOMRect) => a.left < b.right && a.right > b.left && a.top + 3 < b.bottom - 3 && a.bottom - 3 > b.top + 3;
+    const liste: string[] = [];
+    noms.forEach((a, i) => {
+      if (a.r.left < f.left || a.r.right > f.right || a.r.bottom > f.bottom) liste.push(`${a.nom} sort de la carte`);
+      noms.slice(i + 1).forEach((b) => croise(a.r, b.r) && liste.push(`${a.nom} / ${b.nom}`));
+      halos.forEach((h) => h.nom !== a.nom && croise(a.r, h.r) && liste.push(`${a.nom} / point ${h.nom}`));
+    });
+    return liste;
+  });
+  expect(conflits).toEqual([]);
   const largeurs = await page.locator('.carte__legende svg').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
   expect(new Set(largeurs).size).toBe(1);
 });

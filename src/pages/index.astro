@@ -6,9 +6,10 @@ import Icone from '../components/Icone.astro';
 import ServiceList from '../components/ServiceList.astro';
 import PropertyCard from '../components/PropertyCard.astro';
 import CoastMap from '../components/CoastMap.astro';
+import Secteurs from '../components/Secteurs.astro';
 import Testimonials from '../components/Testimonials.astro';
 import CtaFinal from '../components/CtaFinal.astro';
-import { site, communes } from '../data/site';
+import { site } from '../data/site';
 import { logements } from '../data/logements';
 import { engagements } from '../data/services';
 import { ambiance } from '../data/credits';
@@ -166,18 +167,8 @@ const entreprise = await entrepriseLocale(Astro.site!);
     <div class="conteneur zone__grille">
       <div class="zone__texte">
         <h2 id="zone-titre">Notre zone d’intervention</h2>
-        <p class="lead">Montpellier et ses alentours, de la ville jusqu’au littoral.</p>
-        <ul class="zone__communes" role="list">
-          {communes.map((commune) => (
-            <li data-commune={commune.nom}>
-              {commune.slug
-                ? <a class="zone__nom" href={`/${commune.slug}`}>{commune.nom}</a>
-                : <span class="zone__nom">{commune.nom}</span>}
-              {commune.provisoire && <span class="provisoire">à confirmer</span>}
-            </li>
-          ))}
-        </ul>
-        <p class="discret">La liste des communes desservies sera confirmée avant la mise en ligne.</p>
+        <p class="lead">Montpellier, Nîmes, Alès et leurs alentours, des Cévennes au littoral.</p>
+        <Secteurs />
       </div>
       <CoastMap id="carte-accueil" />
     </div>
@@ -401,20 +392,6 @@ const entreprise = await entrepriseLocale(Astro.site!);
   /* Zone d'intervention */
   .zone__grille { display: grid; gap: 3rem; align-items: center; }
   .zone__texte { display: grid; gap: 1.25rem; align-content: start; }
-  .zone__communes { list-style: none; padding: 0; display: grid; border-top: var(--filet); }
-  .zone__communes li {
-    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-    padding: 0.85rem 0; border-bottom: var(--filet); font-family: var(--f-titre); font-size: 1.3rem;
-  }
-  .zone__communes a { text-decoration-color: var(--champagne); }
-  /* Commune éclairée avec la carte : filet champagne, nom bronze qui glisse d'un pas. */
-  .zone__communes li { transition: border-color 0.3s var(--ease); }
-  .zone__communes li[data-actif] { border-bottom-color: var(--champagne); }
-  .zone__nom { display: inline-block; transition: color 0.25s var(--ease), translate 0.4s var(--ease-sortie); }
-  .zone__communes li[data-actif] .zone__nom { color: var(--bronze); }
-  @media (prefers-reduced-motion: no-preference) {
-    .zone__communes li[data-actif] .zone__nom { translate: 0.4rem 0; }
-  }
   .zone__grille :global(.carte) { max-width: 30rem; width: 100%; justify-self: center; }
   @media (min-width: 960px) { .zone__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5rem; } }
 </style>

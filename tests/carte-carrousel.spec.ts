@@ -22,7 +22,8 @@ test.describe('carte de la côte', () => {
     await page.waitForTimeout(3000);
     expect(await etatDuTrait(page, '.carte')).toMatch(/^0(px)?$/);
     const opacites = await page.locator('.carte__commune').evaluateAll((els) => els.map((el) => getComputedStyle(el).opacity));
-    expect(opacites).toEqual(['1', '1', '1', '1', '1']);
+    expect(opacites).toHaveLength(11);
+    expect(opacites.every((o) => o === '1')).toBe(true);
   });
 
   test('mouvement réduit : la carte est entière d’emblée', async ({ page }) => {
@@ -41,7 +42,7 @@ test.describe('carte de la côte', () => {
     await page.waitForTimeout(3000);
 
     const surCarte = (nom: string) => section.locator(`.carte [data-commune="${nom}"]`);
-    const dansListe = (nom: string) => section.locator(`.secteur__communes [data-commune="${nom}"]`);
+    const dansListe = (nom: string) => section.locator(`.secteurs [data-commune="${nom}"]`);
 
     await dansListe('Palavas-les-Flots').hover();
     await expect(surCarte('Palavas-les-Flots')).toHaveAttribute('data-actif', '');
@@ -65,9 +66,9 @@ test.describe('carte de la côte', () => {
 test('accueil : la liste des communes éclaire aussi la carte', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const zone = page.locator('.zone__communes').locator('xpath=ancestor::section[1]');
+  const zone = page.locator('[data-section="zone"]');
   await zone.scrollIntoViewIfNeeded();
-  await zone.locator('.zone__communes [data-commune="Lunel"]').hover();
+  await zone.locator('.secteurs [data-commune="Lunel"]').hover();
   await expect(zone.locator('.carte [data-commune="Lunel"]')).toHaveAttribute('data-actif', '');
 });
 

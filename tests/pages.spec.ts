@@ -29,12 +29,31 @@ test('accueil : les avis sont des emplacements signalés, aucun avis inventé', 
   await expect(avis.locator('[itemprop="review"], .etoiles')).toHaveCount(0);
 });
 
+// Zone confirmée le 2026-12-22 : autour de Montpellier, de Nîmes et d'Alès.
+const COMMUNES = [
+  'Montpellier', 'Palavas-les-Flots', 'La Grande-Motte', 'Mauguio', 'Lunel',
+  'Nîmes', 'Sommières', 'Uzès', 'Aigues-Mortes', 'Alès', 'Anduze',
+];
+
+test('zone d’intervention : Montpellier, Nîmes et Alès partout, plus rien « à confirmer »', async ({ page }) => {
+  await page.goto('/contact');
+  const secteur = page.locator('section[aria-labelledby="secteur-titre"]');
+  await expect(secteur.locator('.secteurs h3')).toHaveText([/Autour de Montpellier/, /Autour de Nîmes/, /Autour d’Alès/]);
+  await expect(secteur.locator('.provisoire')).toHaveCount(0);
+  await expect(secteur.locator('.carte')).not.toContainText('À confirmer');
+  const pied = page.locator('footer.site-footer');
+  for (const ville of ['Montpellier', 'Nîmes', 'Alès']) await expect(pied.getByText(ville, { exact: true })).toBeVisible();
+  await expect(pied.locator('.provisoire')).toHaveCount(0);
+});
+
 test('accueil : la carte de la zone relie Montpellier à sa page locale', async ({ page }) => {
   await page.goto('/');
   const zone = page.locator('[data-section="zone"]');
-  for (const commune of ['Montpellier', 'Lunel', 'Mauguio', 'La Grande-Motte', 'Palavas-les-Flots']) {
-    await expect(zone.getByText(commune, { exact: true }).first()).toBeVisible();
+  for (const commune of COMMUNES) {
+    await expect(zone.locator('.secteurs').getByText(commune, { exact: true })).toBeVisible();
+    await expect(zone.locator(`.carte [data-commune="${commune}"]`)).toHaveCount(1);
   }
+  await expect(zone.locator('.provisoire'), 'communes confirmées').toHaveCount(0);
   await expect(zone.getByRole('link', { name: /Montpellier/ }).first()).toHaveAttribute('href', '/conciergerie-montpellier');
 });
 
