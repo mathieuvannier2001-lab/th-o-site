@@ -10,6 +10,7 @@ import sejourCanape from '../assets/logements/appartement/sejour-canape.jpg';
 import coinRepas from '../assets/logements/appartement/coin-repas.jpg';
 import cafe from '../assets/logements/appartement/detail-cafe.jpg';
 import litServiettes from '../assets/logements/studio/lit-suspensions.jpg';
+import coinRepasSejour from '../assets/logements/appartement/coin-repas-sejour.jpg';
 import kitchenette from '../assets/logements/studio/kitchenette.jpg';
 
 const visuels: Record<string, { src: ImageMetadata; alt: string; credit?: string }> = {
@@ -18,15 +19,16 @@ const visuels: Record<string, { src: ImageMetadata; alt: string; credit?: string
   accueil: { src: cafe, alt: 'Machine à café et capsules mises à disposition des voyageurs' },
   entretien: { src: litServiettes, alt: 'Lit double fait, avec serviettes roulées posées sur le plaid' },
   tarification: { src: ambiance.grandeMotte.src, alt: ambiance.grandeMotte.alt, credit: ambiance.grandeMotte.auteur },
+  conseil: { src: coinRepasSejour, alt: 'Table dressée et séjour d’un appartement prêt à être loué' },
 };
 ---
 <BaseLayout
   title="Services de conciergerie courte durée | Sud Signature"
-  description="Annonces, réservations, accueil des voyageurs, entretien et tarification : nos services de conciergerie courte durée à Montpellier et dans l’Hérault."
+  description="Annonces, réservations, accueil des voyageurs, entretien, tarification et conseil : nos services de conciergerie dans l’Hérault et le Gard."
 >
   <PageHero
     titre="Nos services de conciergerie, de l’annonce au départ des voyageurs."
-    intro="Cinq services complémentaires pour gérer votre location saisonnière à Montpellier et alentours. Leur périmètre exact est défini avec vous."
+    intro="Six services complémentaires pour gérer votre location à Montpellier, Nîmes, Alès et alentours. Leur périmètre exact est défini avec vous."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Nos services' }]}
     image={kitchenette}
     alt="Coin cuisine d’un studio avec évier, plaque de cuisson et machine à café"
@@ -62,7 +64,7 @@ const visuels: Record<string, { src: ImageMetadata; alt: string; credit?: string
       <h2 id="perimetre-titre">Un accompagnement défini ensemble</h2>
       <p>
         Les services retenus, les modalités d’accueil des voyageurs et l’activation de la tarification dynamique sont précisés
-        avec chaque propriétaire. Les textes de cette page seront ajustés au périmètre réel de l’activité.
+        avec chaque propriétaire. Les loyers vous sont versés directement par les plateformes.
       </p>
     </div>
   </section>

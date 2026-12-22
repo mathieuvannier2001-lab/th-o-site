@@ -43,9 +43,10 @@ import ruler from 'lucide-static/icons/ruler.svg?raw';
 import images from 'lucide-static/icons/images.svg?raw';
 import handHeart from 'lucide-static/icons/hand-heart.svg?raw';
 import notebookPen from 'lucide-static/icons/notebook-pen.svg?raw';
+import droplets from 'lucide-static/icons/droplets.svg?raw';
+import wifi from 'lucide-static/icons/wifi.svg?raw';
 import house from 'lucide-static/icons/house.svg?raw';
 import whatsapp from 'simple-icons/icons/whatsapp.svg?raw';
-import instagram from 'simple-icons/icons/instagram.svg?raw';
 import airbnb from 'simple-icons/icons/airbnb.svg?raw';
 import booking from 'simple-icons/icons/bookingdotcom.svg?raw';
 
@@ -54,13 +55,13 @@ export const traits = {
   refrigerateur: refrigerator, douche: showerHead, lit: bedDouble, voyageurs: users,
   cle: keyRound, calendrier: calendarCheck, menage: sparkles, tarifs: chartLine, photo: camera,
   message: messageCircle, telephone: phone, email: mail, lieu: mapPin, linge: shirt,
-  canape: sofa, laveVaisselle: washingMachine, suivi: clipboardCheck, accueil: heartHandshake,
+  canape: sofa, laveVaisselle: droplets, laveLinge: washingMachine, wifi, suivi: clipboardCheck, accueil: heartHandshake,
   precedent: chevronLeft, suivant: chevronRight, fermer: x, externe: arrowUpRight, lampe: lamp,
   salleDeBain: bath, couverts: utensils, maison: houseHeart, commercialisation: megaphone,
   annonce: squarePen, horloge: clock, info, transparence: eye, arrivee: doorOpen, citation: quote,
   coche: check, surface: ruler, galerie: images, soin: handHeart, etude: notebookPen, logement: house,
 } as const;
 
-export const marques = { whatsapp, instagram, airbnb, booking } as const;
+export const marques = { whatsapp, airbnb, booking } as const;
 
 export type NomIcone = keyof typeof traits | keyof typeof marques;

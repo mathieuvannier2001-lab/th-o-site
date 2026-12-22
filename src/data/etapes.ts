@@ -1,4 +1,4 @@
-// Méthode de travail proposée pour la page Propriétaires (à valider par Sud Signature).
+// Méthode de travail proposée pour la page Propriétaires.
 export type Etape = { titre: string; texte: string };
 
 export const etapes: Etape[] = [

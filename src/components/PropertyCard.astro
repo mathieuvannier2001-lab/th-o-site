@@ -26,12 +26,10 @@ const photo = logement.photos[0];
   <div class="carte-logement__texte">
     <p class="carte-logement__lieu">
       <Icone nom="lieu" taille={16} /> {logement.ville}
-      {logement.provisoire && <span class="provisoire">à confirmer</span>}
     </p>
     <Titre class="carte-logement__titre">
       <a class="carte-logement__lien" href={`/logements/${logement.slug}`}>{logement.nom}</a>
     </Titre>
-    {logement.provisoire && <p class="carte-logement__provisoire"><span class="provisoire">nom provisoire</span></p>}
     <p class="carte-logement__accroche">{logement.accroche}</p>
     <ul class="carte-logement__faits" role="list">
       <li><Icone nom="voyageurs" taille={18} /> {logement.voyageurs} voyageurs</li>
@@ -52,7 +50,6 @@ const photo = logement.photos[0];
   .carte-logement__lien::after { content: ''; position: absolute; inset: 0; z-index: 1; }
   .carte-logement__lien:focus-visible { outline: none; }
   .carte-logement:has(.carte-logement__lien:focus-visible) { outline: 2px solid var(--bronze); outline-offset: 6px; }
-  .carte-logement__provisoire { margin-top: -0.2rem; }
   .carte-logement__accroche { color: var(--encre-douce); max-width: 30rem; }
   .carte-logement__faits { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: var(--t-petit); }
   .carte-logement__faits li { display: inline-flex; align-items: center; gap: 0.45rem; }

@@ -14,17 +14,17 @@ const coordonnees = [
   ...site.associes.map((associe) => ({ icone: 'telephone' as const, libelle: `Téléphone de ${associe.prenom}`, texte: associe.affichage, href: associe.lien })),
   { icone: 'email' as const, libelle: 'E-mail', texte: site.email.adresse, href: lienEmail },
   { icone: 'whatsapp' as const, libelle: 'WhatsApp', texte: 'Discuter sur WhatsApp', href: site.whatsapp.lien },
-  { icone: 'instagram' as const, libelle: 'Instagram', texte: site.instagram.compte, href: site.instagram.lien },
+  { icone: 'lieu' as const, libelle: 'Adresse', texte: site.adresse.affichage, href: site.adresse.plan },
 ];
 ---
 <BaseLayout
   title="Contact | Sud Signature, conciergerie à Montpellier"
-  description="Contactez Sud Signature par téléphone, e-mail, WhatsApp ou Instagram, ou écrivez-nous avec le formulaire. Conciergerie à Montpellier et alentours."
+  description="Contactez Sud Signature par téléphone, e-mail ou WhatsApp, ou écrivez-nous avec le formulaire. Conciergerie à Montpellier et alentours."
   jsonLd={[entreprise]}
 >
   <PageHero
     titre="Parlons de votre logement ou de votre séjour."
-    intro="Une question, un projet, une demande de réservation ? Choisissez le moyen qui vous convient : nous vous répondons personnellement."
+    intro="Une question, un projet, une demande de réservation ? Choisissez le moyen qui vous convient : nous vous répondons sous 24 à 48 h."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Contact' }]}
   />
 
@@ -40,8 +40,8 @@ const coordonnees = [
                 <span class="coordonnees__libelle">{c.libelle}</span>
                 <a
                   href={c.href}
-                  target={c.icone === 'instagram' ? '_blank' : undefined}
-                  rel={c.icone === 'instagram' ? 'noopener' : undefined}
+                  target={c.icone === 'lieu' ? '_blank' : undefined}
+                  rel={c.icone === 'lieu' ? 'noopener' : undefined}
                 >{c.texte}</a>
               </span>
             </li>
@@ -59,7 +59,7 @@ const coordonnees = [
     <div class="conteneur secteur__grille">
       <div class="secteur__texte">
         <h2 id="secteur-titre">Secteur d’intervention</h2>
-        <p class="lead">Montpellier, Nîmes, Alès et leurs alentours.</p>
+        <p class="lead">Montpellier, Nîmes, Alès et leurs alentours, dans l’Hérault et le Gard.</p>
         <Secteurs />
       </div>
       <CoastMap id="carte-contact" />

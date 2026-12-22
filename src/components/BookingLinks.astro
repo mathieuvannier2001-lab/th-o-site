@@ -1,5 +1,5 @@
 ---
-// Boutons de réservation. Sans lien réel (maquette), un message explique le futur comportement.
+// Boutons de réservation vers les annonces Airbnb et Booking.com du logement.
 import Icone from './Icone.astro';
 import type { Logement } from '../data/logements';
 
@@ -18,11 +18,10 @@ const plateformes = [
   {plateformes.map((p) => (
     <a
       class={p.classe}
-      href={p.url ?? '#reserver'}
-      target={p.url ? '_blank' : undefined}
-      rel={p.url ? 'noopener' : undefined}
+      href={p.url}
+      target="_blank"
+      rel="noopener"
       aria-label={variante === 'barre' ? `Réserver sur ${p.nom}` : undefined}
-      data-demo={p.url ? undefined : `Lien de démonstration : l’annonce ${p.nom} de ce logement sera reliée ici.`}
     >
       <Icone nom={p.icone} taille={18} />
       {variante === 'barre' ? p.nom : `Réserver sur ${p.nom}`}

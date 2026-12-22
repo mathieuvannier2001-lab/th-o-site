@@ -39,7 +39,7 @@ test('les titres reprennent les expressions locales du cahier des charges', asyn
     '/': /^Conciergerie à Montpellier/,
     '/conciergerie-montpellier': /^Conciergerie Airbnb à Montpellier/,
     '/proprietaires': /^Gestion de location saisonnière Montpellier/,
-    '/logements': /^Location courte durée à Montpellier/,
+    '/logements': /^Location courte durée près de Montpellier/,
   };
   for (const [chemin, motif] of Object.entries(attendus)) {
     await page.goto(chemin);
@@ -47,7 +47,7 @@ test('les titres reprennent les expressions locales du cahier des charges', asyn
   }
 });
 
-test('accueil et contact : fiche LocalBusiness avec Instagram et zone de Montpellier', async ({ page }) => {
+test('accueil et contact : fiche LocalBusiness avec le siège à Lunel et la zone desservie', async ({ page }) => {
   for (const chemin of ['/', '/contact']) {
     await page.goto(chemin);
     const entreprise = (await donneesStructurees(page)).find((d) => d['@type'] === 'LocalBusiness');
@@ -57,11 +57,12 @@ test('accueil et contact : fiche LocalBusiness avec Instagram et zone de Montpel
     expect(entreprise!.alternateName).toBe('Sud Signature');
     expect(entreprise!.telephone).toBe('+33 7 69 47 38 01');
     expect(entreprise!.email).toBe('conciergeriesudsignature@gmail.com');
-    expect(entreprise!.sameAs).toContain('https://www.instagram.com/sudsignature/');
     const villes = (entreprise!.areaServed as { name: string }[]).map((v) => v.name);
     expect(villes).toEqual(expect.arrayContaining(['Montpellier', 'Nîmes', 'Alès']));
-    expect(entreprise!.address.addressLocality).toBe('Montpellier');
-    expect(entreprise!.hasOfferCatalog.itemListElement).toHaveLength(5);
+    expect(entreprise!.address.addressLocality).toBe('Lunel');
+    expect(entreprise!.address.streetAddress).toBe('47 cours Gabriel Péri');
+    expect(entreprise!.address.postalCode).toBe('34400');
+    expect(entreprise!.hasOfferCatalog.itemListElement).toHaveLength(6);
   }
 });
 
@@ -86,6 +87,7 @@ for (const slug of SLUGS) {
     await page.goto(`/logements/${slug}`);
     const hebergement = (await donneesStructurees(page)).find((d) => d['@type'] === 'Accommodation');
     expect(hebergement).toBeTruthy();
+    expect(hebergement!.address.addressLocality).toBe('Lunel');
     expect(hebergement!.name).toBe((await page.locator('h1').textContent())!.trim());
     const voyageurs = await page.locator('.fiche__caracteristiques li').first().textContent();
     expect(voyageurs).toContain(String(hebergement!.occupancy.maxValue));

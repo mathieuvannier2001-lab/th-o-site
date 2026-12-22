@@ -54,7 +54,7 @@ const cartes = [{
   sortie: 'public/og-image.jpg',
   photo: `data:image/jpeg;base64,${await base64('src/assets/logements/appartement/sejour-canape.jpg')}`,
   signature: 'L’art de valoriser votre patrimoine.',
-  sousTitre: 'Conciergerie de location courte durée à Montpellier et alentours',
+  sousTitre: 'Conciergerie de location courte et moyenne durée à Montpellier et alentours',
 }];
 
 for (const nom of (await readdir(fichier('dist/logements/'))).filter((n) => n.endsWith('.html'))) {
@@ -66,7 +66,7 @@ for (const nom of (await readdir(fichier('dist/logements/'))).filter((n) => n.en
     sortie: `public/og/${nom.replace(/\.html$/, '')}.jpg`,
     photo: `data:image/webp;base64,${await base64(`dist${grande}`)}`,
     titre,
-    sousTitre: 'Location courte durée à Montpellier, à réserver sur Airbnb ou Booking.com',
+    sousTitre: 'Location courte durée à Lunel, à réserver sur Airbnb ou Booking.com',
   });
 }
 

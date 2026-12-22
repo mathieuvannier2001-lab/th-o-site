@@ -1,6 +1,5 @@
 // Référencement : chemins canoniques et données structurées schema.org (JSON-LD).
-// Seules les informations confirmées y figurent : nom officiel, téléphone et e-mail l'ont été
-// par Théo le 2026-12-22 ; l'adresse postale s'ajoutera une fois communiquée.
+// Seules les informations confirmées par Théo y figurent.
 import { getImage } from 'astro:assets';
 import medaillon from '../assets/brand/medaillon.png';
 import { communes, site } from '../data/site';
@@ -38,9 +37,8 @@ export async function entrepriseLocale(base: URL) {
     url: new URL('/', base).href,
     logo: new URL(logo.src, base).href,
     image: new URL('/og-image.jpg', base).href,
-    address: adresse(site.adresse.ville),
+    address: { ...adresse(site.adresse.ville), streetAddress: site.adresse.rue, postalCode: site.adresse.codePostal },
     areaServed: communes.map((commune) => ({ '@type': 'City', name: commune.nom })),
-    sameAs: [site.instagram.lien],
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Services de conciergerie',

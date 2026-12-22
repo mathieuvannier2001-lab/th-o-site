@@ -1,5 +1,4 @@
-// Données de la marque. Tout ce qui est marqué `provisoire: true` doit être
-// confirmé par Sud Signature avant la mise en ligne (cf. e-mail à Théo).
+// Données de la marque, communiquées par Théo les 2026-12-21 et 2026-12-22.
 
 export const site = {
   nom: 'Sud Signature',
@@ -7,7 +6,7 @@ export const site = {
   raisonSociale: 'Conciergerie Sud Signature',
   activite: 'Conciergerie',
   signature: 'L’art de valoriser votre patrimoine.',
-  accroche: 'L’excellence de la location courte durée dans le Sud.',
+  accroche: 'L’excellence de la location courte et moyenne durée dans le Sud.',
   sousTexte:
     'Sud Signature accompagne propriétaires et voyageurs avec une gestion personnalisée de locations saisonnières à Montpellier et ses alentours.',
   /** Code de la porte d'accès de la maquette (protection légère). */
@@ -21,8 +20,16 @@ export const site = {
   ],
   email: { adresse: 'conciergeriesudsignature@gmail.com' },
   whatsapp: { lien: 'https://wa.me/33769473801?text=' + encodeURIComponent('Bonjour Sud Signature, ') },
-  instagram: { compte: '@sudsignature', lien: 'https://www.instagram.com/sudsignature/' },
-  adresse: { ville: 'Montpellier', region: 'Hérault, Occitanie', publiee: false },
+  /** Siège de la société, publié à la demande de Sud Signature. */
+  adresse: {
+    rue: '47 cours Gabriel Péri',
+    codePostal: '34400',
+    ville: 'Lunel',
+    affichage: '47 cours Gabriel Péri, 34400 Lunel',
+    plan: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('47 cours Gabriel Péri, 34400 Lunel'),
+  },
+  /** SARL en cours d'immatriculation au 2026-12-21 : capital et numéro RCS à ajouter dans les mentions légales. */
+  gerants: ['Théo Garidel', 'Kevin Boyer'],
 } as const;
 
 /** Lien de l'adresse e-mail de Sud Signature. */

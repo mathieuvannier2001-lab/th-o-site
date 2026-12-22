@@ -2,25 +2,25 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import Prose from '../components/Prose.astro';
+import { site, lienEmail } from '../data/site';
 ---
 <BaseLayout title="Politique de confidentialité | Sud Signature" description="Comment Sud Signature utilise les informations envoyées par les formulaires du site, combien de temps elles sont conservées et quels sont vos droits.">
   <PageHero titre="Politique de confidentialité" fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Confidentialité' }]} />
   <div class="conteneur">
     <Prose>
-      <p class="note-maquette"><span class="provisoire">en attente</span> Textes définitifs à valider par Sud Signature avec son conseil.</p>
       <h2>Responsable du traitement</h2>
-      <p>Sud Signature, <span class="a-completer">coordonnées à compléter</span>.</p>
+      <p>{site.raisonSociale}, {site.adresse.affichage}, <a href={lienEmail}>{site.email.adresse}</a>.</p>
       <h2>Informations collectées</h2>
       <p>Par le formulaire de demande d’étude : nom, prénom, e-mail, téléphone, ville, type de logement, surface, nombre de chambres, capacité et message.</p>
       <p>Par le formulaire de contact : nom, e-mail, téléphone (facultatif), profil (facultatif) et message.</p>
       <h2>Utilisation</h2>
       <p>Ces informations servent uniquement à répondre à votre demande et à vous recontacter à son sujet. Elles ne sont ni vendues ni cédées.</p>
       <h2>Destinataires</h2>
-      <p>Les associés de Sud Signature et le prestataire technique qui reçoit les formulaires (Netlify pour cette maquette).</p>
+      <p>Les associés de Sud Signature et le prestataire technique qui reçoit les formulaires (Netlify).</p>
       <h2>Durée de conservation</h2>
-      <p><span class="a-completer">À définir</span>, par exemple trois ans après le dernier échange pour une demande sans suite.</p>
+      <p>Trois ans au plus après le dernier échange, pour une demande restée sans suite.</p>
       <h2>Vos droits</h2>
-      <p>Vous pouvez accéder à vos données, les faire rectifier ou effacer, vous opposer à leur utilisation ou en demander la limitation, en écrivant à <span class="a-completer">adresse e-mail à préciser</span>. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).</p>
+      <p>Vous pouvez accéder à vos données, les faire rectifier ou effacer, vous opposer à leur utilisation ou en demander la limitation, en écrivant à <a href={lienEmail}>{site.email.adresse}</a>. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).</p>
     </Prose>
   </div>
 </BaseLayout>

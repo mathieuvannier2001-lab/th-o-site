@@ -2,7 +2,7 @@ import { test, expect, PAGES } from './fixtures';
 
 test('accueil : accroche, sous-texte et deux portes d’entrée', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('h1')).toHaveText('L’excellence de la location courte durée dans le Sud.');
+  await expect(page.locator('h1')).toHaveText('L’excellence de la location courte et moyenne durée dans le Sud.');
   const ouverture = page.locator('[data-section="ouverture"]');
   await expect(ouverture).toContainText(
     'Sud Signature accompagne propriétaires et voyageurs avec une gestion personnalisée de locations saisonnières à Montpellier et ses alentours.',
@@ -21,12 +21,15 @@ test('accueil : sections dans l’ordre du cahier des charges (§4.1)', async ({
   expect(ordre).toEqual(['ouverture', 'presentation', 'services', 'logements', 'pourquoi', 'zone', 'avis', 'contact']);
 });
 
-test('accueil : les avis sont des emplacements signalés, aucun avis inventé', async ({ page }) => {
+test('accueil : quatre avis réels, sourcés Airbnb, sans la remarque privée', async ({ page }) => {
   await page.goto('/');
   const avis = page.locator('[data-section="avis"]');
-  await expect(avis.locator('.provisoire').first()).toBeVisible();
-  await expect(avis).toContainText('avis réels');
-  await expect(avis.locator('[itemprop="review"], .etoiles')).toHaveCount(0);
+  await expect(avis.locator('blockquote')).toHaveCount(4);
+  for (const prenom of ['Robin', 'Cyril', 'Mathilde', 'Agnes']) await expect(avis.getByText(prenom, { exact: true })).toBeVisible();
+  await expect(avis).toContainText('Airbnb');
+  await expect(avis.getByRole('link', { name: /Airbnb/ })).toHaveAttribute('href', 'https://www.airbnb.fr/rooms/1596893330031603386');
+  await expect(avis.locator('.provisoire')).toHaveCount(0);
+  await expect(avis).not.toContainText('plus tot');
 });
 
 // Zone confirmée le 2026-12-22 : autour de Montpellier, de Nîmes et d'Alès.
@@ -40,6 +43,7 @@ test('zone d’intervention : Montpellier, Nîmes et Alès partout, plus rien «
   const secteur = page.locator('section[aria-labelledby="secteur-titre"]');
   await expect(secteur.locator('.secteurs h3')).toHaveText([/Autour de Montpellier/, /Autour de Nîmes/, /Autour d’Alès/]);
   await expect(secteur.locator('.provisoire')).toHaveCount(0);
+  await expect(secteur).toContainText('dans l’Hérault et le Gard');
   await expect(secteur.locator('.carte')).not.toContainText('À confirmer');
   const pied = page.locator('footer.site-footer');
   for (const ville of ['Montpellier', 'Nîmes', 'Alès']) await expect(pied.getByText(ville, { exact: true })).toBeVisible();
@@ -64,32 +68,56 @@ test('propriétaires : accroche du cahier et ancre du formulaire d’étude', as
   await expect(page.locator('main')).not.toContainText(/garanti|€ par mois|revenus de \d/i);
 });
 
-test('logements : une carte par logement, chacune signalée provisoire', async ({ page }) => {
+test('logements : une carte par logement, situé à Lunel', async ({ page }) => {
   await page.goto('/logements');
   const cartes = page.locator('main article.carte-logement');
   await expect(cartes).toHaveCount(2);
   for (const carte of await cartes.all()) {
-    await expect(carte.locator('.provisoire').first()).toBeVisible();
+    await expect(carte.locator('.carte-logement__lieu')).toContainText('Lunel');
     await expect(carte.getByRole('link').first()).toHaveAttribute('href', /^\/logements\/[a-z-]+$/);
   }
+  await expect(page.locator('main .provisoire')).toHaveCount(0);
 });
 
-test('services : les cinq prestations du cahier, dans l’ordre', async ({ page }) => {
+test('services : les cinq prestations du cahier dans l’ordre, puis le conseil demandé par Théo', async ({ page }) => {
   await page.goto('/services');
   const titres = await page.locator('main h2').allTextContents();
-  const attendus = ['Commercialisation', 'Gestion des réservations', 'Accueil voyageurs', 'Entretien', 'Optimisation tarifaire'];
+  const attendus = ['Commercialisation', 'Gestion des réservations', 'Accueil voyageurs', 'Entretien', 'Optimisation tarifaire', 'Conseil et accompagnement'];
   const trouves = titres.map((t) => t.trim()).filter((t) => attendus.includes(t));
   expect(trouves).toEqual(attendus);
 });
 
-test('à propos : les deux associés sont des emplacements signalés', async ({ page }) => {
+test('à propos : Théo et Kevin, co-gérants, avec leur présentation', async ({ page }) => {
   await page.goto('/a-propos');
   const associes = page.locator('.associe');
   await expect(associes).toHaveCount(2);
-  for (const associe of await associes.all()) await expect(associe.locator('.provisoire')).toBeVisible();
+  await expect(associes.nth(0)).toContainText('Théo Garidel');
+  await expect(associes.nth(1)).toContainText('Kevin Boyer');
+  for (const associe of await associes.all()) await expect(associe).toContainText('Co-gérant');
+  await expect(page.locator('main')).toContainText('deux co-gérants passionnés par l’immobilier, l’accueil et le sens du service');
+  await expect(page.locator('main')).not.toContainText(/à fournir|à valider/);
 });
 
-test('contact : coordonnées, réseaux et communes desservies', async ({ page }) => {
+test('propriétaires : loyers versés directement, réponse sous 24 à 48 h, démarches de classement', async ({ page }) => {
+  await page.goto('/proprietaires');
+  const main = page.locator('main');
+  await expect(main).toContainText('Qui encaisse les loyers ?');
+  await expect(main).toContainText('nous ne les encaissons jamais à votre place');
+  await expect(main.locator('#etude')).toContainText('24 à 48 h');
+  await expect(main).toContainText('classement');
+  await expect(main.locator('.provisoire')).toHaveCount(0);
+  await page.goto('/merci');
+  await expect(page.locator('main')).toContainText('24 à 48 h');
+});
+
+test('Instagram n’existe pas encore : aucun lien ni mention', async ({ page }) => {
+  for (const chemin of PAGES) {
+    await page.goto(chemin);
+    expect((await page.content()).toLowerCase(), chemin).not.toContain('instagram');
+  }
+});
+
+test('contact : coordonnées, adresse du siège et communes desservies', async ({ page }) => {
   await page.goto('/contact');
   const main = page.locator('main');
   const coordonnees = main.locator('.coordonnees');
@@ -100,7 +128,7 @@ test('contact : coordonnées, réseaux et communes desservies', async ({ page })
   await expect(coordonnees.getByRole('link', { name: 'conciergeriesudsignature@gmail.com' })).toHaveAttribute('href', 'mailto:conciergeriesudsignature@gmail.com');
   await expect(coordonnees.locator('.provisoire'), 'coordonnées définitives').toHaveCount(0);
   await expect(main.getByRole('link', { name: /WhatsApp/ })).toBeVisible();
-  await expect(main.getByRole('link', { name: '@sudsignature', exact: true })).toHaveAttribute('href', 'https://www.instagram.com/sudsignature/');
+  await expect(coordonnees.getByRole('link', { name: '47 cours Gabriel Péri, 34400 Lunel' })).toHaveAttribute('href', /google\.com\/maps/);
   await expect(main.getByText('Palavas-les-Flots').first()).toBeVisible();
 });
 
@@ -136,7 +164,9 @@ test('nom officiel « Conciergerie Sud Signature » : pied de page et mentions l
   await expect(page.locator('.site-footer__bas')).toContainText('© 2026 Conciergerie Sud Signature');
   await page.goto('/mentions-legales');
   const editeur = page.locator('main');
-  await expect(editeur).toContainText('Conciergerie Sud Signature');
+  await expect(editeur).toContainText('Conciergerie Sud Signature, SARL en cours d’immatriculation');
+  await expect(editeur).toContainText('47 cours Gabriel Péri, 34400 Lunel');
+  await expect(editeur).toContainText('Théo Garidel et Kevin Boyer, co-gérants');
   await expect(editeur.getByRole('link', { name: '07 69 47 38 01' })).toHaveAttribute('href', 'tel:+33769473801');
   await expect(editeur.getByRole('link', { name: 'conciergeriesudsignature@gmail.com' })).toHaveAttribute('href', 'mailto:conciergeriesudsignature@gmail.com');
 });

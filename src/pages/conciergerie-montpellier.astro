@@ -21,7 +21,7 @@ const quartiers = [
 >
   <PageHero
     titre="Conciergerie Airbnb à Montpellier"
-    intro="Sud Signature accompagne les propriétaires montpelliérains dans la gestion de leur location courte durée : annonces, réservations, accueil des voyageurs, ménage et linge."
+    intro="Sud Signature accompagne les propriétaires montpelliérains dans la gestion de leur location courte et moyenne durée : annonces, réservations, accueil des voyageurs, ménage et linge."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Conciergerie Montpellier' }]}
     image={ambiance.comedie.src}
     alt={ambiance.comedie.alt}
@@ -51,7 +51,7 @@ const quartiers = [
     <div class="conteneur">
       <div class="entete-section">
         <h2 id="services-mtp-titre">Nos services à Montpellier</h2>
-        <p class="lead">Les cinq services de Sud Signature, réunis pour votre logement montpelliérain.</p>
+        <p class="lead">Les services de Sud Signature, réunis pour votre logement montpelliérain.</p>
       </div>
       <ServiceList />
       <p class="suite"><a class="lien-fleche" href="/services">Découvrir le détail de nos services</a></p>
@@ -72,7 +72,6 @@ const quartiers = [
     <div class="conteneur faq-grille">
       <div class="entete-section">
         <h2 id="faq-mtp-titre">Questions des propriétaires montpelliérains</h2>
-        <p class="note-maquette"><span class="provisoire">provisoire</span> Réponses proposées, à valider.</p>
       </div>
       <Faq questions={faqMontpellier} />
     </div>
@@ -95,7 +94,6 @@ const quartiers = [
   .quartiers dd { margin: 0; color: var(--encre-douce); }
   @media (min-width: 760px) { .quartiers__item { grid-template-columns: 12rem 1fr; gap: 2rem; align-items: baseline; } }
   @media (min-width: 1100px) { .louer__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
-  .suite { margin-top: 2.5rem; }
   .zone-mtp__grille { display: grid; gap: 2rem 5rem; align-items: center; }
   .zone-mtp__grille :global(.carte) { max-width: 28rem; width: 100%; justify-self: center; }
   @media (min-width: 960px) { .zone-mtp__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

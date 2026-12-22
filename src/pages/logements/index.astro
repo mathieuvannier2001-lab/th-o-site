@@ -7,21 +7,17 @@ import { site } from '../../data/site';
 import { logements } from '../../data/logements';
 ---
 <BaseLayout
-  title="Location courte durée à Montpellier | Sud Signature"
-  description="Location courte durée à Montpellier : les logements accompagnés par Sud Signature, avec photos, équipements et réservation sur Airbnb ou Booking.com."
+  title="Location courte durée près de Montpellier | Sud Signature"
+  description="Location courte durée à Lunel, près de Montpellier : un studio et un appartement en centre historique, à réserver sur Airbnb ou Booking.com."
 >
   <PageHero
     titre="Nos logements"
-    intro="Des logements préparés avec soin, à Montpellier et dans ses alentours. Chaque fiche présente le logement en détail et renvoie vers sa réservation sur Airbnb ou Booking.com."
+    intro="Des logements préparés avec soin, à Lunel, entre Montpellier et Nîmes. Chaque fiche présente le logement en détail et renvoie vers sa réservation sur Airbnb ou Booking.com."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Nos logements' }]}
   />
 
   <section class="catalogue" aria-label="Liste des logements">
     <div class="conteneur">
-      <p class="note-maquette catalogue__note">
-        <span class="provisoire">provisoire</span>
-        Noms et descriptions rédigés d’après les photos, à valider avec les propriétaires.
-      </p>
       <div class="catalogue__grille">
         {logements.map((logement) => <PropertyCard logement={logement} niveau={2} />)}
       </div>
@@ -49,7 +45,6 @@ import { logements } from '../../data/logements';
 
 <style>
   .catalogue { padding-bottom: var(--section); }
-  .catalogue__note { margin-bottom: 2.5rem; }
   .catalogue__grille { display: grid; gap: 4rem 3rem; }
   @media (min-width: 760px) { .catalogue__grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .proprietaires-relais__ligne { display: grid; gap: 1.75rem; align-items: center; }

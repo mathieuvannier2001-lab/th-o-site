@@ -1,11 +1,14 @@
 ---
+import '@fontsource/allura/latin-400.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import ArchImage from '../components/ArchImage.astro';
 import Icone from '../components/Icone.astro';
 import CtaFinal from '../components/CtaFinal.astro';
 import { engagements } from '../data/services';
+import { site } from '../data/site';
 import { ambiance } from '../data/credits';
+import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
 
 const qualite = [
   'Un état des lieux et une vérification du logement avant chaque arrivée',
@@ -15,7 +18,7 @@ const qualite = [
 ---
 <BaseLayout
   title="À propos de Sud Signature, conciergerie à Montpellier"
-  description="Sud Signature, conciergerie courte durée portée par deux associés à Montpellier : notre histoire, notre vision de l’hospitalité, nos engagements."
+  description="Sud Signature, la conciergerie de Théo Garidel et Kevin Boyer, entre Montpellier et Nîmes : qui nous sommes, notre vision de l’accueil, nos engagements."
 >
   <PageHero
     titre="Deux associés, une même idée de l’hospitalité."
@@ -25,17 +28,26 @@ const qualite = [
 
   <section class="histoire" aria-labelledby="histoire-titre">
     <div class="conteneur histoire__grille">
-      <div class="photo-commune" role="img" aria-label="Emplacement de la photo commune des deux associés">
-        <span class="photo-commune__texte">Photo commune des deux associés</span>
-        <span class="provisoire">à fournir</span>
-      </div>
+      <ArchImage
+        src={sejour}
+        alt="Séjour d’un appartement accompagné par Sud Signature à Lunel"
+        sizes="(min-width: 960px) 30vw, 92vw"
+        ratio="4 / 5"
+        class="histoire__image"
+        parallaxe
+      />
       <div class="histoire__texte">
-        <h2 id="histoire-titre">Notre histoire</h2>
-        <p class="note-maquette"><span class="provisoire">provisoire</span> Texte à fournir par Sud Signature.</p>
-        <p class="emplacement">
-          Comment est né Sud Signature, ce qui a réuni les deux associés, pourquoi Montpellier et la location courte durée :
-          l’origine du projet sera racontée ici, avec vos mots.
+        <h2 id="histoire-titre">Qui sommes-nous ?</h2>
+        <p class="lead">Derrière Sud Signature, il y a Théo et Kevin, deux co-gérants passionnés par l’immobilier, l’accueil et le sens du service.</p>
+        <p>
+          Nous avons créé Sud Signature avec une ambition : proposer un accompagnement sérieux, humain et personnalisé aux
+          propriétaires, tout en offrant aux voyageurs une expérience de séjour de qualité.
         </p>
+        <p>
+          Disponibles, réactifs et soucieux du détail, nous mettons notre énergie et notre savoir-faire au service de chaque
+          logement, de son entretien à l’accueil des voyageurs.
+        </p>
+        <p class="signature-manuscrite" data-revele="signature">Votre bien, notre signature.</p>
       </div>
     </div>
   </section>
@@ -47,13 +59,12 @@ const qualite = [
         <p class="lead">Deux interlocuteurs directs pour les propriétaires comme pour les voyageurs.</p>
       </div>
       <div class="associes">
-        {[1, 2].map((n) => (
+        {site.gerants.map((nom) => (
           <article class="associe">
-            <div class="associe__portrait" aria-hidden="true"><Icone nom="soin" taille={34} trait={1} /></div>
+            <div class="associe__portrait" aria-hidden="true">{nom[0]}</div>
             <div class="associe__texte">
-              <h3>Associé {n}</h3>
-              <p class="associe__role">Prénom, nom et rôle à préciser <span class="provisoire">à fournir</span></p>
-              <p>Biographie courte : parcours, ce qui l’a mené à la conciergerie, ce qu’il ou elle apporte aux propriétaires et aux voyageurs.</p>
+              <h3>{nom}</h3>
+              <p class="associe__role">Co-gérant</p>
             </div>
           </article>
         ))}
@@ -65,8 +76,7 @@ const qualite = [
     <div class="conteneur vision__grille">
       <div class="vision__texte">
         <h2 id="vision-titre">Notre vision de l’hospitalité</h2>
-        <p class="vision__phrase">Recevoir chaque voyageur comme on aimerait être reçu, et prendre soin de chaque logement comme s’il était le nôtre.</p>
-        <p class="note-maquette"><span class="provisoire">provisoire</span> Formulation proposée, à valider.</p>
+        <p class="vision__phrase">Nous prenons soin de votre patrimoine comme si c’était le nôtre.</p>
       </div>
       <figure class="vision__image">
         <ArchImage src={ambiance.palavasPlage.src} alt={ambiance.palavasPlage.alt} sizes="(min-width: 960px) 40vw, 92vw" ratio="4 / 3" forme="douce" parallaxe />
@@ -79,7 +89,6 @@ const qualite = [
     <div class="conteneur engagements-grille">
       <div class="entete-section">
         <h2 id="engagements-titre">Nos engagements</h2>
-        <p class="note-maquette"><span class="provisoire">provisoire</span> Engagements proposés, à valider.</p>
       </div>
       <ul class="engagements" role="list">
         {engagements.map((e) => (
@@ -104,24 +113,18 @@ const qualite = [
 <style>
   .histoire { padding-bottom: var(--section); }
   .histoire__grille { display: grid; gap: 2.5rem 5rem; align-items: center; }
-  .photo-commune {
-    display: grid; place-content: center; justify-items: center; gap: 0.75rem; aspect-ratio: 4 / 5; width: min(100%, 26rem);
-    border-radius: var(--arche); border: 1px dashed #bda782; background: var(--pierre); text-align: center; padding: 2rem;
-  }
-  .photo-commune__texte { font-family: var(--f-titre); font-size: 1.4rem; color: var(--encre-douce); max-width: 12rem; }
+  .histoire__grille :global(.histoire__image) { width: min(100%, 26rem); }
   .histoire__texte { display: grid; gap: 1.1rem; max-width: 36rem; }
-  .emplacement { padding: 1.25rem 1.4rem; border-left: 2px solid var(--champagne); background: var(--pierre); color: var(--encre-douce); }
   @media (min-width: 960px) { .histoire__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
 
   .associes { display: grid; gap: 2.5rem; }
-  .associe { display: grid; grid-template-columns: 7rem 1fr; gap: 1.5rem; align-items: start; }
+  .associe { display: grid; grid-template-columns: 7rem 1fr; gap: 1.5rem; align-items: center; }
   .associe__portrait {
     display: grid; place-items: center; aspect-ratio: 3 / 4; border-radius: var(--arche);
-    border: 1px dashed #bda782; background: var(--chaux); color: var(--champagne);
+    border: 1px solid var(--champagne); background: var(--chaux); color: var(--bronze); font: 400 2.75rem/1 var(--f-titre);
   }
   .associe__texte { display: grid; gap: 0.5rem; }
-  .associe__role { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; color: var(--gris-pierre); font-size: var(--t-petit); }
-  .associe__texte p:last-child { color: var(--encre-douce); }
+  .associe__role { color: var(--gris-pierre); }
   @media (min-width: 860px) { .associes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; } .associe { grid-template-columns: 9rem 1fr; } }
 
   .vision__grille { display: grid; gap: 2.5rem 5rem; align-items: center; }

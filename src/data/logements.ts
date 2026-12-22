@@ -1,5 +1,5 @@
-// Logements de la maquette. Noms, descriptions et capacités sont PROVISOIRES :
-// rédigés d'après les photos fournies, à valider par Sud Signature et les propriétaires.
+// Logements accompagnés par Sud Signature. Situation, capacités, équipements, horaires et liens
+// viennent du message de Théo du 2026-12-21 ; le reste est décrit d'après les photos.
 // Structure prévue pour une future interface d'édition (CMS).
 import type { NomIcone } from '../components/icones';
 
@@ -29,11 +29,9 @@ export type Photo = { src: ImageMetadata; alt: string; position?: string };
 export type Logement = {
   slug: string;
   nom: string;
-  /** Nom et contenus à confirmer avant publication. */
-  provisoire: boolean;
   type: 'Appartement' | 'Studio' | 'Maison';
   ville: string;
-  quartier?: string;
+  quartier: string;
   accroche: string;
   /** Paragraphes de description. */
   description: string[];
@@ -46,13 +44,14 @@ export type Logement = {
   /** Règles et informations utiles. */
   infos: string[];
   photos: Photo[];
-  airbnbUrl?: string;
-  bookingUrl?: string;
+  airbnbUrl: string;
+  bookingUrl: string;
 };
 
-const infosAPreciser = [
-  'Horaires d’arrivée et de départ : à préciser.',
-  'Règlement intérieur (animaux, tabac, fêtes) : à préciser.',
+const infosUtiles = [
+  'Arrivée à partir de 16 h.',
+  'Départ avant 11 h.',
+  'Règlement intérieur : à lire sur l’annonce avant de réserver.',
   'Adresse exacte et instructions d’accès : communiquées avant le séjour.',
 ];
 
@@ -60,33 +59,36 @@ export const logements: Logement[] = [
   {
     slug: 'appartement-travertin',
     nom: 'Appartement Travertin',
-    provisoire: true,
     type: 'Appartement',
-    ville: 'Montpellier',
-    accroche: 'Un appartement aux tons sable et bois blond, pensé pour un séjour à deux.',
+    ville: 'Lunel',
+    quartier: 'centre historique',
+    accroche: 'Un appartement élégant au cœur de Lunel, aux tons sable et bois blond, pour une à quatre personnes.',
     description: [
-      'Le séjour réunit un canapé clair, des tables basses aux plateaux de pierre et un coin repas lumineux, dans une décoration aux tons naturels.',
+      'Le séjour réunit un canapé-lit clair, des tables basses aux plateaux de pierre et un coin repas lumineux, dans une décoration aux tons naturels.',
       'La cuisine est équipée d’un four, de plaques de cuisson, d’un réfrigérateur, d’un micro-ondes, d’un lave-vaisselle et d’une machine à café.',
-      'Une chambre avec lit double et une salle d’eau avec douche complètent l’appartement, climatisé.',
+      'Une chambre avec lit double et une salle d’eau avec douche complètent l’appartement, équipé d’une climatisation réversible et d’une machine à laver.',
     ],
-    voyageurs: 2,
+    voyageurs: 4,
     chambres: 1,
-    couchages: '1 lit double',
+    couchages: '1 lit double, 1 canapé-lit',
     sallesDeBain: 1,
     equipements: [
-      { icone: 'climatisation', libelle: 'Climatisation' },
-      { icone: 'tv', libelle: 'Télévision' },
+      { icone: 'climatisation', libelle: 'Climatisation réversible' },
+      { icone: 'tv', libelle: 'Télévision connectée' },
       { icone: 'cuisine', libelle: 'Four et plaques de cuisson' },
       { icone: 'refrigerateur', libelle: 'Réfrigérateur' },
       { icone: 'microondes', libelle: 'Micro-ondes' },
       { icone: 'laveVaisselle', libelle: 'Lave-vaisselle' },
+      { icone: 'laveLinge', libelle: 'Lave-linge' },
       { icone: 'cafe', libelle: 'Machine à café' },
       { icone: 'couverts', libelle: 'Coin repas' },
-      { icone: 'canape', libelle: 'Salon avec canapé' },
+      { icone: 'canape', libelle: 'Salon avec canapé-lit' },
       { icone: 'douche', libelle: 'Salle d’eau avec douche' },
       { icone: 'linge', libelle: 'Serviettes et linge de lit' },
     ],
-    infos: infosAPreciser,
+    infos: infosUtiles,
+    airbnbUrl: 'https://www.airbnb.fr/rooms/1843575112025179633',
+    bookingUrl: 'https://www.booking.com/Share-Ag7hjL',
     photos: [
       { src: apSejourCanape, alt: 'Séjour avec canapé clair, coussins, tables basses en pierre et bois et tableaux aux tons naturels' },
       { src: apCoinRepas, alt: 'Coin repas avec table en bois, chaises transparentes et bouquet de fleurs, face à la cuisine' },
@@ -105,28 +107,32 @@ export const logements: Logement[] = [
   {
     slug: 'studio-atelier',
     nom: 'Studio Atelier',
-    provisoire: true,
     type: 'Studio',
-    ville: 'Montpellier',
-    accroche: 'Un studio sous poutres apparentes, chaleureux et soigné, pour une ou deux personnes.',
+    ville: 'Lunel',
+    quartier: 'centre historique',
+    accroche: 'Un studio cosy au cœur de Lunel, sous poutres apparentes, pour une ou deux personnes.',
     description: [
       'La pièce de vie, sous poutres apparentes, accueille un lit double, des suspensions en rotin et une décoration aux tons naturels.',
       'Le coin cuisine dispose d’un évier, d’une plaque de cuisson et d’une machine à café ; une télévision murale fait face au lit.',
-      'La salle d’eau comprend une cabine de douche, un meuble vasque et un sèche-serviettes.',
+      'La salle d’eau comprend une cabine de douche, un meuble vasque et un sèche-serviettes. Le studio dispose d’une climatisation réversible.',
     ],
     voyageurs: 2,
     chambres: 0,
     couchages: '1 lit double',
     sallesDeBain: 1,
     equipements: [
-      { icone: 'tv', libelle: 'Télévision' },
+      { icone: 'tv', libelle: 'Télévision connectée' },
+      { icone: 'climatisation', libelle: 'Climatisation réversible' },
+      { icone: 'wifi', libelle: 'Wifi' },
       { icone: 'cuisine', libelle: 'Plaque de cuisson' },
       { icone: 'cafe', libelle: 'Machine à café' },
       { icone: 'lampe', libelle: 'Suspensions en rotin' },
       { icone: 'douche', libelle: 'Salle d’eau avec cabine de douche' },
       { icone: 'linge', libelle: 'Serviettes et linge de lit' },
     ],
-    infos: infosAPreciser,
+    infos: infosUtiles,
+    airbnbUrl: 'https://www.airbnb.fr/rooms/1596893330031603386',
+    bookingUrl: 'https://www.booking.com/Share-wNXuiz',
     photos: [
       { src: stLitSuspensions, alt: 'Lit double avec serviettes roulées, suspensions en rotin et poutres apparentes au plafond' },
       { src: stAmbiance, alt: 'Pièce de vie du studio avec lit double, tapis et lampes, sous les poutres' },

@@ -32,7 +32,7 @@ for (const path of PAGES) {
     for (const name of ['Mentions légales', 'Confidentialité', 'Cookies']) {
       await expect(footer.getByRole('link', { name })).toBeVisible();
     }
-    await expect(footer.getByRole('link', { name: 'Instagram @sudsignature' })).toHaveAttribute('href', 'https://www.instagram.com/sudsignature/');
+    await expect(footer).toContainText('47 cours Gabriel Péri');
     await expect(page.getByRole('link', { name: 'Écrire sur WhatsApp' })).toBeVisible();
   });
 }
@@ -167,4 +167,28 @@ test('l’en-tête collant masque entièrement le contenu qui défile dessous', 
   await page.goto('/');
   const fond = await page.locator('header.site-header').evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(fond).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+});
+
+for (const largeur of [1100, 1280, 1440]) {
+  test(`arcade des services à ${largeur} px : chaque texte tient dans son arche`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 900 });
+    await page.goto('/');
+    const debords = await page.locator('.arcade__arche').evaluateAll((arches) =>
+      arches.flatMap((arche) => {
+        const cadre = arche.getBoundingClientRect();
+        return [...arche.querySelectorAll('h3, p')].filter((el) => {
+          const plage = document.createRange();
+          plage.selectNodeContents(el);
+          const texte = plage.getBoundingClientRect();
+          return texte.left < cadre.left + 4 || texte.right > cadre.right - 4;
+        }).map((el) => el.textContent);
+      }),
+    );
+    expect(debords).toEqual([]);
+  });
+}
+
+test('à propos : la devise est écrite à la main', async ({ page }) => {
+  await page.goto('/a-propos');
+  await expect(page.getByText('Votre bien, notre signature.')).toHaveCSS('font-family', /Allura/);
 });

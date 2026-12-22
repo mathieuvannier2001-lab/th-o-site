@@ -42,8 +42,7 @@ const caracteristiques = [
       <h1>{logement.nom}</h1>
       <p class="fiche__lieu">
         <Icone nom="lieu" taille={18} />
-        {logement.ville}{logement.quartier ? `, ${logement.quartier}` : ', quartier à préciser'}
-        {logement.provisoire && <span class="provisoire">nom et contenus provisoires</span>}
+        {logement.ville}, {logement.quartier}
       </p>
       <p class="lead">{logement.accroche}</p>
     </header>
@@ -62,9 +61,6 @@ const caracteristiques = [
         <div class="fiche__description">
           {logement.description.map((paragraphe) => <p>{paragraphe}</p>)}
         </div>
-        {logement.provisoire && (
-          <p class="note-maquette"><span class="provisoire">provisoire</span> Description rédigée d’après les photos, à compléter.</p>
-        )}
       </section>
 
       <section class="fiche__bloc" aria-labelledby="equipements-titre">
@@ -72,7 +68,7 @@ const caracteristiques = [
         <ul class="fiche__equipements" role="list">
           {logement.equipements.map((e) => <li><Icone nom={e.icone} taille={22} trait={1.3} /> {e.libelle}</li>)}
         </ul>
-        <p class="note-maquette">Équipements visibles sur les photos ; la liste complète sera confirmée.</p>
+        <p class="note-maquette">La liste complète figure sur les annonces Airbnb et Booking.com.</p>
       </section>
 
       <section class="fiche__bloc" aria-labelledby="infos-titre">
@@ -85,8 +81,8 @@ const caracteristiques = [
       <section class="fiche__bloc" aria-labelledby="situation-titre">
         <h2 id="situation-titre">Situation</h2>
         <p>
-          {logement.ville}, Hérault. Le quartier et les points d’intérêt à proximité seront précisés ici ;
-          l’adresse exacte est communiquée aux voyageurs avant le séjour.
+          En plein centre historique de {logement.ville}, dans l’Hérault, à 5 minutes des arènes.
+          L’adresse exacte est communiquée aux voyageurs avant le séjour.
         </p>
       </section>
     </div>
@@ -95,7 +91,6 @@ const caracteristiques = [
       <h2 id="reserver-titre">Réserver ce logement</h2>
       <p>La réservation, les disponibilités et les tarifs se font sur les plateformes.</p>
       <BookingLinks logement={logement} />
-      <p class="note-maquette"><span class="provisoire">provisoire</span> Liens à relier aux annonces réelles.</p>
     </aside>
   </div>
 

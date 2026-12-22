@@ -1,7 +1,7 @@
 ---
 import '@fontsource/allura/latin-400.css';
 import Icone from './Icone.astro';
-import { navigation, site } from '../data/site';
+import { navigation, site, lienEmail } from '../data/site';
 
 interface Props {
   path: string;
@@ -46,8 +46,8 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
             </a>
           </li>
           <li>
-            <a href={site.instagram.lien} rel="noopener" target="_blank">
-              <Icone nom="instagram" taille={17} /> Instagram<span class="sr-only"> (nouvel onglet)</span>
+            <a href={lienEmail}>
+              <Icone nom="email" taille={17} /> E-mail
             </a>
           </li>
         </ul>
@@ -95,7 +95,7 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
     const ordinateur = matchMedia('(min-width: 1100px)');
     const autour = () =>
       [...document.body.children].filter(
-        (el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.site-header, script, .toast'),
+        (el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.site-header, script'),
       );
     const placer = () => nav.style.setProperty('--bas-entete', `${Math.round(entete.getBoundingClientRect().bottom)}px`);
     // La signature manuscrite du panneau : sa police est demandée dès que le doigt ou la souris approche du bouton.
@@ -120,10 +120,10 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
       }
     });
     // Un lien vers une autre page laisse le panneau ouvert : la transition entre pages le fait redescendre.
-    // Une ancre de la même page le referme ; un lien de démonstration affiche son message par-dessus.
+    // Une ancre de la même page le referme.
     nav.addEventListener('click', (event) => {
       const lien = (event.target as HTMLElement).closest<HTMLAnchorElement>('a');
-      if (!lien || lien.hasAttribute('data-demo') || lien.target === '_blank') return;
+      if (!lien || lien.target === '_blank') return;
       const cible = new URL(lien.href, location.href);
       if (cible.pathname === location.pathname && cible.hash) basculer(false);
     });

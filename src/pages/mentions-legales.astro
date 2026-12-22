@@ -9,15 +9,15 @@ import { site, lienEmail } from '../data/site';
   <PageHero titre="Mentions légales" fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Mentions légales' }]} />
   <div class="conteneur">
     <Prose>
-      <p class="note-maquette"><span class="provisoire">en attente</span> Textes définitifs à valider par Sud Signature avec son conseil.</p>
+      <p class="note-maquette"><span class="provisoire">en attente</span> Capital et numéro d’immatriculation à ajouter dès la création de la société.</p>
       <h2>Éditeur du site</h2>
-      <p>{site.raisonSociale}, <span class="a-completer">forme juridique, capital, adresse du siège, numéro d’immatriculation</span>.</p>
+      <p>{site.raisonSociale}, SARL en cours d’immatriculation. Siège : {site.adresse.affichage}. <span class="a-completer">Capital et numéro d’immatriculation à compléter</span></p>
       <p>Téléphone : <a href={site.telephone.lien}>{site.telephone.affichage}</a>. E-mail : <a href={lienEmail}>{site.email.adresse}</a>.</p>
-      <p>Directeur ou directrice de la publication : <span class="a-completer">à compléter</span>.</p>
+      <p>Responsables de la publication : {site.gerants.join(' et ')}, co-gérants.</p>
       <h2>Hébergement</h2>
-      <p>Maquette hébergée par Netlify, Inc. (États-Unis). Hébergeur du site définitif : <span class="a-completer">à préciser</span>.</p>
+      <p>Site hébergé par Netlify, Inc., San Francisco, Californie, États-Unis (netlify.com).</p>
       <h2>Activité</h2>
-      <p>Informations relatives au périmètre de l’activité de conciergerie : <span class="a-completer">à valider par Sud Signature avec son conseil</span>.</p>
+      <p>Services de conciergerie pour logements meublés. Les loyers sont versés directement aux propriétaires par les plateformes de réservation : Sud Signature ne les encaisse pas.</p>
       <h2>Propriété intellectuelle et crédits</h2>
       <p>Les photos des logements sont la propriété de Sud Signature ou des propriétaires, publiées avec leur autorisation.</p>
       <p>Photos d’ambiance provisoires (licence Unsplash) :</p>

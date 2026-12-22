@@ -22,7 +22,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
 ---
 <BaseLayout
   title="Conciergerie à Montpellier et alentours | Sud Signature"
-  description="Sud Signature, conciergerie de location courte durée à Montpellier et dans l’Hérault : annonces, réservations, accueil des voyageurs, ménage et linge."
+  description="Sud Signature, conciergerie de location courte et moyenne durée dans l’Hérault et le Gard : annonces, réservations, accueil des voyageurs, ménage et linge."
   jsonLd={[entreprise]}
 >
   <section class="ouverture" data-section="ouverture">
@@ -65,7 +65,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
           </div>
           <div class="porte-entree__texte">
             <h2>Je cherche un logement</h2>
-            <p>Des séjours soignés à Montpellier et alentours.</p>
+            <p>Des séjours soignés, entre Montpellier et Nîmes.</p>
             <a class="bouton bouton--clair porte-entree__lien" href="/logements">Découvrir nos logements</a>
           </div>
         </article>
@@ -88,7 +88,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
       <div class="presentation__texte">
         <h2 id="presentation-titre">Une conciergerie à taille humaine, entre Montpellier et la mer.</h2>
         <p class="lead">
-          Sud Signature accompagne les propriétaires de logements en location courte durée et accueille leurs voyageurs,
+          Sud Signature accompagne les propriétaires de logements en location courte et moyenne durée et accueille leurs voyageurs,
           avec le soin d’une maison d’hôtes et la rigueur d’une gestion suivie.
         </p>
         <p>
@@ -104,7 +104,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
     <div class="conteneur">
       <div class="entete-section">
         <h2 id="services-titre">Nos services</h2>
-        <p class="lead">De l’annonce au départ des voyageurs, cinq savoir-faire réunis pour que votre logement soit présenté, réservé et entretenu avec soin.</p>
+        <p class="lead">De l’annonce au départ des voyageurs, six savoir-faire réunis pour que votre logement soit présenté, réservé et entretenu avec soin.</p>
       </div>
       <ServiceList />
       <p class="suite"><a class="lien-fleche" href="/services">Découvrir le détail de nos services</a></p>
@@ -141,7 +141,6 @@ const entreprise = await entrepriseLocale(Astro.site!);
     <div class="conteneur pourquoi__grille">
       <div class="pourquoi__intro">
         <h2 id="pourquoi-titre">Pourquoi choisir Sud Signature</h2>
-        <p class="note-maquette"><span class="provisoire">provisoire</span> Engagements proposés, à valider.</p>
         <ArchImage
           src={detailCafe}
           alt="Machine à café et coffret de capsules préparés pour l’arrivée des voyageurs"
@@ -167,7 +166,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
     <div class="conteneur zone__grille">
       <div class="zone__texte">
         <h2 id="zone-titre">Notre zone d’intervention</h2>
-        <p class="lead">Montpellier, Nîmes, Alès et leurs alentours, des Cévennes au littoral.</p>
+        <p class="lead">Montpellier, Nîmes, Alès et leurs alentours, dans l’Hérault et le Gard.</p>
         <Secteurs />
       </div>
       <CoastMap id="carte-accueil" />
@@ -178,7 +177,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
 
   <CtaFinal
     titre="Parlons de votre logement."
-    texte="Un projet de location saisonnière, une question sur nos services ? Nous vous répondons personnellement."
+    texte="Un projet de location saisonnière, une question sur nos services ? Nous vous répondons sous 24 à 48 h."
   >
     <a class="bouton bouton--champagne" href="/proprietaires#etude">Demander une étude personnalisée</a>
     <a class="bouton bouton--ligne-nuit" href="/contact">Nous écrire</a>
@@ -318,15 +317,10 @@ const entreprise = await entrepriseLocale(Astro.site!);
   .presentation__image { display: grid; gap: 0.75rem; max-width: 24rem; }
   .presentation__image figcaption { font-size: var(--t-mini); }
   .presentation__texte { display: grid; gap: 1.25rem; max-width: 38rem; }
-  .signature-manuscrite {
-    font-family: 'Allura', cursive; font-size: clamp(2.1rem, 1.6rem + 2vw, 3rem); line-height: 1.1; color: var(--bronze);
-    margin-top: 0.5rem;
-  }
   @media (min-width: 960px) {
     .presentation__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
   }
 
-  .suite { margin-top: clamp(2rem, 1.5rem + 2vw, 3rem); }
 
   /* Sélection de logements */
   .selection { display: grid; gap: 3rem 2.5rem; }

@@ -136,7 +136,7 @@ test.describe('téléphone', () => {
     // Raccourcis de contact et signature dans le panneau.
     await expect(nav.getByRole('link', { name: /Appeler/ })).toBeVisible();
     await expect(nav.getByRole('link', { name: /WhatsApp/ })).toBeVisible();
-    await expect(nav.getByRole('link', { name: /Instagram/ })).toBeVisible();
+    await expect(nav.getByRole('link', { name: /E-mail/ })).toBeVisible();
   });
 
   test('changer de page depuis le menu : la nuit redescend en arche, au-dessus de la nouvelle page', async ({ page }) => {

@@ -152,3 +152,10 @@ p { text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Signature manuscrite (police Allura importée par la page) et lien de fin de section. */
+.signature-manuscrite {
+  font-family: 'Allura', cursive; font-size: clamp(2.1rem, 1.6rem + 2vw, 3rem); line-height: 1.1; color: var(--bronze);
+  margin-top: 0.5rem;
+}
+.suite { margin-top: clamp(2rem, 1.5rem + 2vw, 3rem); }

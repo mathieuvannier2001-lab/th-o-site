@@ -81,15 +81,6 @@ test.describe('ordinateur', () => {
     expect(pendant, 'à mi-course').toBeLessThan(ouverte - 1);
   });
 
-  test('message de démonstration : il glisse à l’écran', async ({ page }) => {
-    await page.goto('/logements/appartement-travertin');
-    // Les annonces Airbnb et Booking ne sont pas encore reliées : leurs boutons affichent un message.
-    await page.locator('a[data-demo]:visible').first().click();
-    const toast = page.locator('.toast');
-    await expect(toast).toBeVisible();
-    expect(await animations(toast)).toBeGreaterThan(0);
-  });
-
   test('visionneuse : elle s’ouvre en fondu, la photo suit le doigt, la suivante arrive en glissant', async ({ page }) => {
     await page.goto('/logements/appartement-travertin');
     await page.locator('.galerie__bouton').first().click();

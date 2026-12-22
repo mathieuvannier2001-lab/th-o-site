@@ -97,51 +97,14 @@ const imagePartage = new URL(image, Astro.site).href;
     </main>
     <Footer />
     <WhatsAppButton />
-    <p class="toast" role="status" aria-live="polite" hidden></p>
     <AccessGate />
 
     <script>
       import '../scripts/revelations';
-
-      // Liens de démonstration : coordonnées et annonces encore provisoires.
-      const toast = document.querySelector<HTMLElement>('.toast');
-      let minuteur: number | undefined;
-      document.addEventListener('click', (evenement) => {
-        const lien = (evenement.target as HTMLElement).closest<HTMLElement>('[data-demo]');
-        if (!lien || !toast) return;
-        evenement.preventDefault();
-        toast.textContent = lien.dataset.demo ?? '';
-        toast.hidden = false;
-        window.clearTimeout(minuteur);
-        minuteur = window.setTimeout(() => (toast.hidden = true), 4500);
-      });
     </script>
   </body>
 </html>
 
 <style is:global>
   main:focus { outline: none; }
-  .toast {
-    position: fixed;
-    left: 50%;
-    bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--decalage-bas, 0px) + 4.5rem);
-    transform: translateX(-50%);
-    z-index: 70;
-    width: min(calc(100% - 2rem), 27rem);
-    padding: 0.9rem 1.1rem;
-    background: var(--encre);
-    color: var(--chaux);
-    border-left: 3px solid var(--champagne);
-    font-size: var(--t-petit);
-    line-height: 1.45;
-    box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.6);
-    transition: opacity 0.3s var(--ease), translate 0.45s var(--ease-sortie), display 0.45s allow-discrete;
-  }
-  .toast[hidden] { display: none; opacity: 0; translate: 0 0.75rem; }
-  @starting-style {
-    .toast:not([hidden]) { opacity: 0; translate: 0 0.75rem; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .toast { transition: none; }
-  }
 </style>

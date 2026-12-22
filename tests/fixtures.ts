@@ -15,7 +15,7 @@ export const test = base.extend<{ deverrouille: void }>({
 
 export { expect };
 
-/** Logements de la maquette (noms provisoires). */
+/** Logements présentés sur le site. */
 export const SLUGS = ['appartement-travertin', 'studio-atelier'];
 
 /** Pages existantes du site. */

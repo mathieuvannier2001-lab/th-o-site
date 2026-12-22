@@ -33,8 +33,8 @@ import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site
           </a>
         </li>
         <li>
-          <a href={site.instagram.lien} rel="noopener" target="_blank">
-            <Icone nom="instagram" taille={17} /> <span class="sr-only">Instagram </span>{site.instagram.compte}
+          <a href={site.adresse.plan} rel="noopener" target="_blank">
+            <Icone nom="lieu" taille={18} /> <span>{site.adresse.rue}<br />{site.adresse.codePostal} {site.adresse.ville}</span>
           </a>
         </li>
       </ul>
@@ -54,7 +54,7 @@ import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site
           <li>{c.slug ? <a href={`/${c.slug}`}>{c.nom}</a> : c.nom}</li>
         ))}
       </ul>
-      <p class="site-footer__note">Et leurs alentours, des Cévennes au littoral</p>
+      <p class="site-footer__note">Et leurs alentours, dans l’Hérault et le Gard</p>
     </div>
   </div>
 

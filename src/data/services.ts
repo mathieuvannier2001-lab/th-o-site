@@ -1,5 +1,4 @@
-// Les cinq prestations du cahier des charges (§4.4), dans l'ordre.
-// Le détail de chaque prestation est une proposition à valider par Sud Signature.
+// Les cinq prestations du cahier des charges (§4.4), dans l'ordre, puis le conseil demandé par Théo.
 import type { NomIcone } from '../components/icones';
 
 export type Service = {
@@ -67,6 +66,19 @@ export const services: Service[] = [
       'Stratégie de prix expliquée et définie avec vous',
     ],
   },
+  {
+    // Texte de Théo. « Informations » et non « conseils » fiscaux : le conseil fiscal personnalisé est réglementé.
+    slug: 'conseil',
+    titre: 'Conseil et accompagnement',
+    icone: 'etude',
+    resume: 'Vos démarches de propriétaire : déclaration en mairie, classement et rentabilité du logement.',
+    details: [
+      'Déclaration de votre logement en meublé de tourisme auprès de votre mairie',
+      'Démarches de classement de votre meublé de tourisme',
+      'Informations sur les avantages fiscaux liés au classement, selon votre situation',
+      'Optimisation de votre logement et de sa rentabilité locative',
+    ],
+  },
 ];
 
 export type Benefice = { icone: NomIcone; titre: string; texte: string };
@@ -80,11 +92,11 @@ export const benefices: Benefice[] = [
   { icone: 'message', titre: 'Une communication soignée', texte: 'Des échanges courtois et précis avec vos voyageurs, avant, pendant et après le séjour.' },
   { icone: 'menage', titre: 'Ménage et linge coordonnés', texte: 'Un logement préparé avec soin avant chaque arrivée.' },
   { icone: 'tarifs', titre: 'Une tarification dynamique', texte: 'Des prix ajustés à la demande, lorsque le service est activé.' },
+  { icone: 'etude', titre: 'Des démarches accompagnées', texte: 'Déclaration en mairie, classement du meublé de tourisme et avantages qui y sont liés.' },
 ];
 
 export type Engagement = { icone: NomIcone; titre: string; texte: string };
 
-// Engagements proposés : à valider par Sud Signature avant publication.
 export const engagements: Engagement[] = [
   { icone: 'soin', titre: 'Deux associés, un seul interlocuteur', texte: 'Vous échangez directement avec les associés de Sud Signature, qui connaissent votre logement.' },
   { icone: 'lieu', titre: 'Une présence locale', texte: 'Nous intervenons autour de Montpellier, Nîmes et Alès, au plus près de votre logement.' },
