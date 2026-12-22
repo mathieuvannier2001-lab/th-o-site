@@ -18,22 +18,19 @@ import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site
       <h2 class="site-footer__titre">Nous joindre</h2>
       <ul class="site-footer__liste">
         <li>
-          <a href={site.telephone.lien} data-demo="Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.">
+          <a href={site.telephone.lien}>
             <Icone nom="telephone" taille={18} /> {site.telephone.affichage}
           </a>
-          <span class="provisoire">provisoire</span>
         </li>
         <li>
-          <a href={lienEmail} data-demo="Adresse provisoire : l’e-mail professionnel de Sud Signature sera affiché ici.">
+          <a href={lienEmail}>
             <Icone nom="email" taille={18} /> {site.email.adresse}
           </a>
-          <span class="provisoire">provisoire</span>
         </li>
         <li>
-          <a href={site.whatsapp.lien} data-demo="Numéro WhatsApp provisoire : le numéro WhatsApp Business sera branché ici.">
+          <a href={site.whatsapp.lien}>
             <Icone nom="whatsapp" taille={17} /> WhatsApp
           </a>
-          <span class="provisoire">provisoire</span>
         </li>
         <li>
           <a href={site.instagram.lien} rel="noopener" target="_blank">
@@ -62,7 +59,7 @@ import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site
   </div>
 
   <div class="conteneur site-footer__bas">
-    <p>© 2026 {site.nom}</p>
+    <p>© 2026 {site.raisonSociale}</p>
     <ul class="site-footer__legal">
       {liensLegaux.map((l) => <li><a href={l.href}>{l.libelle}</a></li>)}
     </ul>

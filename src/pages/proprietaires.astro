@@ -71,8 +71,7 @@ import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
         </ul>
         <p class="etude-section__autre">
           Vous préférez en parler de vive voix ?
-          <a href={site.telephone.lien} data-demo="Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.">{site.telephone.affichage}</a>
-          <span class="provisoire">provisoire</span>
+          <a href={site.telephone.lien}>{site.telephone.affichage}</a>
         </p>
       </div>
       <div class="etude-section__formulaire">
@@ -96,7 +95,7 @@ import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
     texte="Écrivez-nous ou appelez-nous : nous prenons le temps de comprendre votre projet."
   >
     <a class="bouton bouton--champagne" href="/contact">Nous écrire</a>
-    <a class="lien-nuit" href={site.whatsapp.lien} data-demo="Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.">Échanger sur WhatsApp</a>
+    <a class="lien-nuit" href={site.whatsapp.lien}>Échanger sur WhatsApp</a>
   </CtaFinal>
 </BaseLayout>
 

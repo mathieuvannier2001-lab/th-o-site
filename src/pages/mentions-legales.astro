@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import Prose from '../components/Prose.astro';
 import { ambiance } from '../data/credits';
+import { site, lienEmail } from '../data/site';
 ---
 <BaseLayout title="Mentions légales | Sud Signature" description="Mentions légales du site Sud Signature : éditeur, hébergement, propriété intellectuelle et crédits photographiques.">
   <PageHero titre="Mentions légales" fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Mentions légales' }]} />
@@ -10,7 +11,8 @@ import { ambiance } from '../data/credits';
     <Prose>
       <p class="note-maquette"><span class="provisoire">en attente</span> Textes définitifs à valider par Sud Signature avec son conseil.</p>
       <h2>Éditeur du site</h2>
-      <p>Sud Signature, <span class="a-completer">forme juridique, capital, adresse du siège, numéro d’immatriculation</span>.</p>
+      <p>{site.raisonSociale}, <span class="a-completer">forme juridique, capital, adresse du siège, numéro d’immatriculation</span>.</p>
+      <p>Téléphone : <a href={site.telephone.lien}>{site.telephone.affichage}</a>. E-mail : <a href={lienEmail}>{site.email.adresse}</a>.</p>
       <p>Directeur ou directrice de la publication : <span class="a-completer">à compléter</span>.</p>
       <h2>Hébergement</h2>
       <p>Maquette hébergée par Netlify, Inc. (États-Unis). Hébergeur du site définitif : <span class="a-completer">à préciser</span>.</p>

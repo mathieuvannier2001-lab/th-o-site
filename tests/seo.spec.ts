@@ -53,7 +53,10 @@ test('accueil et contact : fiche LocalBusiness avec Instagram et zone de Montpel
     const entreprise = (await donneesStructurees(page)).find((d) => d['@type'] === 'LocalBusiness');
     expect(entreprise, chemin).toBeTruthy();
     expect(entreprise!['@context']).toBe('https://schema.org');
-    expect(entreprise!.name).toBe('Sud Signature');
+    expect(entreprise!.name).toBe('Conciergerie Sud Signature');
+    expect(entreprise!.alternateName).toBe('Sud Signature');
+    expect(entreprise!.telephone).toBe('+33 7 69 47 38 01');
+    expect(entreprise!.email).toBe('conciergeriesudsignature@gmail.com');
     expect(entreprise!.sameAs).toContain('https://www.instagram.com/sudsignature/');
     expect(entreprise!.address.addressLocality).toBe('Montpellier');
     expect(entreprise!.hasOfferCatalog.itemListElement).toHaveLength(5);

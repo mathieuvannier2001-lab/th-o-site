@@ -3,6 +3,8 @@
 
 export const site = {
   nom: 'Sud Signature',
+  /** Nom officiel de l'entreprise, communiqué par Théo le 2026-12-22. */
+  raisonSociale: 'Conciergerie Sud Signature',
   activite: 'Conciergerie',
   signature: 'L’art de valoriser votre patrimoine.',
   accroche: 'L’excellence de la location courte durée dans le Sud.',
@@ -10,22 +12,21 @@ export const site = {
     'Sud Signature accompagne propriétaires et voyageurs avec une gestion personnalisée de locations saisonnières à Montpellier et ses alentours.',
   /** Code de la porte d'accès de la maquette (protection légère). */
   codeAcces: 'SUD2027',
-  // Numéro de la plage 06 39 98, réservée par l’Arcep aux fictions : un clic ne joint personne.
-  telephone: { affichage: '06 39 98 00 00', lien: 'tel:+33639980000', provisoire: true },
-  email: { adresse: 'contact@sudsignature.fr', provisoire: true },
-  whatsapp: {
-    lien: 'https://wa.me/33639980000?text=' + encodeURIComponent('Bonjour Sud Signature, '),
-    provisoire: true,
-  },
+  // Coordonnées communiquées par Théo le 2026-12-22 : sa ligne est le numéro principal et celui de WhatsApp.
+  telephone: { affichage: '07 69 47 38 01', lien: 'tel:+33769473801', international: '+33 7 69 47 38 01' },
+  /** Lignes directes des deux associés, données sur la page Contact. */
+  associes: [
+    { prenom: 'Théo', affichage: '07 69 47 38 01', lien: 'tel:+33769473801' },
+    { prenom: 'Kevin', affichage: '06 35 37 01 85', lien: 'tel:+33635370185' },
+  ],
+  email: { adresse: 'conciergeriesudsignature@gmail.com' },
+  whatsapp: { lien: 'https://wa.me/33769473801?text=' + encodeURIComponent('Bonjour Sud Signature, ') },
   instagram: { compte: '@sudsignature', lien: 'https://www.instagram.com/sudsignature/' },
   adresse: { ville: 'Montpellier', region: 'Hérault, Occitanie', publiee: false },
 } as const;
 
-/**
- * Lien de l'adresse e-mail. Tant qu'elle est provisoire, il mène au formulaire de contact :
- * sans JavaScript, un `mailto:` écrirait à un domaine dont le titulaire n'est pas vérifié.
- */
-export const lienEmail: string = site.email.provisoire ? '/contact#ecrire' : `mailto:${site.email.adresse}`;
+/** Lien de l'adresse e-mail de Sud Signature. */
+export const lienEmail = `mailto:${site.email.adresse}`;
 
 export const navigation = [
   { libelle: 'Accueil', href: '/' },

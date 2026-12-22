@@ -34,13 +34,15 @@ test('visionneuse ouverte : la page derrière ne défile pas, puis défile de no
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(avant);
 });
 
-test('e-mail provisoire : aucun mailto vers un domaine non vérifié, renvoi vers le formulaire de contact', async ({ page }) => {
+test('e-mail : chaque lien écrit à conciergeriesudsignature@gmail.com, le formulaire reste joignable à #ecrire', async ({ page }) => {
   for (const chemin of ['/', '/contact', '/proprietaires']) {
     await page.goto(chemin);
-    await expect(page.locator('a[href^="mailto:"][href*="sudsignature"]'), chemin).toHaveCount(0);
-    const liens = page.getByRole('link', { name: /contact@sudsignature\.fr/ });
+    const liens = page.getByRole('link', { name: /conciergeriesudsignature@gmail\.com/ });
     expect(await liens.count(), chemin).toBeGreaterThan(0);
-    for (const lien of await liens.all()) await expect(lien).toHaveAttribute('href', '/contact#ecrire');
+    for (const lien of await liens.all()) {
+      await expect(lien).toHaveAttribute('href', 'mailto:conciergeriesudsignature@gmail.com');
+      await expect(lien).not.toHaveAttribute('data-demo');
+    }
   }
   await page.goto('/contact#ecrire');
   await expect(page.locator('#ecrire')).toBeInViewport();

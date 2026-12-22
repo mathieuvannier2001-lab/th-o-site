@@ -36,18 +36,12 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
       <div class="site-nav__contact" style={`--i: ${navigation.length}`}>
         <ul class="site-nav__raccourcis" role="list">
           <li>
-            <a
-              href={site.telephone.lien}
-              data-demo={site.telephone.provisoire ? 'Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.' : undefined}
-            >
+            <a href={site.telephone.lien}>
               <Icone nom="telephone" taille={17} /> Appeler
             </a>
           </li>
           <li>
-            <a
-              href={site.whatsapp.lien}
-              data-demo={site.whatsapp.provisoire ? 'Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.' : undefined}
-            >
+            <a href={site.whatsapp.lien}>
               <Icone nom="whatsapp" taille={17} /> WhatsApp
             </a>
           </li>

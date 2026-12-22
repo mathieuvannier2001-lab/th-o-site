@@ -1,6 +1,6 @@
 // Référencement : chemins canoniques et données structurées schema.org (JSON-LD).
-// Seules les informations confirmées y figurent. Téléphone, e-mail et adresse postale
-// s'ajouteront au lancement, une fois validés par Sud Signature (cf. e-mail à Théo).
+// Seules les informations confirmées y figurent : nom officiel, téléphone et e-mail l'ont été
+// par Théo le 2026-12-22 ; l'adresse postale s'ajoutera une fois communiquée.
 import { getImage } from 'astro:assets';
 import medaillon from '../assets/brand/medaillon.png';
 import { site } from '../data/site';
@@ -29,7 +29,10 @@ export async function entrepriseLocale(base: URL) {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     '@id': new URL('/#entreprise', base).href,
-    name: site.nom,
+    name: site.raisonSociale,
+    alternateName: site.nom,
+    telephone: site.telephone.international,
+    email: site.email.adresse,
     description: site.sousTexte,
     slogan: site.signature,
     url: new URL('/', base).href,

@@ -82,8 +82,9 @@ test.describe('ordinateur', () => {
   });
 
   test('message de démonstration : il glisse à l’écran', async ({ page }) => {
-    await page.goto('/');
-    await page.locator('footer a[data-demo]').first().click();
+    await page.goto('/logements/appartement-travertin');
+    // Les annonces Airbnb et Booking ne sont pas encore reliées : leurs boutons affichent un message.
+    await page.locator('a[data-demo]:visible').first().click();
     const toast = page.locator('.toast');
     await expect(toast).toBeVisible();
     expect(await animations(toast)).toBeGreaterThan(0);

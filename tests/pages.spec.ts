@@ -73,8 +73,13 @@ test('à propos : les deux associés sont des emplacements signalés', async ({ 
 test('contact : coordonnées, réseaux et communes desservies', async ({ page }) => {
   await page.goto('/contact');
   const main = page.locator('main');
-  await expect(main.getByRole('link', { name: /06 39 98 00 00/ })).toBeVisible();
-  await expect(main.getByRole('link', { name: /contact@sudsignature\.fr/ })).toBeVisible();
+  const coordonnees = main.locator('.coordonnees');
+  await expect(coordonnees.getByText('Téléphone de Théo')).toBeVisible();
+  await expect(coordonnees.getByRole('link', { name: '07 69 47 38 01' })).toHaveAttribute('href', 'tel:+33769473801');
+  await expect(coordonnees.getByText('Téléphone de Kevin')).toBeVisible();
+  await expect(coordonnees.getByRole('link', { name: '06 35 37 01 85' })).toHaveAttribute('href', 'tel:+33635370185');
+  await expect(coordonnees.getByRole('link', { name: 'conciergeriesudsignature@gmail.com' })).toHaveAttribute('href', 'mailto:conciergeriesudsignature@gmail.com');
+  await expect(coordonnees.locator('.provisoire'), 'coordonnées définitives').toHaveCount(0);
   await expect(main.getByRole('link', { name: /WhatsApp/ })).toBeVisible();
   await expect(main.getByRole('link', { name: '@sudsignature', exact: true })).toHaveAttribute('href', 'https://www.instagram.com/sudsignature/');
   await expect(main.getByText('Palavas-les-Flots').first()).toBeVisible();
@@ -107,18 +112,30 @@ test('tous les liens internes mènent à une page existante', async ({ page, req
   }
 });
 
-test('numéros provisoires : un clic d’appel ou WhatsApp ne peut joindre aucun abonné réel', async ({ page }) => {
-  // Plage 06 39 98 xx xx réservée par l’Arcep aux œuvres de fiction : jamais attribuée.
-  const fiction = /^33639 ?98\d{4}$/;
+test('nom officiel « Conciergerie Sud Signature » : pied de page et mentions légales, avec les coordonnées', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.site-footer__bas')).toContainText('© 2026 Conciergerie Sud Signature');
+  await page.goto('/mentions-legales');
+  const editeur = page.locator('main');
+  await expect(editeur).toContainText('Conciergerie Sud Signature');
+  await expect(editeur.getByRole('link', { name: '07 69 47 38 01' })).toHaveAttribute('href', 'tel:+33769473801');
+  await expect(editeur.getByRole('link', { name: 'conciergeriesudsignature@gmail.com' })).toHaveAttribute('href', 'mailto:conciergeriesudsignature@gmail.com');
+});
+
+test('numéros : chaque appel ou WhatsApp joint Théo, la ligne de Kevin ne figure que sur la page Contact', async ({ page }) => {
+  const theo = '33769473801';
+  const kevin = '33635370185';
   let verifies = 0;
   for (const chemin of PAGES) {
     await page.goto(chemin);
     const liens = await page.locator('a[href^="tel:"], a[href*="wa.me/"]').evaluateAll((els) =>
-      els.map((el) => (el as HTMLAnchorElement).href),
+      els.map((el) => ({ href: (el as HTMLAnchorElement).href, demo: el.hasAttribute('data-demo') })),
     );
-    for (const lien of liens) {
-      const numero = lien.startsWith('tel:') ? lien.slice(4).replace(/^\+/, '') : new URL(lien).pathname.slice(1);
-      expect(numero, `${chemin} : ${lien}`).toMatch(fiction);
+    const permis = chemin === '/contact' ? [theo, kevin] : [theo];
+    for (const { href, demo } of liens) {
+      const numero = href.startsWith('tel:') ? href.slice(4).replace(/^\+/, '') : new URL(href).pathname.slice(1);
+      expect(permis, `${chemin} : ${href}`).toContain(numero);
+      expect(demo, `${chemin} : ${href} doit appeler pour de vrai`).toBe(false);
       verifies++;
     }
   }

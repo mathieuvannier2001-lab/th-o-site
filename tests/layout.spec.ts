@@ -56,7 +56,7 @@ test('menu mobile : ouverture, aria-expanded et fermeture par Échap', async ({ 
 
 test('les icônes gardent leurs formes (rectangle de l’icône e-mail)', async ({ page }) => {
   await page.goto('/');
-  const rect = page.locator('footer.site-footer a[href="/contact#ecrire"] svg rect');
+  const rect = page.locator('footer.site-footer a[href^="mailto:"] svg rect');
   await expect(rect).toHaveAttribute('width', '20');
   await expect(rect).toHaveAttribute('height', '16');
 });
