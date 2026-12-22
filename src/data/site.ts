@@ -20,6 +20,12 @@ export const site = {
   ],
   email: { adresse: 'conciergeriesudsignature@gmail.com' },
   whatsapp: { lien: 'https://wa.me/33769473801?text=' + encodeURIComponent('Bonjour Sud Signature, ') },
+  /**
+   * À remplir dès que la SARL est immatriculée, par exemple capital '1 000 €' et
+   * immatriculation 'RCS Montpellier 123 456 789' : les mentions légales suivent.
+   * mediateur : nom, adresse postale et site du médiateur de la consommation choisi par la société.
+   */
+  societe: { capital: '', immatriculation: '', mediateur: '' },
   /** Siège de la société, publié à la demande de Sud Signature. */
   adresse: {
     rue: '47 cours Gabriel Péri',

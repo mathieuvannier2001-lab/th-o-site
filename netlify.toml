@@ -1,4 +1,5 @@
-# Maquette Sud Signature — configuration Netlify
+# Sud Signature — configuration Netlify (maquette par défaut, site public avec LANCEMENT=1 :
+# voir docs/mise-en-ligne.md)
 [build]
   command = "npm run build"
   publish = "dist"
@@ -6,12 +7,10 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# Maquette : jamais indexée par les moteurs de recherche.
-# À retirer au lancement du site définitif.
+# L'interdiction d'indexer la maquette est écrite au build (integrations/entetes.mjs).
 [[headers]]
   for = "/*"
   [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Content-Type-Options = "nosniff"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"

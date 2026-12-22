@@ -4,23 +4,36 @@ import PageHero from '../components/PageHero.astro';
 import Prose from '../components/Prose.astro';
 import { ambiance } from '../data/credits';
 import { site, lienEmail } from '../data/site';
+import { lancement } from '../lib/mode';
+
+const { capital, immatriculation, mediateur } = site.societe;
+const immatriculee = Boolean(capital && immatriculation);
+if (lancement && !(immatriculee && mediateur)) {
+  console.warn('\n⚠ Mentions légales incomplètes : capital, immatriculation ou médiateur (src/data/site.ts, societe).\n');
+}
 ---
 <BaseLayout title="Mentions légales | Sud Signature" description="Mentions légales du site Sud Signature : éditeur, hébergement, propriété intellectuelle et crédits photographiques.">
   <PageHero titre="Mentions légales" fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Mentions légales' }]} />
   <div class="conteneur">
     <Prose>
-      <p class="note-maquette"><span class="provisoire">en attente</span> Capital et numéro d’immatriculation à ajouter dès la création de la société.</p>
+      {!lancement && !immatriculee && <p class="note-maquette"><span class="provisoire">en attente</span> Capital et numéro d’immatriculation à ajouter dès la création de la société.</p>}
       <h2>Éditeur du site</h2>
-      <p>{site.raisonSociale}, SARL en cours d’immatriculation. Siège : {site.adresse.affichage}. <span class="a-completer">Capital et numéro d’immatriculation à compléter</span></p>
+      <p>{site.raisonSociale}, {immatriculee ? `SARL au capital de ${capital}, ${immatriculation}` : 'SARL en cours d’immatriculation'}. Siège : {site.adresse.affichage}.</p>
       <p>Téléphone : <a href={site.telephone.lien}>{site.telephone.affichage}</a>. E-mail : <a href={lienEmail}>{site.email.adresse}</a>.</p>
       <p>Responsables de la publication : {site.gerants.join(' et ')}, co-gérants.</p>
       <h2>Hébergement</h2>
       <p>Site hébergé par Netlify, Inc., San Francisco, Californie, États-Unis (netlify.com).</p>
       <h2>Activité</h2>
       <p>Services de conciergerie pour logements meublés. Les loyers sont versés directement aux propriétaires par les plateformes de réservation : Sud Signature ne les encaisse pas.</p>
+      {mediateur && (
+        <>
+          <h2>Médiation de la consommation</h2>
+          <p>En cas de litige, après une réclamation écrite restée sans solution, un client particulier peut saisir gratuitement le médiateur : {mediateur}.</p>
+        </>
+      )}
       <h2>Propriété intellectuelle et crédits</h2>
       <p>Les photos des logements sont la propriété de Sud Signature ou des propriétaires, publiées avec leur autorisation.</p>
-      <p>Photos d’ambiance provisoires (licence Unsplash) :</p>
+      <p>Photos d’ambiance (licence Unsplash) :</p>
       <ul>
         {Object.values(ambiance).map((photo) => (
           <li><a href={photo.url} target="_blank" rel="noopener">{photo.auteur}</a></li>

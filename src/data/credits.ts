@@ -1,6 +1,6 @@
-// Photos d'ambiance provisoires, libres de droits (licence Unsplash : usage
+// Photos d'ambiance libres de droits (licence Unsplash : usage
 // commercial autorisé, sans attribution obligatoire — créditées par courtoisie).
-// À remplacer par des photos propres à Sud Signature avant la mise en ligne.
+// À remplacer par des photos propres à Sud Signature dès qu'elles existent.
 import grandeMotte from '../assets/ambiance/grande-motte.jpg';
 import comedie from '../assets/ambiance/comedie-trois-graces.jpg';
 import palavasPlage from '../assets/ambiance/palavas-plage.jpg';

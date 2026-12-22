@@ -1,10 +1,12 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import entetes from './integrations/entetes.mjs';
 import typographie from './integrations/typographie.mjs';
 
-// URL publique de la maquette (remplacée par le nom de domaine définitif au lancement).
-const SITE_URL = process.env.SITE_URL ?? 'https://sud-signature-maquette.netlify.app';
+// LANCEMENT=1 : site public sur son domaine définitif. Sinon : maquette privée (voir docs/mise-en-ligne.md).
+const lancement = process.env.LANCEMENT === '1';
+const SITE_URL = process.env.SITE_URL ?? (lancement ? 'https://sudsignature.fr' : 'https://sud-signature-maquette.netlify.app');
 
 export default defineConfig({
   site: SITE_URL,
@@ -16,5 +18,6 @@ export default defineConfig({
       filter: (page) => !/\/(merci|404)$/.test(page),
     }),
     typographie(),
+    entetes({ lancement }),
   ],
 });

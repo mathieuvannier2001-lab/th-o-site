@@ -11,6 +11,7 @@ import WhatsAppButton from '../components/WhatsAppButton.astro';
 import AccessGate from '../components/AccessGate.astro';
 import AccessGateScript from '../components/AccessGateScript.astro';
 import { site } from '../data/site';
+import { lancement } from '../lib/mode';
 import { cheminCanonique } from '../lib/seo';
 
 interface Props {
@@ -24,8 +25,10 @@ interface Props {
   image?: string;
   /** Classe du <body>, pour les pages à barre fixe en bas d'écran. */
   classeCorps?: string;
+  /** Page hors des moteurs de recherche, même sur le site public (merci, 404). */
+  horsMoteurs?: boolean;
 }
-const { title, description, jsonLd = [], image = '/og-image.jpg', classeCorps } = Astro.props;
+const { title, description, jsonLd = [], image = '/og-image.jpg', classeCorps, horsMoteurs = false } = Astro.props;
 const chemin = cheminCanonique(Astro.url);
 const canonique = new URL(chemin, Astro.site).href;
 const imagePartage = new URL(image, Astro.site).href;
@@ -37,8 +40,7 @@ const imagePartage = new URL(image, Astro.site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <!-- Maquette : ne pas indexer. À retirer au lancement. -->
-    <meta name="robots" content="noindex, nofollow" />
+    {(!lancement || horsMoteurs) && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonique} />
     <script is:inline>
       (function () {
@@ -68,7 +70,7 @@ const imagePartage = new URL(image, Astro.site).href;
         });
       })();
     </script>
-    <AccessGateScript />
+    {!lancement && <AccessGateScript />}
     <link rel="preload" href={marcellusLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={jostLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -90,14 +92,14 @@ const imagePartage = new URL(image, Astro.site).href;
   </head>
   <body class={classeCorps}>
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>
-    <MockupBanner />
+    {!lancement && <MockupBanner />}
     <Header path={chemin} />
     <main id="contenu" tabindex="-1">
       <slot />
     </main>
     <Footer />
     <WhatsAppButton />
-    <AccessGate />
+    {!lancement && <AccessGate />}
 
     <script>
       import '../scripts/revelations';

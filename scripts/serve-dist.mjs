@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
-const root = new URL('../dist/', import.meta.url).pathname;
+const root = new URL(`../${process.env.DOSSIER ?? 'dist'}/`, import.meta.url).pathname;
 const port = Number(process.env.PORT ?? 4321);
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
@@ -57,4 +57,4 @@ createServer(async (req, res) => {
   }
   res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
   res.end(await readFile(file));
-}).listen(port, () => console.log(`dist servi sur http://localhost:${port}`));
+}).listen(port, () => console.log(`${root} servi sur http://localhost:${port}`));

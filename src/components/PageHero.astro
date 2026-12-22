@@ -10,7 +10,7 @@ interface Props {
   image?: ImageMetadata;
   alt?: string;
   position?: string;
-  /** Légende sous l'image (crédit d'une photo d'ambiance provisoire). */
+  /** Légende sous l'image (crédit d'une photo d'ambiance). */
   legende?: string;
 }
 const { titre, intro, fil, image, alt = '', position, legende } = Astro.props;
@@ -26,7 +26,7 @@ const { titre, intro, fil, image, alt = '', position, legende } = Astro.props;
     {image && (
       <figure class="entete-page__image">
         <ArchImage src={image} alt={alt} sizes="(min-width: 960px) 34vw, 92vw" ratio="4 / 5" priorite position={position} parallaxe />
-        {legende && <figcaption class="note-maquette"><span class="provisoire">provisoire</span> {legende}</figcaption>}
+        {legende && <figcaption class="note-maquette">{legende}</figcaption>}
       </figure>
     )}
   </div>
