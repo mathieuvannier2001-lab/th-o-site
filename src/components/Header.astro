@@ -1,5 +1,7 @@
 ---
-import { navigation } from '../data/site';
+import '@fontsource/allura/latin-400.css';
+import Icone from './Icone.astro';
+import { navigation, site } from '../data/site';
 
 interface Props {
   path: string;
@@ -15,14 +17,14 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
 
     <button class="site-header__menu" type="button" aria-expanded="false" aria-controls="navigation-principale">
       <span class="site-header__icone" aria-hidden="true"><span></span></span>
-      Menu
+      <span class="site-header__libelle">Menu</span>
     </button>
 
     <nav class="site-nav" id="navigation-principale" aria-label="Navigation principale">
       <ul>
         {
-          navigation.map((item) => (
-            <li>
+          navigation.map((item, i) => (
+            <li style={`--i: ${i}`}>
               <a href={item.href} aria-current={estActif(item.href) ? 'page' : undefined}>
                 {item.libelle}
               </a>
@@ -30,6 +32,33 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
           ))
         }
       </ul>
+      <!-- Raccourcis du menu mobile (masqués sur ordinateur, où le pied de page les porte). -->
+      <div class="site-nav__contact" style={`--i: ${navigation.length}`}>
+        <ul class="site-nav__raccourcis" role="list">
+          <li>
+            <a
+              href={site.telephone.lien}
+              data-demo={site.telephone.provisoire ? 'Numéro provisoire : le téléphone professionnel de Sud Signature sera affiché ici.' : undefined}
+            >
+              <Icone nom="telephone" taille={17} /> Appeler
+            </a>
+          </li>
+          <li>
+            <a
+              href={site.whatsapp.lien}
+              data-demo={site.whatsapp.provisoire ? 'Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.' : undefined}
+            >
+              <Icone nom="whatsapp" taille={17} /> WhatsApp
+            </a>
+          </li>
+          <li>
+            <a href={site.instagram.lien} rel="noopener" target="_blank">
+              <Icone nom="instagram" taille={17} /> Instagram<span class="sr-only"> (nouvel onglet)</span>
+            </a>
+          </li>
+        </ul>
+        <p class="site-nav__signature">{site.signature}</p>
+      </div>
     </nav>
 
     <div class="site-header__actions">
@@ -40,13 +69,55 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
 </header>
 
 <script>
+  const entete = document.querySelector<HTMLElement>('.site-header');
   const bouton = document.querySelector<HTMLButtonElement>('.site-header__menu');
   const nav = document.getElementById('navigation-principale');
-  if (bouton && nav) {
+  const logo = document.querySelector<HTMLAnchorElement>('.site-header__logo');
+
+  // 1. En-tête compact sur téléphone : passé 160 px de défilement, la rangée du logo glisse hors de l'écran
+  //    et le bouton Menu rejoint les deux appels (retour sous 100 px, pour ne pas clignoter).
+  if (entete && logo) {
+    const etroit = matchMedia('(max-width: 699.98px)');
+    let logoAuFocus = false;
+    let image = 0;
+    const majCompact = () => {
+      image = 0;
+      if (nav?.hasAttribute('data-ouvert')) return;
+      const dejaCompact = entete.classList.contains('est-compact');
+      const compact = etroit.matches && !logoAuFocus && window.scrollY > (dejaCompact ? 100 : 160);
+      entete.classList.toggle('est-compact', compact);
+      if (compact) entete.classList.add('etait-compact');
+    };
+    addEventListener('scroll', () => (image ||= requestAnimationFrame(majCompact)), { passive: true });
+    etroit.addEventListener('change', majCompact);
+    // Le logo reste atteignable au clavier : il revient à l'écran dès qu'il reçoit le focus.
+    logo.addEventListener('focus', () => ((logoAuFocus = true), majCompact()));
+    logo.addEventListener('blur', () => ((logoAuFocus = false), majCompact()));
+    majCompact();
+  }
+
+  // 2. Menu plein écran (téléphone et tablette) : panneau de nuit sous l'en-tête, page inerte et immobile.
+  if (entete && bouton && nav) {
+    const ordinateur = matchMedia('(min-width: 1100px)');
+    const autour = () =>
+      [...document.body.children].filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.site-header, script, .toast'),
+      );
+    const placer = () => nav.style.setProperty('--bas-entete', `${Math.round(entete.getBoundingClientRect().bottom)}px`);
+    // La signature manuscrite du panneau : sa police est demandée dès que le doigt ou la souris approche du bouton.
+    const chargerSignature = () => document.fonts?.load('1em Allura').catch(() => {});
+    for (const type of ['pointerenter', 'pointerdown', 'focus']) bouton.addEventListener(type, chargerSignature, { once: true });
     const basculer = (ouvert: boolean) => {
+      if (ouvert) {
+        // Si l'en-tête glisse encore (compact ou non), il termine d'un coup : le panneau s'ouvre à sa place définitive.
+        for (const animation of entete.getAnimations()) animation.finish();
+        placer();
+      }
       bouton.setAttribute('aria-expanded', String(ouvert));
       nav.toggleAttribute('data-ouvert', ouvert);
+      for (const el of autour()) el.inert = ouvert;
     };
+
     bouton.addEventListener('click', () => basculer(bouton.getAttribute('aria-expanded') !== 'true'));
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && bouton.getAttribute('aria-expanded') === 'true') {
@@ -54,9 +125,18 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
         bouton.focus();
       }
     });
+    // Un lien vers une autre page laisse le panneau ouvert : la transition entre pages le fait redescendre.
+    // Une ancre de la même page le referme ; un lien de démonstration affiche son message par-dessus.
     nav.addEventListener('click', (event) => {
-      if ((event.target as HTMLElement).closest('a')) basculer(false);
+      const lien = (event.target as HTMLElement).closest<HTMLAnchorElement>('a');
+      if (!lien || lien.hasAttribute('data-demo') || lien.target === '_blank') return;
+      const cible = new URL(lien.href, location.href);
+      if (cible.pathname === location.pathname && cible.hash) basculer(false);
     });
+    addEventListener('resize', () => nav.hasAttribute('data-ouvert') && placer());
+    ordinateur.addEventListener('change', (event) => event.matches && basculer(false));
+    // Retour arrière depuis le cache : la page revient telle qu'on l'a quittée, menu compris.
+    addEventListener('pageshow', (event) => event.persisted && basculer(false));
   }
 </script>
 
@@ -79,14 +159,20 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
     row-gap: 0.55rem;
     padding-block: 0.6rem 0.7rem;
   }
+  /* L'en-tête collé est toujours à l'écran : sans cette marge négative, la marge de défilement de la page
+     (scroll-padding) ferait remonter la page dès qu'un de ses liens reçoit le focus. */
+  .site-header :is(a, button) { scroll-margin-top: calc(-1 * (var(--header-h) + 1rem)); }
   .site-header__logo { grid-area: logo; display: inline-block; width: 8.4rem; }
   .site-header__logo img { width: 100%; height: auto; }
 
   .site-header__menu {
     grid-area: menu;
+    justify-self: end;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.55rem;
+    min-width: 2.75rem;
     min-height: 2.75rem;
     padding: 0.4rem 0.2rem 0.4rem 0.6rem;
     background: none;
@@ -95,7 +181,7 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
     font-weight: 500;
     cursor: pointer;
   }
-  .site-header__icone { position: relative; width: 1.25rem; height: 0.75rem; }
+  .site-header__icone { position: relative; width: 1.25rem; height: 0.75rem; flex: none; }
   .site-header__icone::before,
   .site-header__icone::after,
   .site-header__icone span {
@@ -122,34 +208,120 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
   }
   .site-header__actions .bouton { min-height: 2.75rem; padding: 0.55rem 0.75rem; font-size: 0.9375rem; }
 
-  .site-nav {
-    display: none;
-    position: absolute;
-    inset: 100% 0 auto;
-    background: var(--chaux);
-    border-bottom: var(--filet);
-    box-shadow: 0 18px 30px -24px rgb(34 29 24 / 0.35);
-  }
-  .site-nav[data-ouvert] { display: block; }
-  .site-nav ul {
-    list-style: none;
-    margin: 0 auto;
-    padding: 0.5rem var(--gouttiere) 1.25rem;
-    width: min(100%, var(--largeur));
-  }
-  .site-nav a {
-    display: block;
-    padding: 0.85rem 0;
-    border-bottom: 1px solid var(--pierre);
-    font-family: var(--f-titre);
-    font-size: 1.4rem;
-    text-decoration: none;
-  }
-  .site-nav a[aria-current='page'] { color: var(--bronze); }
-
   @media (max-width: 359px) {
     .site-header__actions .bouton { font-size: 0.875rem; padding-inline: 0.5rem; }
   }
+
+  /* Téléphone : en-tête compact au défilement. La rangée du logo glisse au-dessus de l'écran (top négatif :
+     la hauteur ne change pas, rien ne saute dans la page) et le bouton Menu passe réellement dans la rangée
+     des deux appels, pour qu'un focus clavier n'entraîne aucun défilement. Le logo caché sort de la tabulation. */
+  @media (max-width: 699.98px) {
+    .site-header__barre { grid-template-rows: 2.75rem auto; }
+    .site-header.est-compact { top: -3.45rem; box-shadow: 0 14px 26px -24px rgb(34 29 24 / 0.6); }
+    .est-compact .site-header__barre { grid-template-areas: 'logo logo' 'actions menu'; column-gap: 0.5rem; }
+    /* Le premier appel prend sa largeur naturelle : il reste sur une ligne jusqu'aux téléphones de 360 px. */
+    .est-compact .site-header__actions { grid-template-columns: auto 1fr; }
+    .est-compact .site-header__logo { visibility: hidden; }
+    .est-compact .site-header__menu { padding: 0; }
+    .est-compact .site-header__libelle {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+    }
+    .est-compact .site-header__actions .bouton { font-size: 0.875rem; padding-inline: 0.5rem; }
+  }
+  /* Le bouton change de rangée sans bouger à l'œil : il part de son ancienne place pendant que l'en-tête glisse. */
+  @media (max-width: 699.98px) and (prefers-reduced-motion: no-preference) {
+    .site-header { transition: top 0.4s var(--ease-sortie), box-shadow 0.4s var(--ease); }
+    .site-header__logo { transition: visibility 0s; }
+    .est-compact .site-header__logo { transition-delay: 0.4s; }
+    .est-compact .site-header__menu { animation: menu-descend 0.4s var(--ease-sortie); }
+    .etait-compact:not(.est-compact) .site-header__menu { animation: menu-remonte 0.4s var(--ease-sortie); }
+  }
+  @keyframes menu-descend { from { translate: 0 -3.3rem; } }
+  @keyframes menu-remonte { from { translate: 0 3.3rem; } }
+
+  /* Menu plein écran (téléphone, tablette) : la nuit monte en arche sous l'en-tête. */
+  @media (max-width: 1099.98px) {
+    .site-nav {
+      display: none;
+      position: fixed;
+      /* 100vw : le panneau couvre aussi la gouttière de la barre de défilement (écrans à barre classique). */
+      inset: var(--bas-entete, var(--header-h)) auto 0 0;
+      width: 100vw;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: clamp(1.25rem, 4vh, 2.5rem) var(--gouttiere) max(1.5rem, env(safe-area-inset-bottom));
+      background: var(--nuit-douce);
+      color: var(--ivoire);
+      clip-path: inset(100% 0 0 0 round 50vw 50vw 0 0);
+    }
+    .site-nav[data-ouvert] {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      clip-path: inset(-50vw 0 0 0 round 50vw 50vw 0 0);
+      view-transition-name: menu;
+    }
+    .site-nav > ul {
+      list-style: none;
+      margin: 0 auto;
+      padding: 0;
+      width: min(100%, 34rem);
+    }
+    .site-nav > ul a {
+      display: block;
+      padding: 0.8rem 0;
+      border-bottom: 1px solid rgb(245 239 228 / 0.13);
+      font-family: var(--f-titre);
+      font-size: clamp(1.6rem, 1.3rem + 1.6vw, 2.1rem);
+      line-height: 1.15;
+      color: var(--ivoire);
+      text-decoration: none;
+      transition: color 0.2s var(--ease);
+    }
+    .site-nav a { scroll-margin-top: 0; }
+    .site-nav > ul a:hover { color: var(--champagne-clair); }
+    .site-nav > ul a[aria-current='page'] { color: var(--champagne); }
+    .site-nav :focus-visible { outline-color: var(--champagne); }
+
+    /* Raccourcis et signature en pied de panneau. */
+    .site-nav__contact { display: grid; gap: 1.1rem; width: min(100%, 34rem); margin: auto auto 0; }
+    .site-nav__raccourcis { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .site-nav__raccourcis a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 2.75rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid rgb(198 165 110 / 0.55);
+      border-radius: 999px;
+      color: var(--ivoire);
+      font-size: 0.875rem;
+      text-decoration: none;
+      transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+    }
+    .site-nav__raccourcis a:hover { border-color: var(--champagne); background: rgb(198 165 110 / 0.1); }
+    .site-nav__raccourcis :global(.icone) { color: var(--champagne); }
+    .site-nav__signature {
+      font-family: 'Allura', cursive;
+      font-size: clamp(2.2rem, 1.8rem + 1.6vw, 2.8rem);
+      line-height: 1.1;
+      color: var(--champagne);
+    }
+  }
+  @media (max-width: 1099.98px) and (prefers-reduced-motion: no-preference) {
+    .site-nav {
+      transition: clip-path 0.6s var(--ease-porte), display 0.6s allow-discrete;
+    }
+    @starting-style {
+      .site-nav[data-ouvert] { clip-path: inset(100% 0 0 0 round 50vw 50vw 0 0); }
+    }
+    .site-nav[data-ouvert] > ul > li,
+    .site-nav[data-ouvert] .site-nav__contact {
+      animation: lien-leve 0.6s var(--ease-sortie) both;
+      animation-delay: calc(0.18s + var(--i, 0) * 0.045s);
+    }
+  }
+  @keyframes lien-leve { from { opacity: 0; transform: translateY(0.9rem); } }
 
   /* Tablette : une seule rangée, boutons à leur taille (les deux appels restent visibles, cahier §3). */
   @media (min-width: 700px) and (max-width: 1099.98px) {
@@ -172,31 +344,26 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
     .site-header__menu { display: none; }
     .site-header__actions { display: flex; }
     .site-header__actions .bouton { min-height: 2.75rem; padding: 0.6rem 1.1rem; }
-    .site-nav {
-      grid-area: nav;
-      display: block;
-      position: static;
-      background: none;
-      border: 0;
-      box-shadow: none;
-    }
-    .site-nav ul {
+    .site-nav { grid-area: nav; }
+    .site-nav__contact { display: none; }
+    .site-nav > ul {
+      list-style: none;
+      margin: 0;
       display: flex;
       justify-content: center;
       gap: clamp(0.9rem, 1.6vw, 1.75rem);
       padding: 0;
-      width: auto;
     }
-    .site-nav a {
+    .site-nav > ul a {
+      display: block;
       padding: 0.4rem 0;
-      border: 0;
-      font-family: var(--f-texte);
       font-size: 0.9875rem;
       font-weight: 450;
+      text-decoration: none;
       background: linear-gradient(var(--champagne), var(--champagne)) left bottom / 0 1px no-repeat;
       transition: background-size 0.25s var(--ease);
     }
-    .site-nav a:hover,
-    .site-nav a[aria-current='page'] { background-size: 100% 1px; color: var(--encre); }
+    .site-nav > ul a:hover,
+    .site-nav > ul a[aria-current='page'] { background-size: 100% 1px; color: var(--encre); }
   }
 </style>

@@ -13,6 +13,16 @@
 ::view-transition-group(*.photo) { animation-duration: 0.62s; animation-timing-function: var(--ease-porte); }
 ::view-transition-old(*.photo),
 ::view-transition-new(*.photo) { animation-duration: 0.62s; animation-timing-function: var(--ease-porte); }
+/* Un lien du menu mobile : la nuit redescend en arche pendant que la nouvelle page apparaît dessous.
+   Le menu passe au-dessus des photos de la nouvelle page, l'en-tête au-dessus de tout.
+   Départ explicite : entre « none » et inset(), un clip-path ne s'anime pas, il saute. */
+::view-transition-group(menu) { z-index: 1; }
+::view-transition-group(entete) { z-index: 2; }
+::view-transition-old(menu) { animation: 0.55s var(--ease-porte) both menu-redescend; }
+@keyframes menu-redescend {
+  from { clip-path: inset(-50vw 0 0 0 round 50vw 50vw 0 0); }
+  to { clip-path: inset(100% 0 0 0 round 50vw 50vw 0 0); }
+}
 @keyframes vt-sortie { to { opacity: 0; } }
 @keyframes vt-entree { from { opacity: 0; transform: translateY(0.75rem); } }
 

@@ -8,6 +8,8 @@ html {
 }
 /* Visionneuse ou menu ouvert : la page derrière ne défile plus (molette, doigt sur iPhone). */
 html:has(dialog[open]), html:has(.site-nav[data-ouvert]) { overflow: hidden; }
+/* Menu ouvert : le panneau est fixe, la marge de défilement de la page ne doit pas la faire bouger au focus. */
+html:has(.site-nav[data-ouvert]) { scroll-padding-top: 0; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 body {
