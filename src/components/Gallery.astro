@@ -191,8 +191,8 @@ const grandes = await Promise.all(
     .galerie__item:nth-child(n + 6) { display: none; }
     .galerie__bouton { height: 100%; --ratio-force: auto; }
     .galerie__bouton :global(.cadre) { height: 100%; }
-    .galerie__tout { display: inline-flex; position: absolute; right: 1rem; bottom: 1rem; background: var(--chaux); }
-    .galerie__tout:hover { background: var(--encre); }
+    /* Fond de chaux sur la photo ; au survol, l'arche d'encre du bouton clair monte comme ailleurs. */
+    .galerie__tout { display: inline-flex; position: absolute; right: 1rem; bottom: 1rem; --fond: var(--chaux); }
   }
 
   .visionneuse {

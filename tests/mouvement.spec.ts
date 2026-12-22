@@ -26,6 +26,24 @@ test('les portes de l’accueil gardent leur propre ouverture, avec une arche ch
   await expect(page.locator('.porte-entree .cadre[data-revele]')).toHaveCount(0);
 });
 
+test.describe('iPhone (390 px, défilement en surimpression)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('les deux portes de l’accueil gardent leur lien sur une ligne, arches champagne bien séparées', async ({ page }) => {
+    await page.goto('/');
+    const mesures = await page.evaluate(() => {
+      const liens = [...document.querySelectorAll<HTMLElement>('.porte-entree__lien')];
+      const traits = [...document.querySelectorAll('.porte-entree__trait')].map((t) => t.getBoundingClientRect());
+      return {
+        lignes: liens.map((l) => Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight))),
+        ecart: traits[1].left - traits[0].right,
+      };
+    });
+    expect(mesures.lignes).toEqual([1, 1]);
+    expect(mesures.ecart, 'les deux arches ne se touchent pas').toBeGreaterThanOrEqual(6);
+  });
+});
+
 test('la signature manuscrite s’écrit quand on l’atteint', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');

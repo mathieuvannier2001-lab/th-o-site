@@ -256,7 +256,10 @@ const entreprise = await entrepriseLocale(Astro.site!);
   .porte-entree h2 { font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.65rem); line-height: 1.2; }
   .porte-entree p { font-size: var(--t-petit); color: var(--encre-douce); }
   .porte-entree__lien { margin-top: 0.45rem; font-size: 0.95rem; padding-inline: 1rem; }
+  /* Lien étiré : toute la porte (photo, titre, texte) mène à sa page. À la pression, le bouton ne
+     s'enfonce pas : une transformation ramènerait le lien étiré à la taille du bouton en plein clic. */
   .porte-entree__lien::after { content: ''; position: absolute; inset: 0; }
+  .porte-entree__lien:active { scale: none; }
   .porte-entree__arche { position: relative; }
   /* Arche champagne tracée autour de la photo, concentrique (rayon géant ramené à la demi-largeur). */
   .porte-entree__trait {
@@ -268,8 +271,10 @@ const entreprise = await entrepriseLocale(Astro.site!);
     .ouverture__portes { --ratio-force: 4 / 5; gap: 1.15rem; }
     .porte-entree__trait { inset: -0.32rem -0.32rem 0; }
     .porte-entree__texte p { display: none; }
+    /* En lien souligné, sans approche : « Découvrir nos logements » tient sur une ligne dès 390 px. */
     .porte-entree__lien {
       min-height: 0; padding: 0; border: 0; background: none; color: var(--encre); text-align: left;
+      font-size: 0.9375rem; letter-spacing: 0;
       text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.35em;
     }
   }
@@ -298,7 +303,9 @@ const entreprise = await entrepriseLocale(Astro.site!);
     .porte-entree--voyageur :global(.cadre) { animation-delay: 0.68s; }
     .porte-entree :global(.cadre img) { animation: approcher 1.8s var(--ease) 0.5s both; }
     .porte-entree--voyageur :global(.cadre img) { animation-delay: 0.68s; }
-    .porte-entree__texte { animation: apparaitre 0.8s var(--ease) 1.1s both; }
+    /* « backwards » : une fois apparu, le texte ne garde aucune transformation, qui enfermerait le lien
+       étiré de la porte dans le seul bloc de texte. */
+    .porte-entree__texte { animation: apparaitre 0.8s var(--ease) 1.1s backwards; }
   }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .porte-entree :global(.cadre picture) { transition: transform 1.2s var(--ease-sortie); }

@@ -11,17 +11,42 @@ const nomsAnimations = (cible: Locator) =>
 test.describe('ordinateur', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
+  test('fiche : « Voir les photos » posé sur la galerie garde son fond de chaux et l’arche de survol', async ({ page }) => {
+    await page.goto('/logements/appartement-travertin');
+    const bouton = page.locator('.galerie__tout');
+    const fond = () => bouton.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { image: style.backgroundImage, couleur: style.backgroundColor };
+    });
+    const avant = await fond();
+    expect(avant.couleur, 'fond de chaux lisible sur la photo').toBe('rgb(248, 244, 238)');
+    expect(avant.image).toContain('radial-gradient');
+    await bouton.hover();
+    await page.waitForTimeout(150);
+    expect(parseFloat(await bouton.evaluate((el) => getComputedStyle(el).backgroundPositionY)), 'l’arche monte').toBeGreaterThan(-100);
+  });
+
   test('bouton : au survol, une arche de couleur monte et le remplit ; il s’enfonce à la pression', async ({ page }) => {
     await page.goto('/');
     const bouton = page.locator('.site-header__actions .bouton--clair');
+    // L'arche est peinte en arrière-plan (le bouton garde sa boîte d'origine) : elle attend sous le bord bas.
     const etat = () =>
-      bouton.evaluate((el) => ({ fond: getComputedStyle(el, '::before').transform, texte: getComputedStyle(el).color }));
+      bouton.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { image: style.backgroundImage, hauteur: parseFloat(style.backgroundPositionY), texte: style.color, position: style.position };
+      });
     const avant = await etat();
-    expect(avant.fond, 'l’arche attend sous le bouton').toMatch(/^matrix\(1, 0, 0, 1, 0, [1-9]/);
+    expect(avant.image, 'une arche de couleur').toContain('radial-gradient');
+    expect(avant.hauteur, 'l’arche attend sous le bouton').toBe(-100);
+    expect(avant.position, 'le bouton n’est pas positionné').toBe('static');
     await bouton.hover();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(150);
+    const pendant = await etat();
+    expect(pendant.hauteur, 'l’arche monte, elle n’apparaît pas d’un coup').toBeGreaterThan(-100);
+    expect(pendant.hauteur).toBeLessThan(100);
+    await page.waitForTimeout(600);
     const apres = await etat();
-    expect(apres.fond).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+    expect(apres.hauteur, 'l’arche remplit le bouton').toBe(100);
     expect(apres.texte).toBe('rgb(248, 244, 238)');
 
     await page.mouse.down();
@@ -140,6 +165,23 @@ test.describe('ordinateur', () => {
   });
 });
 
+for (const [appareil, taille] of [['téléphone', { width: 390, height: 844 }], ['ordinateur', { width: 1280, height: 800 }]] as const) {
+  test(`accueil (${appareil}) : toute la porte reste cliquable, photo et titre compris, malgré l’arche des boutons`, async ({ page }) => {
+    await page.setViewportSize(taille);
+    const portes = [['.porte-entree:not(.porte-entree--voyageur)', /\/proprietaires$/], ['.porte-entree--voyageur', /\/logements$/]] as const;
+    for (const [porte, adresse] of portes) {
+      for (const zone of ['img', 'h2']) {
+        await page.goto('/');
+        await page.waitForTimeout(2600); // fin de l'ouverture des portes
+        const boite = (await page.locator(`${porte} ${zone}`).first().boundingBox())!;
+        // Clic réel (pression puis relâchement) : il doit mener à la page de la porte.
+        await page.mouse.click(boite.x + boite.width / 2, boite.y + boite.height / 2);
+        await expect(page, `${porte} ${zone}`).toHaveURL(adresse);
+      }
+    }
+  });
+}
+
 test.describe('formulaires', () => {
   const remplirEtape1 = async (page: Page) => {
     const form = page.locator('form[name="etude-proprietaire"]');
@@ -200,7 +242,8 @@ test('mouvement réduit : ni arche montante, ni coche tracée, ni glissement', a
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/merci');
   expect(await animations(page.locator('.merci__arche'), true)).toBe(0);
-  expect(parseFloat(await page.locator('.bouton').first().evaluate((el) => getComputedStyle(el, '::before').transitionDuration))).toBeLessThan(0.001);
+  const durees = (await page.locator('.bouton').first().evaluate((el) => getComputedStyle(el).transitionDuration)).split(',').map(parseFloat);
+  expect(Math.max(...durees), 'l’arche remplit le bouton sans monter').toBeLessThan(0.001);
   await page.goto('/logements/appartement-travertin');
   await page.locator('.galerie__bouton').first().click();
   await page.getByRole('dialog', { name: /Photos/ }).getByRole('button', { name: 'Photo suivante' }).click();
