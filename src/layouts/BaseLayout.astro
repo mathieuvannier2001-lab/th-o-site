@@ -135,5 +135,13 @@ const imagePartage = new URL(image, Astro.site).href;
     font-size: var(--t-petit);
     line-height: 1.45;
     box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.6);
+    transition: opacity 0.3s var(--ease), translate 0.45s var(--ease-sortie), display 0.45s allow-discrete;
+  }
+  .toast[hidden] { display: none; opacity: 0; translate: 0 0.75rem; }
+  @starting-style {
+    .toast:not([hidden]) { opacity: 0; translate: 0 0.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toast { transition: none; }
   }
 </style>

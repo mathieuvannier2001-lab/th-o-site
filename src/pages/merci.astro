@@ -24,4 +24,15 @@ import Icone from '../components/Icone.astro';
     border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche); color: var(--bronze);
   }
   .merci__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.75rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .merci__arche { animation: merci-arche 1.1s var(--ease-porte) 0.15s both; }
+    .merci__arche :global(:is(path, polyline)) { stroke-dasharray: 24; animation: merci-coche 0.6s var(--ease-sortie) 1s both; }
+    .merci__contenu > :not(.merci__arche) { animation: merci-texte 0.8s var(--ease-sortie) both; }
+    .merci__contenu > h1 { animation-delay: 0.35s; }
+    .merci__contenu > .lead { animation-delay: 0.5s; }
+    .merci__contenu > .merci__actions { animation-delay: 0.65s; }
+  }
+  @keyframes merci-arche { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+  @keyframes merci-coche { from { stroke-dashoffset: 24; } }
+  @keyframes merci-texte { from { opacity: 0; translate: 0 0.75rem; } }
 </style>

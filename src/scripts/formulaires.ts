@@ -55,6 +55,8 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-valider
   let courante = 0;
 
   const montrer = (index: number, deplacerFocus = true) => {
+    // Sens du changement d'étape : l'étape suivante arrive de droite, la précédente de gauche.
+    if (index !== courante) form.dataset.sens = index > courante ? 'avant' : 'arriere';
     courante = index;
     etapes.forEach((etape, n) => { etape.hidden = n !== index; });
     reperes.forEach((repere, n) => {
@@ -86,9 +88,32 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-valider
     montrer(0, false);
   }
 
+  const envoyer = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const libelle = envoyer?.textContent ?? '';
+  // Retour arrière depuis la page de confirmation (cache du navigateur) : le formulaire redevient prêt.
+  addEventListener('pageshow', (evenement) => {
+    if (!evenement.persisted || !envoyer) return;
+    form.removeAttribute('aria-busy');
+    envoyer.removeAttribute('data-envoi');
+    envoyer.textContent = libelle;
+  });
+
   form.addEventListener('submit', (evenement) => {
+    // Un envoi est déjà parti : un second clic ne renvoie rien.
+    if (form.getAttribute('aria-busy') === 'true') {
+      evenement.preventDefault();
+      return;
+    }
     const enErreur = valider(champs);
-    if (!enErreur) return; // envoi natif vers la page de confirmation
+    if (!enErreur) {
+      // Envoi natif vers la page de confirmation ; le bouton annonce l'attente.
+      form.setAttribute('aria-busy', 'true');
+      if (envoyer) {
+        envoyer.dataset.envoi = '';
+        envoyer.textContent = 'Envoi en cours…';
+      }
+      return;
+    }
     evenement.preventDefault();
     const etape = etapes.findIndex((e) => e.contains(enErreur));
     if (etape >= 0 && etape !== courante) montrer(etape, false);

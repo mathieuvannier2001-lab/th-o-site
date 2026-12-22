@@ -36,3 +36,17 @@
 .choix--pastille:has(input:checked) { border-color: var(--encre); background: var(--chaux); }
 .consentement { font-size: var(--t-petit); color: var(--encre-douce); }
 .consentement a { color: var(--encre); }
+
+/* Formulaire d'étude en étapes : l'étape suivante arrive de droite, la précédente de gauche ;
+   l'étape terminée se coche en se traçant. */
+@media (prefers-reduced-motion: no-preference) {
+  .est-par-etapes[data-sens='avant'] .etude__etape:not([hidden]) { animation: etape-avant 0.5s var(--ease-sortie); }
+  .est-par-etapes[data-sens='arriere'] .etude__etape:not([hidden]) { animation: etape-arriere 0.5s var(--ease-sortie); }
+  .etude__reperes li[data-fait] .etude__fait :is(path, polyline) {
+    stroke-dasharray: 24;
+    animation: coche-tracee 0.55s var(--ease-sortie) 0.15s both;
+  }
+}
+@keyframes etape-avant { from { opacity: 0; translate: 2.5rem 0; } }
+@keyframes etape-arriere { from { opacity: 0; translate: -2.5rem 0; } }
+@keyframes coche-tracee { from { stroke-dashoffset: 24; } }

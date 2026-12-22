@@ -71,29 +71,55 @@ p { text-wrap: pretty; }
 .discret { color: var(--gris-pierre); font-size: var(--t-petit); }
 .pile > * + * { margin-top: var(--pile, 1.25rem); }
 
-/* Boutons */
+/* Boutons. Au survol, une arche de la couleur de survol monte du bas et remplit le bouton ;
+   à la pression, il s'enfonce légèrement. En mouvement réduit, le remplissage est immédiat. */
 .bouton {
   --fond: var(--encre); --texte: var(--chaux); --bord: var(--encre);
+  --survol: #3a3129; --texte-survol: var(--texte); --bord-survol: var(--survol);
+  position: relative; isolation: isolate; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
   min-height: 3rem; padding: 0.7rem 1.35rem;
   background: var(--fond); color: var(--texte); border: 1px solid var(--bord); border-radius: var(--rayon);
   font-family: var(--f-texte); font-size: 1rem; font-weight: 500; letter-spacing: 0.01em; line-height: 1.2;
   text-decoration: none; text-align: center; cursor: pointer;
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+  transition: color 0.3s var(--ease) 0.06s, border-color 0.3s var(--ease), scale 0.15s var(--ease);
 }
-.bouton:hover { --fond: #3a3129; --bord: #3a3129; text-decoration: none; }
-.bouton--clair { --fond: transparent; --texte: var(--encre); --bord: var(--encre); }
-.bouton--clair:hover { --fond: var(--encre); --texte: var(--chaux); }
-.bouton--sable { --fond: var(--sable); --texte: var(--encre); --bord: var(--sable); }
-.bouton--sable:hover { --fond: #cdb995; --bord: #cdb995; }
-.bouton--champagne { --fond: var(--champagne); --texte: var(--nuit); --bord: var(--champagne); }
-.bouton--champagne:hover { --fond: var(--champagne-clair); --bord: var(--champagne-clair); }
-.bouton--ligne-nuit { --fond: transparent; --texte: var(--ivoire); --bord: rgba(245, 239, 228, 0.45); }
-.bouton--ligne-nuit:hover { --fond: var(--ivoire); --texte: var(--nuit); --bord: var(--ivoire); }
-.bouton[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.bouton::before {
+  content: ''; position: absolute; z-index: -1; inset: auto -1px -1px; height: calc(200% + 2px);
+  background: var(--survol); border-radius: 50% 50% 0 0 / 50% 50% 0 0;
+  transform: translateY(100%);
+  /* Courbe standard : l'arche se voit monter, sans retard au survol. */
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bouton:hover { text-decoration: none; }
+@media (hover: hover) {
+  .bouton:hover { color: var(--texte-survol); border-color: var(--bord-survol); }
+  .bouton:hover::before { transform: none; }
+}
+.bouton:active { scale: 0.97; }
+.bouton--clair { --fond: transparent; --texte: var(--encre); --bord: var(--encre); --survol: var(--encre); --texte-survol: var(--chaux); }
+.bouton--sable { --fond: var(--sable); --texte: var(--encre); --bord: var(--sable); --survol: #cdb995; }
+.bouton--champagne { --fond: var(--champagne); --texte: var(--nuit); --bord: var(--champagne); --survol: var(--champagne-clair); }
+.bouton--ligne-nuit { --fond: transparent; --texte: var(--ivoire); --bord: rgba(245, 239, 228, 0.45); --survol: var(--ivoire); --texte-survol: var(--nuit); }
+.bouton[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; scale: none; }
+.bouton[aria-disabled='true']::before { display: none; }
+/* Envoi d'un formulaire en cours : le bouton reste lisible, le curseur patiente. */
+.bouton[data-envoi] { opacity: 1; cursor: progress; }
+@media (prefers-reduced-motion: reduce) {
+  .bouton::before { transition-duration: 0s; }
+  .bouton:active { scale: none; }
+}
 
-.lien-fleche { font-weight: 500; text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.35em; }
-.lien-fleche:hover { text-decoration-color: currentColor; }
+/* Lien souligné : un filet champagne ; au survol, un trait d'encre s'y trace de gauche à droite. */
+.lien-fleche {
+  font-weight: 500; text-decoration: none; padding-bottom: 0.2em;
+  background:
+    linear-gradient(currentColor, currentColor) left bottom / 0% 1px no-repeat,
+    linear-gradient(var(--champagne), var(--champagne)) left bottom / 100% 1px no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  transition: background-size 0.45s var(--ease-sortie);
+}
+.lien-fleche:hover { background-size: 100% 1px, 100% 1px; }
 
 /* Titres de section */
 .entete-section { display: grid; gap: 1rem; margin-bottom: clamp(2.25rem, 1.5rem + 3vw, 4rem); }
