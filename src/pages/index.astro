@@ -116,8 +116,21 @@ const entreprise = await entrepriseLocale(Astro.site!);
         <h2 id="logements-titre">Nos logements</h2>
         <p class="lead">Des logements préparés avec soin, à réserver sur Airbnb ou Booking.com.</p>
       </div>
-      <div class="selection">
+      <div class="selection" id="selection-logements">
         {logements.map((logement) => <PropertyCard logement={logement} />)}
+      </div>
+      <!-- Téléphone : les logements défilent en carrousel (commandes affichées avec JavaScript). -->
+      <div class="selection__commandes">
+        <button class="selection__fleche" type="button" data-sens="-1" aria-controls="selection-logements" aria-label="Logement précédent" aria-disabled="true">
+          <Icone nom="precedent" taille={20} />
+        </button>
+        <p class="selection__compteur">
+          <span aria-hidden="true"><span data-position>1</span> / {logements.length}</span>
+          <span class="sr-only" aria-live="polite" data-annonce>Logement 1 sur {logements.length}</span>
+        </p>
+        <button class="selection__fleche" type="button" data-sens="1" aria-controls="selection-logements" aria-label="Logement suivant">
+          <Icone nom="suivant" taille={20} />
+        </button>
       </div>
       <p class="suite"><a class="lien-fleche" href="/logements">Voir tous les logements</a></p>
     </div>
@@ -156,10 +169,10 @@ const entreprise = await entrepriseLocale(Astro.site!);
         <p class="lead">Montpellier et ses alentours, de la ville jusqu’au littoral.</p>
         <ul class="zone__communes" role="list">
           {communes.map((commune) => (
-            <li>
+            <li data-commune={commune.nom}>
               {commune.slug
-                ? <a href={`/${commune.slug}`}>{commune.nom}</a>
-                : <span>{commune.nom}</span>}
+                ? <a class="zone__nom" href={`/${commune.slug}`}>{commune.nom}</a>
+                : <span class="zone__nom">{commune.nom}</span>}
               {commune.provisoire && <span class="provisoire">à confirmer</span>}
             </li>
           ))}
@@ -181,6 +194,55 @@ const entreprise = await entrepriseLocale(Astro.site!);
     <a class="lien-nuit" href={site.whatsapp.lien} data-demo="Numéro WhatsApp provisoire : la conversation s’ouvrira avec le numéro WhatsApp Business de Sud Signature.">Échanger sur WhatsApp</a>
   </CtaFinal>
 </BaseLayout>
+
+<script>
+  // Carrousel des logements (téléphone) : flèches, compteur annoncé, défilement au doigt synchronisé.
+  const selection = document.getElementById('selection-logements');
+  const commandes = document.querySelector<HTMLElement>('.selection__commandes');
+  if (selection && commandes) {
+    const cartes = [...selection.children] as HTMLElement[];
+    const position = commandes.querySelector<HTMLElement>('[data-position]');
+    const annonce = commandes.querySelector<HTMLElement>('[data-annonce]');
+    const fleches = [...commandes.querySelectorAll<HTMLButtonElement>('[data-sens]')];
+    const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
+    let courant = -1;
+
+    const decalage = (carte: HTMLElement) =>
+      carte.getBoundingClientRect().left - selection.getBoundingClientRect().left + selection.scrollLeft -
+      parseFloat(getComputedStyle(selection).scrollPaddingLeft || '0');
+    const indexVisible = () => {
+      const max = selection.scrollWidth - selection.clientWidth;
+      if (max > 0 && selection.scrollLeft >= max - 2) return cartes.length - 1;
+      let meilleur = 0;
+      cartes.forEach((carte, i) => {
+        if (Math.abs(decalage(carte) - selection.scrollLeft) < Math.abs(decalage(cartes[meilleur]) - selection.scrollLeft)) meilleur = i;
+      });
+      return meilleur;
+    };
+    const mettreAJour = () => {
+      const index = indexVisible();
+      if (index === courant) return;
+      courant = index;
+      if (position) position.textContent = String(index + 1);
+      if (annonce) annonce.textContent = `Logement ${index + 1} sur ${cartes.length}`;
+      for (const fleche of fleches) {
+        const bloquee = Number(fleche.dataset.sens) < 0 ? index === 0 : index === cartes.length - 1;
+        fleche.setAttribute('aria-disabled', String(bloquee));
+      }
+    };
+    // aria-disabled plutôt que disabled : le bouton garde le focus clavier en arrivant au bout.
+    for (const fleche of fleches) {
+      fleche.addEventListener('click', () => {
+        if (fleche.getAttribute('aria-disabled') === 'true') return;
+        const cible = cartes[Math.min(cartes.length - 1, Math.max(0, indexVisible() + Number(fleche.dataset.sens)))];
+        selection.scrollTo({ left: decalage(cible), behavior: mouvementReduit.matches ? 'auto' : 'smooth' });
+      });
+    }
+    let image = 0;
+    selection.addEventListener('scroll', () => (image ||= requestAnimationFrame(() => ((image = 0), mettreAJour()))), { passive: true });
+    mettreAJour();
+  }
+</script>
 
 <style>
   /* Ouverture : deux portes en arche, propriétaires et voyageurs */
@@ -270,6 +332,44 @@ const entreprise = await entrepriseLocale(Astro.site!);
 
   /* Sélection de logements */
   .selection { display: grid; gap: 3rem 2.5rem; }
+  .selection__commandes { display: none; }
+
+  /* Téléphone : carrousel. Les cartes défilent à l'horizontale, d'un bord à l'autre de l'écran ;
+     la suivante dépasse à droite pour inviter à glisser. */
+  @media (max-width: 759.98px) {
+    .selection {
+      grid-auto-flow: column;
+      grid-auto-columns: 82%;
+      gap: 1rem;
+      margin-inline: calc(-1 * var(--gouttiere));
+      padding-inline: var(--gouttiere);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gouttiere);
+      scrollbar-width: none;
+    }
+    .selection::-webkit-scrollbar { display: none; }
+    .selection > :global(*) { scroll-snap-align: start; }
+    /* Dans le carrousel, pas de parallaxe : la frise défile déjà sous le doigt. */
+    .selection :global(.cadre[data-parallaxe] img) { animation: none; scale: none; }
+
+    :global(.js) .selection__commandes {
+      display: flex; align-items: center; justify-content: center; gap: 1.25rem; margin-top: 1.5rem;
+    }
+    .selection__fleche {
+      display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
+      border: 1px solid var(--champagne); border-radius: 50%; background: none; color: var(--encre);
+      cursor: pointer; transition: background-color 0.2s var(--ease), opacity 0.2s var(--ease), scale 0.15s var(--ease);
+    }
+    .selection__fleche:active { scale: 0.94; }
+    .selection__fleche[aria-disabled='true'] { opacity: 0.35; cursor: default; }
+    .selection__fleche[aria-disabled='true']:active { scale: none; }
+    .selection__compteur {
+      min-width: 3.5rem; text-align: center; font-family: var(--f-titre); font-size: 1.05rem;
+      font-variant-numeric: tabular-nums; letter-spacing: 0.06em;
+    }
+  }
   @media (min-width: 760px) { .selection { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 960px) { .selection > :global(:nth-child(2)) { margin-top: 5rem; } }
 
@@ -300,6 +400,14 @@ const entreprise = await entrepriseLocale(Astro.site!);
     padding: 0.85rem 0; border-bottom: var(--filet); font-family: var(--f-titre); font-size: 1.3rem;
   }
   .zone__communes a { text-decoration-color: var(--champagne); }
+  /* Commune éclairée avec la carte : filet champagne, nom bronze qui glisse d'un pas. */
+  .zone__communes li { transition: border-color 0.3s var(--ease); }
+  .zone__communes li[data-actif] { border-bottom-color: var(--champagne); }
+  .zone__nom { display: inline-block; transition: color 0.25s var(--ease), translate 0.4s var(--ease-sortie); }
+  .zone__communes li[data-actif] .zone__nom { color: var(--bronze); }
+  @media (prefers-reduced-motion: no-preference) {
+    .zone__communes li[data-actif] .zone__nom { translate: 0.4rem 0; }
+  }
   .zone__grille :global(.carte) { max-width: 30rem; width: 100%; justify-self: center; }
   @media (min-width: 960px) { .zone__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5rem; } }
 </style>

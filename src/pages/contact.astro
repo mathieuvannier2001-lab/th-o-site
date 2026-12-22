@@ -64,8 +64,8 @@ const coordonnees = [
         <p class="lead">Montpellier et ses alentours.</p>
         <ul class="secteur__communes" role="list">
           {communes.map((commune) => (
-            <li>
-              {commune.slug ? <a href={`/${commune.slug}`}>{commune.nom}</a> : commune.nom}
+            <li data-commune={commune.nom}>
+              <span class="secteur__nom">{commune.slug ? <a href={`/${commune.slug}`}>{commune.nom}</a> : commune.nom}</span>
               {commune.provisoire && <span class="provisoire">à confirmer</span>}
             </li>
           ))}
@@ -98,7 +98,15 @@ const coordonnees = [
   .secteur__grille { display: grid; gap: 3rem 5rem; align-items: center; }
   .secteur__texte { display: grid; gap: 1.1rem; }
   .secteur__communes { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; font-family: var(--f-titre); font-size: 1.2rem; }
-  .secteur__communes li { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .secteur__communes li { display: inline-flex; align-items: center; gap: 0.5rem; cursor: default; }
+  /* Commune éclairée avec la carte : le nom prend le bronze et un filet champagne se trace dessous. */
+  .secteur__nom {
+    padding-bottom: 0.15rem;
+    background: linear-gradient(var(--champagne), var(--champagne)) left bottom / 0 1px no-repeat;
+    transition: color 0.25s var(--ease), background-size 0.4s var(--ease-sortie);
+  }
+  .secteur__communes li[data-actif] .secteur__nom { color: var(--bronze); background-size: 100% 1px; }
+  .secteur__nom a { color: inherit; }
   .secteur__grille :global(.carte) { max-width: 28rem; width: 100%; justify-self: center; }
   @media (min-width: 960px) { .secteur__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 </style>
