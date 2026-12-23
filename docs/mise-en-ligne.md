@@ -14,11 +14,11 @@ interdite aux moteurs de recherche. Avec la variable `LANCEMENT=1`, c'est le **s
       recopiés depuis les pages légales de netlify.com.
 - [ ] Domaine sudsignature.fr acheté. Si un autre domaine est choisi, changer l'adresse dans
       `astro.config.mjs` et dans `tests/lancement.spec.ts`.
-- [ ] Compte Netlify de Sud Signature créé.
 
 ## 2. Le jour J
 
-1. Dans le compte Netlify de Sud Signature, créer un nouveau projet. Ne pas réutiliser celui de la maquette.
+1. Dans le compte Netlify de la personne qui gère le site, créer un nouveau projet. Ne pas réutiliser celui
+   de la maquette. Le quota mensuel est partagé entre tous les sites du compte : grouper les déploiements.
 2. Dans les variables d'environnement du projet, ajouter `LANCEMENT` avec la valeur `1`, avant le déploiement.
 3. Déployer.
 4. Ajouter le domaine sudsignature.fr au projet, comme domaine principal, avec www qui y renvoie.
@@ -46,3 +46,16 @@ Le site est écrit dans `dist/`. Les tests (`npm test`) construisent et contrôl
 ## Revenir en arrière
 
 Mettre `LANCEMENT` à `0` et redéployer : le site redevient la maquette privée.
+
+## Transférer le site à Sud Signature
+
+Le domaine n'est pas concerné : il est acheté dès le départ au nom de Sud Signature.
+
+1. Sud Signature crée son compte Netlify et invite la personne qui gère le site dans son équipe
+   (rôle Owner ou Developer). Sans membre commun aux deux équipes, il faut passer par le support de Netlify.
+2. Dans le projet : Project configuration, General, Project information, Transfer project.
+   Doc : https://docs.netlify.com/manage/projects/transfer-project/
+3. Contrôler ensuite la variable `LANCEMENT`, le domaine et les notifications des formulaires, avec un envoi de test.
+
+Si l'invitation n'est pas possible, déployer le même code dans un projet neuf du compte de Sud Signature
+(étape 2, « Le jour J »), puis y déplacer le domaine.
