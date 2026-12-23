@@ -24,7 +24,7 @@ export const faqProprietaires: Question[] = [
   },
   {
     question: 'Quelles démarches avant de louer mon logement ?',
-    reponse: 'La location de meublés de tourisme est encadrée : déclaration, numéro d’enregistrement selon les communes, règles différentes pour une résidence principale ou secondaire. Lors de l’étude, nous faisons le point avec vous sur les démarches qui concernent votre logement.',
+    reponse: 'La location de meublés de tourisme est encadrée : déclaration, numéro d’enregistrement obligatoire dans toutes les communes depuis mai 2026, règles différentes pour une résidence principale ou secondaire. Lors de l’étude, nous faisons le point avec vous sur les démarches qui concernent votre logement.',
   },
 ];
 
