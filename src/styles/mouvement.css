@@ -10,20 +10,42 @@
 .site-header { view-transition-name: entete; }
 ::view-transition-old(root) { animation: 0.26s var(--ease) both vt-sortie; }
 ::view-transition-new(root) { animation: 0.52s var(--ease-sortie) 0.06s both vt-entree; }
-::view-transition-group(*.photo) { animation-duration: 0.62s; animation-timing-function: var(--ease-porte); }
+/* La photo cliquée s'agrandit jusqu'à sa place : une seule photo, dans une arche qui garde sa forme.
+   Les deux clichés remplissent le cadre à chaque instant ; celui de départ s'efface tout de suite. */
+::view-transition-group(*.photo) { animation-duration: 0.95s; animation-timing-function: cubic-bezier(0.45, 0.05, 0.1, 1); overflow: clip; }
+::view-transition-group(*.arche) { border-radius: 999px 999px 0 0; }
 ::view-transition-old(*.photo),
-::view-transition-new(*.photo) { animation-duration: 0.62s; animation-timing-function: var(--ease-porte); }
+::view-transition-new(*.photo) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; mix-blend-mode: normal; }
+::view-transition-new(porte-proprietaire) { object-position: 46% 0; }
+::view-transition-old(*.photo) { animation: 0.3s var(--ease) 0.14s both vt-sortie; }
+::view-transition-new(*.photo) { animation: 0.2s linear both vt-parait; }
+/* La grande photo n'est pas encore arrivée : celle de départ reste jusqu'au bout. */
+.photo-en-route::view-transition-old(*.photo),
+.photo-en-route::view-transition-new(*.photo) { animation-delay: 0.65s; }
+/* Sans vis-à-vis sur l'autre page (l'autre porte, les textes de l'accueil) : un simple fondu, court. */
+::view-transition-old(*.photo):only-child { animation: 0.28s var(--ease) both vt-sortie; }
+::view-transition-new(*.photo):only-child { animation: 0.45s var(--ease) 0.2s both vt-parait; }
+::view-transition-old(*.texte) { animation: 0.24s var(--ease) both vt-sortie; }
+::view-transition-new(*.texte) { animation: 0.45s var(--ease) 0.25s both vt-parait; }
+/* D'une porte à sa page : même mur, même lumière. Le fond ne pâlit pas, il se fond sur place. */
+.arrivee-porte::view-transition-old(root) { animation: 0.6s linear both vt-tient; mix-blend-mode: normal; }
+.arrivee-porte::view-transition-new(root) { animation: 0.5s var(--ease) 0.08s both vt-parait; mix-blend-mode: normal; }
 /* Un lien du menu mobile : la nuit redescend en arche pendant que la nouvelle page apparaît dessous.
    Le menu passe au-dessus des photos de la nouvelle page, l'en-tête au-dessus de tout.
    Départ explicite : entre « none » et inset(), un clip-path ne s'anime pas, il saute. */
 ::view-transition-group(menu) { z-index: 1; }
-::view-transition-group(entete) { z-index: 2; }
+::view-transition-group(entete) { z-index: 2; animation-duration: 0.45s; animation-timing-function: var(--ease-sortie); }
+/* Un seul en-tête à l'écran : le nouveau prend la place de l'ancien et glisse jusqu'à la sienne. */
+::view-transition-old(entete) { animation: none; opacity: 0; }
+::view-transition-new(entete) { animation: none; opacity: 1; mix-blend-mode: normal; }
 ::view-transition-old(menu) { animation: 0.55s var(--ease-porte) both menu-redescend; }
 @keyframes menu-redescend {
   from { clip-path: inset(-50vw 0 0 0 round 50vw 50vw 0 0); }
   to { clip-path: inset(100% 0 0 0 round 50vw 50vw 0 0); }
 }
-@keyframes vt-sortie { to { opacity: 0; } }
+@keyframes vt-sortie { from { opacity: 1; } to { opacity: 0; } }
+@keyframes vt-parait { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vt-tient { from, to { opacity: 1; } }
 @keyframes vt-entree { from { opacity: 0; transform: translateY(0.75rem); } }
 
 @media (prefers-reduced-motion: no-preference) {

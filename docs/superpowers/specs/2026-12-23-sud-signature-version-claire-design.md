@@ -33,7 +33,7 @@ Ce qui serait un échec : lourdeur sur téléphone, effets qui cachent le texte,
 
 | Page | Ce qui répond à la main |
 |---|---|
-| Accueil | Deux portes : l'une s'éclaire, l'autre s'efface ; la photo de la porte se déploie dans la page ouverte. Services : la photo suit le service choisi. Logements en grand. Raisons : arcade éclairée. Carte : zoom par secteur. Avis : un à la fois, à faire glisser. |
+| Accueil | Deux portes : l'une s'éclaire, l'autre s'efface ; la photo de la porte se déploie dans la page ouverte. Services : un signe plus/moins dit que chaque titre s'ouvre ; sur ordinateur la photo suit le service choisi, sur téléphone elle s'ouvre dans la ligne (rien de collé à l'écran). Logements en grand. Raisons : arcade éclairée. Carte : zoom par secteur. Avis : un à la fois, à faire glisser. |
 | Services | Les photos s'empilent en arche au défilement ; chaque service s'ajoute à son étude, une barre récapitule et mène au formulaire prérempli. |
 | Propriétaires | Méthode : le trait se remplit, l'étape atteinte s'allume. Étude : services choisis déjà cochés. |
 | Logements | « Combien êtes-vous ? » éclaire les logements qui conviennent. |

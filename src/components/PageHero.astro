@@ -3,6 +3,7 @@
 // traversée par le soleil, dont le bas se dissout dans le sable puis dans la section suivante.
 import ArchImage from './ArchImage.astro';
 import Fil, { type Maillon } from './Fil.astro';
+import { SIZES_OUVERTURE } from '../data/photos';
 
 interface Props {
   titre: string;
@@ -22,6 +23,7 @@ const visuel = Astro.slots.has('visuel');
 const { titre, intro, fil, image, alt = '', position, legende, suite = 'chaux', transition } = Astro.props;
 ---
 <section
+  id="ouverture"
   class:list={['entete-page', 'ouverture-claire', 'ouverture-claire--page', { 'entete-page--image': image || visuel }]}
   style={`--suite: var(--${suite})`}
   data-section="entete"
@@ -38,7 +40,7 @@ const { titre, intro, fil, image, alt = '', position, legende, suite = 'chaux', 
         <div class="arche-soleil">
           <span class="rayon" aria-hidden="true"></span>
           <span class="arche-soleil__trait" aria-hidden="true"></span>
-          <ArchImage src={image} alt={alt} sizes="(min-width: 960px) 34vw, 92vw" ratio="4 / 5" priorite position={position} nomTransition={transition} parallaxe />
+          <ArchImage src={image} alt={alt} sizes={SIZES_OUVERTURE} ratio="4 / 5" priorite position={position} nomTransition={transition} parallaxe />
         </div>
         {legende && <figcaption class="note-maquette">{legende}</figcaption>}
       </figure>
@@ -89,6 +91,12 @@ const { titre, intro, fil, image, alt = '', position, legende, suite = 'chaux', 
     .entete-page__texte > h1 { animation-delay: 0.08s; }
     .entete-page__texte > .lead { animation-delay: 0.2s; }
     .entete-page__texte > .entete-page__actions { animation-delay: 0.32s; }
+    /* On arrive par une porte de l'accueil : la photo part devant, le texte la suit. */
+    :global(.arrivee-porte) .entete-page__texte > :global(:not(script)) { animation-delay: 0.22s; }
+    :global(.arrivee-porte) .entete-page__texte > h1 { animation-delay: 0.3s; }
+    :global(.arrivee-porte) .entete-page__texte > .lead { animation-delay: 0.42s; }
+    :global(.arrivee-porte) .entete-page__texte > .entete-page__actions { animation-delay: 0.54s; }
+    :global(.arrivee-porte) .arche-soleil__trait { animation-delay: 0.6s; }
   }
   @keyframes entete-vient { from { opacity: 0; translate: 0 1rem; } }
 </style>

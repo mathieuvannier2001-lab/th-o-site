@@ -24,7 +24,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
   description="Sud Signature, conciergerie de location courte et moyenne durée dans l’Hérault et le Gard : annonces, réservations, accueil des voyageurs, ménage et linge."
   jsonLd={[entreprise]}
 >
-  <section class="ouverture ouverture-claire" data-section="ouverture">
+  <section id="ouverture" class="ouverture ouverture-claire" data-section="ouverture">
     <div class="conteneur ouverture__grille">
       <div class="ouverture__texte">
         <h1>{site.accroche}</h1>
@@ -112,7 +112,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
   /* Ouverture : deux portes en arche, posées sur le bord bas ; leurs photos se dissolvent dans le sable. */
   .ouverture { padding-top: clamp(1.75rem, 1rem + 3vw, 4rem); }
   .ouverture__grille { display: grid; gap: clamp(2.25rem, 1.25rem + 3vw, 4rem); align-items: center; }
-  .ouverture__texte { display: grid; gap: 1.5rem; }
+  .ouverture__texte { display: grid; gap: 1.5rem; view-transition-name: texte-accueil; view-transition-class: texte; }
   .ouverture h1 { font-size: clamp(2.4rem, 1.1rem + 4.7vw, 5.9rem); line-height: 1.03; }
   .ouverture__texte .lead { max-width: 31rem; }
   @media (min-width: 960px) {

@@ -1,5 +1,6 @@
 ---
 import { Picture } from 'astro:assets';
+import { largeursPhoto } from '../data/photos';
 
 interface Props {
   src: ImageMetadata;
@@ -25,14 +26,9 @@ const {
   src, alt, sizes, ratio = '3 / 4', loading = 'lazy', priorite = false, forme = 'arche',
   position = 'center', class: classe, revele = true, parallaxe = false, nomTransition,
 } = Astro.props;
-const style = [`--ratio: ${ratio}`, nomTransition && `view-transition-name: ${nomTransition}; view-transition-class: photo`]
+const style = [`--ratio: ${ratio}`, nomTransition && `view-transition-name: ${nomTransition}; view-transition-class: photo${forme === 'arche' ? ' arche' : ''}`]
   .filter(Boolean)
   .join('; ');
-
-// 1280 px couvre le plus grand affichage du site (92 % d’un téléphone à 3x, 40 % d’un grand écran à 2x).
-// Une photo en pleine largeur (« 100vw ») demande plus.
-const largeurs = [320, 480, 640, 960, 1280, ...(sizes === '100vw' ? [1920, 2400] : [])].filter((w) => w <= src.width);
-if (src.width < 1280 && !largeurs.includes(src.width)) largeurs.push(src.width);
 ---
 <div
   class:list={['cadre', `cadre--${forme}`, classe]}
@@ -43,12 +39,12 @@ if (src.width < 1280 && !largeurs.includes(src.width)) largeurs.push(src.width);
   <Picture
     src={src}
     alt={alt}
-    widths={largeurs}
+    widths={largeursPhoto(src, sizes)}
     sizes={sizes}
     formats={['avif', 'webp']}
     loading={priorite ? 'eager' : loading}
     fetchpriority={priorite ? 'high' : undefined}
-    decoding="async"
+    decoding={priorite ? 'sync' : 'async'}
     style={`object-position: ${position}`}
   />
 </div>

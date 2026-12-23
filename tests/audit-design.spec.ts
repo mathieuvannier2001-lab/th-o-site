@@ -3,10 +3,10 @@ import type { Page } from '@playwright/test';
 
 // Les huit points de l'audit design du 23 décembre 2026.
 
-/** Nom du fichier source d'une image construite par Astro (« sejour-canape.Ab12.avif » → « sejour-canape »). */
+/** Photos affichées à cette taille d'écran, par nom de fichier source (« sejour-canape.Ab12.avif » → « sejour-canape »). */
 const photos = (page: Page) =>
   page.locator('main img').evaluateAll((imgs) =>
-    imgs.map((img) => ({
+    imgs.filter((img) => img.checkVisibility()).map((img) => ({
       nom: (img.getAttribute('src') ?? '').split('/').pop()!.split('.')[0],
       carte: !!img.closest('.carte-logement'),
       galerie: !!img.closest('.galerie, dialog'),
@@ -25,6 +25,17 @@ test('photos : aucune répétition dans une page, et jamais plus de trois pages 
     }
   }
   for (const [nom, ou] of pagesParPhoto) expect(ou.size, `${nom} : ${[...ou].join(', ')}`).toBeLessThanOrEqual(3);
+});
+
+test('accueil sur téléphone : aucune photo en double non plus', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  // Toutes les lignes ouvertes : chaque service montre sa photo sur place, celle de la scène reste réservée aux ordinateurs.
+  for (const bouton of (await page.locator('[data-section="services"] li button').all()).slice(1)) await bouton.click();
+  await expect(page.locator('[data-section="services"] [aria-expanded="true"]')).toHaveCount(6);
+  const noms = (await photos(page)).map((p) => p.nom);
+  expect(noms.length).toBeGreaterThanOrEqual(8);
+  expect(noms.filter((n, i) => noms.indexOf(n) !== i)).toEqual([]);
 });
 
 test('services : l’ouverture montre le studio, plus l’évier', async ({ page }) => {

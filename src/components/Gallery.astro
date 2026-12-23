@@ -23,7 +23,7 @@ const grandes = await Promise.all(
 <div class="galerie" data-galerie>
   <ul class="galerie__liste" role="list">
     {photos.map((photo, i) => (
-      <li class="galerie__item">
+      <li class="galerie__item" id={i === 0 ? 'ouverture' : undefined}>
         <button
           type="button"
           class="galerie__bouton"

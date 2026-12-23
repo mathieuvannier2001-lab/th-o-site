@@ -1,11 +1,13 @@
 ---
 // Ouverture de l'accueil : deux portes en arche, propriétaires et voyageurs. Celle qu'on désigne s'éclaire,
 // l'autre s'efface ; sa photo se déploie ensuite en tête de la page ouverte (même nom de transition).
+import { getImage } from 'astro:assets';
 import ArchImage from './ArchImage.astro';
+import { SIZES_OUVERTURE, largeursPhoto } from '../data/photos';
 import porteProprietaire from '../assets/logements/appartement/sejour-canape.jpg';
 import porteVoyageur from '../assets/logements/studio/ambiance.jpg';
 
-const portes = [
+const entrees = [
   {
     nom: 'proprietaire', titre: 'Je suis propriétaire', lien: 'Confier mon logement', href: '/proprietaires',
     src: porteProprietaire, position: '46% 60%', alt: 'Séjour de l’Appartement Travertin, canapé clair et table en pierre',
@@ -15,10 +17,17 @@ const portes = [
     src: porteVoyageur, position: '52% 50%', alt: 'Studio Atelier, lit préparé sous les poutres et suspensions allumées',
   },
 ];
+// La même photo, à la taille où elle ouvre la page suivante : chargée d'avance, elle est là dès le premier instant.
+const portes = await Promise.all(
+  entrees.map(async (porte) => {
+    const suite = await getImage({ src: porte.src, format: 'avif', widths: largeursPhoto(porte.src, SIZES_OUVERTURE), sizes: SIZES_OUVERTURE });
+    return { ...porte, suite: suite.srcSet.attribute };
+  }),
+);
 ---
 <div class="portes">
   {portes.map((porte) => (
-    <article class:list={['porte-entree', `porte-entree--${porte.nom}`]}>
+    <article class:list={['porte-entree', `porte-entree--${porte.nom}`]} data-suite={porte.suite} data-suite-sizes={SIZES_OUVERTURE}>
       <span class="rayon" aria-hidden="true"></span>
       <div class="porte-entree__arche">
         <span class="porte-entree__trait" aria-hidden="true"></span>
@@ -33,13 +42,30 @@ const portes = [
           revele={false}
         />
       </div>
-      <div class="porte-entree__texte">
+      <div class="porte-entree__texte" style={`view-transition-name: texte-${porte.nom}; view-transition-class: texte`}>
         <h2>{porte.titre}</h2>
         <a class="porte-entree__lien" href={porte.href}>{porte.lien}</a>
       </div>
     </article>
   ))}
 </div>
+
+<script>
+  // Dès qu'on désigne une porte, ou quand la page a fini de charger, la photo de la page suivante arrive.
+  const reseau = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  for (const porte of document.querySelectorAll<HTMLElement>('.porte-entree')) {
+    let demandee = false;
+    const charger = () => {
+      if (demandee) return;
+      demandee = true;
+      const photo = new Image();
+      photo.sizes = porte.dataset.suiteSizes!;
+      photo.srcset = porte.dataset.suite!;
+    };
+    for (const geste of ['pointerenter', 'touchstart', 'focusin']) porte.addEventListener(geste, charger, { once: true, passive: true });
+    if (!reseau?.saveData) addEventListener('load', () => setTimeout(charger, 1500), { once: true });
+  }
+</script>
 
 <style>
   .portes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.35rem, 2.9vw, 2.9rem); align-items: end; }

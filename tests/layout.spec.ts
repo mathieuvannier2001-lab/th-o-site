@@ -27,7 +27,7 @@ for (const path of PAGES) {
     await expect(page.locator('h1')).toHaveCount(1);
     const bandeau = page.locator('.bandeau-maquette');
     await expect(bandeau).toBeVisible();
-    await expect(bandeau).toContainText('Maquette de travail');
+    await expect(bandeau).toContainText('Maquette de la nouvelle version');
     const footer = page.locator('footer.site-footer');
     for (const name of ['Mentions légales', 'Confidentialité', 'Cookies']) {
       await expect(footer.getByRole('link', { name })).toBeVisible();

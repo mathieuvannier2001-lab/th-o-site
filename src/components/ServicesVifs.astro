@@ -1,6 +1,8 @@
 ---
 // Les six services de l'accueil : une liste en grand, une photo qui suit celui qu'on désigne.
-// Survol : aperçu de la photo ; clic, toucher ou clavier : le détail s'ouvre. Sans JavaScript, tout est ouvert.
+// Ordinateur : la photo reste en scène à gauche ; survoler une ligne la montre, cliquer ouvre le détail.
+// Téléphone et tablette : chaque ligne s'ouvre sur place avec sa photo, rien n'est collé à l'écran.
+// Sans JavaScript, tout est ouvert.
 import { Picture } from 'astro:assets';
 import { services } from '../data/services';
 import { visuelsServices } from '../data/visuels-services';
@@ -28,9 +30,21 @@ import { visuelsServices } from '../data/visuels-services';
   <ul class="services-vifs__liste" role="list">
     {services.map(({ slug, titre, resume }, i) => (
       <li data-service={slug} data-ouvert={i === 0 ? '' : undefined}>
-        <h3><button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`service-${slug}`}>{titre}</button></h3>
+        <h3><button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`service-${slug}`}>{titre}<span class="services-vifs__signe" aria-hidden="true"></span></button></h3>
         <div class="services-vifs__detail" id={`service-${slug}`}>
           <div>
+            <div class="services-vifs__vignette">
+              <Picture
+                src={visuelsServices[slug].src}
+                alt={visuelsServices[slug].alt}
+                widths={[480, 760, 1080]}
+                sizes="(min-width: 960px) 1px, (min-width: 520px) 27rem, 92vw"
+                formats={['avif', 'webp']}
+                loading="lazy"
+                decoding="async"
+                style={visuelsServices[slug].position && `object-position: ${visuelsServices[slug].position}`}
+              />
+            </div>
             <p>{resume}</p>
             <a class="lien-fleche" href={`/services#${slug}`}>Voir le détail<span class="sr-only"> : {titre}</span></a>
           </div>
@@ -53,8 +67,13 @@ import { visuelsServices } from '../data/visuels-services';
       actuelle?.removeAttribute('data-actif');
       suivante.setAttribute('data-actif', '');
     };
-    const telephone = matchMedia('(max-width: 959.98px)');
-    // Le détail d'au-dessus se replie : la page compense, la ligne touchée reste sous le doigt.
+    // Photo en scène : un seul service ouvert à la fois. Sinon chaque ligne s'ouvre et se ferme pour elle-même.
+    const enScene = matchMedia('(min-width: 960px)');
+    const regler = (ligne: HTMLElement, ouvert: boolean) => {
+      ligne.toggleAttribute('data-ouvert', ouvert);
+      ligne.querySelector('button')!.setAttribute('aria-expanded', String(ouvert));
+    };
+    // Le détail d'au-dessus se replie : la page compense, la ligne cliquée reste sous la souris.
     const tenirEnPlace = (bouton: HTMLElement, haut: number) => {
       const fin = performance.now() + 620;
       let lache = false;
@@ -68,22 +87,20 @@ import { visuelsServices } from '../data/visuels-services';
       };
       requestAnimationFrame(suivre);
     };
+    enScene.addEventListener('change', () => {
+      if (enScene.matches) for (const ligne of lignes) regler(ligne, ligne.dataset.service === choisi);
+    });
     let attente = 0;
     for (const ligne of lignes) {
       const bouton = ligne.querySelector('button')!;
       bouton.addEventListener('click', () => {
         const ouvrir = !ligne.hasAttribute('data-ouvert');
-        // Sur téléphone, jamais sous la photo restée en haut de l'écran.
-        const photo = telephone.matches ? bloc.querySelector('.services-vifs__scene')!.getBoundingClientRect().bottom : 0;
-        const haut = Math.max(bouton.getBoundingClientRect().top, photo);
-        for (const autre of lignes) {
-          const ouvert = autre === ligne && ouvrir;
-          autre.toggleAttribute('data-ouvert', ouvert);
-          autre.querySelector('button')!.setAttribute('aria-expanded', String(ouvert));
-        }
+        const haut = bouton.getBoundingClientRect().top;
+        if (enScene.matches) for (const autre of lignes) regler(autre, false);
+        regler(ligne, ouvrir);
         choisi = ligne.dataset.service;
         montrer(choisi);
-        tenirEnPlace(bouton, haut);
+        if (enScene.matches) tenirEnPlace(bouton, haut);
       });
       // Un court délai : la photo ne papillonne pas quand la souris traverse la liste.
       ligne.addEventListener('pointerenter', (event) => {
@@ -116,16 +133,31 @@ import { visuelsServices } from '../data/visuels-services';
   @keyframes photo-monte { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
   @keyframes photo-se-pose { from { transform: scale(1.12); } }
 
-  .services-vifs__liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--sable); }
-  .services-vifs__liste li { border-bottom: 1px solid var(--sable); }
+  .services-vifs__liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--filet-vif); --filet-vif: rgb(126 95 46 / 0.28); }
+  .services-vifs__liste li { border-bottom: 1px solid var(--filet-vif); }
   .services-vifs__liste h3 { font-size: clamp(1.5rem, 1.05rem + 1.9vw, 2.75rem); line-height: 1.15; }
   .services-vifs__liste button {
-    all: unset; box-sizing: border-box; display: block; width: 100%; padding: 1.05rem 0; cursor: pointer;
-    color: #6f655a; transition: color 0.3s var(--ease), padding-left 0.5s var(--ease-sortie);
+    all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    width: 100%; padding: 0.95rem 0; cursor: pointer; color: var(--encre); -webkit-tap-highlight-color: transparent;
   }
   .services-vifs__liste button:focus-visible { outline: 2px solid var(--bronze); outline-offset: -2px; }
-  .services-vifs__liste li[data-ouvert] button { color: var(--encre); padding-left: 1rem; }
-  .services-vifs__detail > div { display: grid; gap: 1rem; justify-items: start; padding: 0 0 1.6rem 1rem; max-width: 35rem; color: var(--encre-douce); }
+  /* Le signe dit que la ligne s'ouvre : plus, puis moins. */
+  .services-vifs__signe {
+    position: relative; flex: none; width: 3rem; height: 3rem; border: 1px solid var(--champagne); border-radius: 50%;
+    background: transparent; color: var(--encre);
+    transition: background-color 0.35s var(--ease), border-color 0.35s var(--ease), color 0.35s var(--ease), transform 0.5s var(--ease-sortie);
+  }
+  .services-vifs__signe::before, .services-vifs__signe::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 1rem; height: 1.5px; margin: -0.75px 0 0 -0.5rem; background: currentColor;
+    transition: transform 0.45s var(--ease-sortie);
+  }
+  .services-vifs__signe::after { transform: rotate(90deg); }
+  li[data-ouvert] .services-vifs__signe { background: var(--champagne); }
+  li[data-ouvert] .services-vifs__signe::after { transform: rotate(0deg); }
+  :global(html:not(.js)) .services-vifs__signe { display: none; }
+  .services-vifs__liste button:active .services-vifs__signe { transform: scale(0.92); }
+
+  .services-vifs__detail > div { display: grid; gap: 1rem; justify-items: start; padding: 0 0 1.6rem; max-width: 35rem; color: var(--encre-douce); }
   .services-vifs__detail a { color: var(--encre); }
   :global(.js) .services-vifs__detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s var(--ease-sortie); }
   :global(.js) .services-vifs__detail > div { overflow: hidden; visibility: hidden; padding-block: 0; transition: visibility 0.5s; }
@@ -133,25 +165,23 @@ import { visuelsServices } from '../data/visuels-services';
   :global(.js) li[data-ouvert] .services-vifs__detail { grid-template-rows: 1fr; }
   :global(.js) li[data-ouvert] .services-vifs__detail > div { visibility: visible; }
   @media (hover: hover) {
-    .services-vifs__liste li:hover button { color: var(--encre); }
-    .services-vifs__liste li:not([data-ouvert]):hover button { padding-left: 0.5rem; }
+    .services-vifs__liste h3 button { background: linear-gradient(90deg, rgb(255 252 244 / 0.95), rgb(255 252 244 / 0)) left / 0 100% no-repeat; transition: background-size 0.6s var(--ease-sortie), padding-left 0.5s var(--ease-sortie); }
+    .services-vifs__liste h3 button:hover { background-size: 100% 100%; padding-left: 1rem; }
+    .services-vifs__liste button:hover .services-vifs__signe { background: var(--encre); border-color: var(--encre); color: var(--ivoire); }
+    li:not([data-ouvert]) button:hover .services-vifs__signe { transform: rotate(90deg); }
   }
 
-  /* Téléphone : la photo reste sous l'en-tête pendant qu'on parcourt la liste, qui passe dessous. */
+  .services-vifs__vignette { width: 100%; max-width: 27rem; height: min(40svh, 20rem); border-radius: var(--arche); overflow: hidden; background: var(--sable); }
+  .services-vifs__vignette :global(:is(picture, img)) { display: block; width: 100%; height: 100%; }
+  .services-vifs__vignette :global(img) { object-fit: cover; }
   @media (max-width: 959.98px) {
-    .services-vifs { display: flow-root; }
-    .services-vifs__scene {
-      position: sticky; top: var(--header-h); z-index: 2; margin-inline: calc(-1 * var(--gouttiere)); padding: 1rem var(--gouttiere) 0;
-      background: linear-gradient(var(--fond-scene, var(--pierre)) calc(100% - 1px), transparent);
-    }
-    .services-vifs__scene::after {
-      content: ''; position: absolute; inset: 100% 0 auto; height: 1.4rem; pointer-events: none;
-      background: linear-gradient(var(--fond-scene, var(--pierre)), transparent);
-    }
-    .services-vifs__arche { height: min(34svh, 19rem); max-width: 27rem; margin-inline: auto; }
-    .services-vifs__liste { margin-top: 1.5rem; }
+    .services-vifs__scene { display: none; }
+    .services-vifs__liste { margin-top: 1.75rem; }
+    .services-vifs__detail > div { max-width: none; }
+    .services-vifs__signe { width: 2.75rem; height: 2.75rem; }
   }
   @media (min-width: 960px) {
+    .services-vifs__vignette { display: none; }
     .services-vifs {
       display: grid; grid-template: 'scene entete' auto 'scene liste' 1fr / minmax(0, 0.82fr) minmax(0, 1.18fr);
       column-gap: clamp(2.5rem, 6vw, 7rem); align-items: start;

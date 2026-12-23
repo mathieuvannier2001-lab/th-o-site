@@ -109,34 +109,73 @@ test.describe('accueil', () => {
     await expect(section.getByRole('link', { name: /Entretien/ })).toHaveAttribute('href', '/services#entretien');
   });
 
-  test('services sur téléphone : la photo reste à l’écran pendant qu’on parcourt la liste', async ({ page }) => {
-    await page.setViewportSize(telephone);
+  test('services : on voit d’emblée que les titres s’ouvrent', async ({ page }) => {
+    await page.setViewportSize(ordinateur);
     await page.goto('/');
     const section = page.locator('[data-section="services"]');
-    const dernier = section.getByRole('button').last();
-    await dernier.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await dernier.click();
-    await expect(dernier).toHaveAttribute('aria-expanded', 'true');
-    await expect(section.locator('.services-vifs__scene')).toBeInViewport({ ratio: 0.6 });
+    const encre = await style(section.locator('h2'), 'color');
+    for (const ligne of await section.locator('li[data-service]').all()) {
+      const bouton = ligne.getByRole('button');
+      expect(await style(bouton, 'color'), 'un titre à l’encre, pas grisé comme un bouton éteint').toBe(encre);
+      const signe = (await bouton.locator('.services-vifs__signe').boundingBox())!;
+      expect(signe.width).toBeGreaterThanOrEqual(44);
+      const rangee = (await ligne.boundingBox())!;
+      expect(rangee.x + rangee.width - signe.x - signe.width, 'le signe au bout de la ligne').toBeLessThan(32);
+    }
+    // Le signe dit l'état : plus quand c'est fermé, moins quand c'est ouvert.
+    const barre = (nom: string) => section.getByRole('button', { name: nom }).locator('.services-vifs__signe').evaluate((el) => getComputedStyle(el, '::after').transform);
+    expect(await barre('Entretien')).not.toBe(await barre('Commercialisation'));
+    // Au survol, toute la ligne répond.
+    const ligne = section.getByRole('button', { name: 'Entretien' });
+    const fond = () => ligne.locator('.services-vifs__signe').evaluate((el) => getComputedStyle(el).backgroundColor);
+    const avant = await fond();
+    await ligne.hover({ position: { x: 20, y: 20 } });
+    await expect.poll(fond).not.toBe(avant);
   });
 
-  test('services sur téléphone : la ligne touchée reste sous le doigt, jamais cachée par la photo', async ({ page }) => {
+  test('services sur téléphone : au défilement, aucune photo ne passe sur les titres', async ({ page }) => {
+    await page.setViewportSize(telephone);
+    await page.goto('/');
+    const fautes = await page.evaluate(async () => {
+      const section = document.querySelector<HTMLElement>('[data-section="services"]')!;
+      const debut = section.getBoundingClientRect().top + scrollY - innerHeight;
+      const fautes: string[] = [];
+      for (let y = debut; y < debut + section.offsetHeight + innerHeight; y += 45) {
+        scrollTo({ top: y, behavior: 'instant' });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const entete = document.querySelector('.site-header')!.getBoundingClientRect().bottom;
+        for (const el of section.querySelectorAll('h3 button, li[data-ouvert] :is(p, a)')) {
+          const r = el.getBoundingClientRect();
+          const x = r.left + 12;
+          const milieu = r.top + r.height / 2;
+          if (milieu < entete + 2 || milieu > innerHeight - 2) continue;
+          const dessus = document.elementFromPoint(x, milieu);
+          if (dessus && !el.contains(dessus) && !dessus.contains(el)) fautes.push(`${el.textContent!.trim().slice(0, 25)} à ${Math.round(milieu)} px`);
+        }
+      }
+      return fautes;
+    });
+    expect(fautes).toEqual([]);
+  });
+
+  test('services sur téléphone : chaque ligne s’ouvre sur place, avec sa photo', async ({ page }) => {
     await page.setViewportSize(telephone);
     await page.goto('/');
     const section = page.locator('[data-section="services"]');
-    const ligne = section.getByRole('button', { name: 'Accueil voyageurs' });
-    // La ligne juste sous la photo, le premier service encore déplié au-dessus.
-    await ligne.evaluate((el) => {
-      el.scrollIntoView({ block: 'start', behavior: 'instant' });
-      for (let i = 0; i < 2; i++) scrollBy({ top: -(document.querySelector('.services-vifs__scene')!.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 24), behavior: 'instant' });
-    });
-    const haut = () => ligne.evaluate((el) => el.getBoundingClientRect().top);
+    const ligne = section.locator('li[data-service="accueil"]');
+    const bouton = ligne.getByRole('button');
+    await bouton.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const haut = () => bouton.evaluate((el) => el.getBoundingClientRect().top);
     const avant = await haut();
-    await ligne.click();
+    await bouton.click();
     await page.waitForTimeout(900);
-    expect(Math.abs((await haut()) - avant)).toBeLessThan(4);
-    const photo = (await section.locator('.services-vifs__scene').boundingBox())!;
-    expect(await haut()).toBeGreaterThanOrEqual(photo.y + photo.height);
+    expect(Math.abs((await haut()) - avant), 'rien ne bouge au-dessus du doigt').toBeLessThan(2);
+    const photo = ligne.getByRole('img');
+    await expect(photo).toBeVisible();
+    await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    await expect(ligne.getByRole('link')).toBeVisible();
+    await bouton.click();
+    await expect(photo).toBeHidden();
   });
 
   test('ordinateur : un logement par rangée, en grand, côtés alternés', async ({ page }) => {
@@ -406,4 +445,80 @@ test('la phrase d’accueil passe à l’encre pendant qu’on la lit', async ({
   expect(await encre()).toBeGreaterThan(50);
   await phrase.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await expect.poll(encre).toBeLessThan(5);
+});
+
+test.describe('passer une porte', () => {
+  type Releve = { formes: Record<string, string>; pseudos: string[]; duree: number; photoPrete: boolean };
+  // Relève, à l'arrivée, ce que le navigateur anime vraiment.
+  const relever = (page: Page) =>
+    page.addInitScript(() => {
+      addEventListener('pagereveal', (event) => {
+        const vt = (event as Event & { viewTransition?: ViewTransition }).viewTransition;
+        const photo = document.querySelector<HTMLImageElement>('.entete-page__image img');
+        const photoPrete = !!photo && photo.complete && photo.naturalWidth > 0;
+        vt?.ready.then(() => {
+          const html = document.documentElement;
+          const nom = photo && getComputedStyle(photo.closest('.cadre')!).viewTransitionName;
+          const lire = (pseudo: string, p: string) => getComputedStyle(html, `::view-transition-${pseudo}(${nom})`).getPropertyValue(p);
+          const animations = document.getAnimations().map((a) => a.effect as KeyframeEffect).filter((e) => e.pseudoElement?.startsWith('::view-transition'));
+          (window as unknown as { releve: Releve }).releve = {
+            formes: { arche: lire('group', 'border-top-left-radius'), debord: lire('group', 'overflow-x'), depart: lire('old', 'object-fit'), arrivee: lire('new', 'object-fit'), entete: getComputedStyle(html, '::view-transition-old(entete)').opacity },
+            pseudos: animations.map((e) => e.pseudoElement!),
+            duree: Math.max(...animations.filter((e) => e.pseudoElement === `::view-transition-group(${nom})`).map((e) => Number(e.getComputedTiming().duration))),
+            photoPrete,
+          };
+        });
+      });
+    });
+
+  for (const [porte, chemin] of [['proprietaire', '/proprietaires'], ['voyageur', '/logements']]) {
+    test(`${porte} : une seule photo s’agrandit dans son arche, le texte s’efface à part`, async ({ page }) => {
+      await relever(page);
+      await page.setViewportSize(ordinateur);
+      await page.goto('/');
+      const lien = page.locator(`.porte-entree--${porte} a`);
+      await lien.hover();
+      await page.waitForTimeout(400);
+      await lien.click();
+      await page.waitForURL(`**${chemin}`);
+      const releve = await page.waitForFunction(() => (window as unknown as { releve?: Releve }).releve).then((h) => h.jsonValue()) as Releve;
+      expect(releve.formes.arche, 'l’arche garde sa forme pendant tout le mouvement').toBe('999px');
+      expect(releve.formes).toMatchObject({ debord: 'clip', depart: 'cover', arrivee: 'cover' });
+      expect(releve.formes.entete, 'un seul en-tête à l’écran, jamais deux superposés').toBe('0');
+      expect(releve.pseudos).toContain(`::view-transition-old(texte-${porte})`);
+      expect(releve.pseudos).toContain('::view-transition-old(texte-accueil)');
+      expect(releve.duree).toBeGreaterThanOrEqual(800);
+      expect(releve.duree).toBeLessThanOrEqual(1100);
+      expect(releve.photoPrete, 'la grande photo est déjà là quand la page s’ouvre').toBe(true);
+    });
+  }
+
+  test('désigner une porte charge d’avance la photo de la page suivante', async ({ page }) => {
+    const chargees: string[] = [];
+    page.on('response', (r) => r.url().endsWith('.avif') && chargees.push(new URL(r.url()).pathname));
+    await page.setViewportSize(ordinateur);
+    await page.goto('/');
+    await page.locator('.porte-entree--voyageur a').hover();
+    await page.waitForTimeout(600);
+    const avant = new Set(chargees);
+    await page.goto('/logements');
+    const affichee = await page.locator('.entete-page__image img').evaluate((el: HTMLImageElement) => new URL(el.currentSrc).pathname);
+    expect([...avant]).toContain(affichee);
+  });
+
+  // Réseau lent : sans cette attente, la page s'affiche avant sa photo et la porte ne s'agrandit pas.
+  test('chaque page attend son ouverture pour s’afficher', async ({ page }) => {
+    for (const chemin of PAGES) {
+      await page.goto(chemin);
+      await expect(page.locator('head link[rel="expect"][blocking="render"]'), chemin).toHaveAttribute('href', '#ouverture');
+      await expect(page.locator('#ouverture'), chemin).toHaveCount(1);
+    }
+  });
+
+  test('les pages du site se préparent au survol d’un lien', async ({ page }) => {
+    await page.goto('/');
+    const regles = JSON.parse((await page.locator('script[type="speculationrules"]').textContent())!);
+    expect(regles.prefetch[0].eagerness).toBe('moderate');
+    expect(regles.prefetch[0].where).toEqual({ href_matches: '/*' });
+  });
 });

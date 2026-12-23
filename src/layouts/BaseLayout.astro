@@ -62,8 +62,15 @@ const imagePartage = new URL(apercu.chemin, Astro.site).href;
         // Arrivée par transition entre pages : ce qui est déjà à l'écran est ouvert d'emblée, sans rideau,
         // pour que la photo cliquée se déploie dans une image visible (voir src/styles/mouvement.css).
         addEventListener('pagereveal', function (e) {
+          racine.classList.remove('arrivee-porte', 'photo-en-route');
           if (!e.viewTransition) return;
           racine.classList.add('arrivee-fondue');
+          // Depuis l'accueil, vers une page ouverte par la photo d'une porte.
+          var avant = (window.navigation && navigation.activation && navigation.activation.from && navigation.activation.from.url) || document.referrer;
+          var porte = document.querySelector('.entete-page__image [style*="porte-"]');
+          if (porte && avant && new URL(avant).pathname === '/') racine.classList.add('arrivee-porte');
+          var photo = document.querySelector('.entete-page__image img, .galerie__item img');
+          if (photo && !photo.complete) racine.classList.add('photo-en-route');
           document.querySelectorAll('[data-revele]').forEach(function (el) {
             var r = el.getBoundingClientRect();
             if (r.bottom > 0 && r.top < innerHeight) el.classList.add('est-revele');
@@ -73,6 +80,10 @@ const imagePartage = new URL(apercu.chemin, Astro.site).href;
       })();
     </script>
     {!lancement && <AccessGateScript />}
+    {/* Au survol d'un lien, la page se prépare : au clic, elle s'ouvre sans attente (Chrome, Edge). */}
+    <script type="speculationrules" is:inline set:html={JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] })}></script>
+    {/* La page s'affiche dès que son ouverture est lue, jamais avant : la photo cliquée trouve toujours sa place. */}
+    <link rel="expect" blocking="render" href="#ouverture" />
     <link rel="preload" href={marcellusLatin} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={jostLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
