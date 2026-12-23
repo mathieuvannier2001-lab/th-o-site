@@ -120,7 +120,7 @@ const decimal = (n: number) => String(n).replace('.', ',');
   .calcul__paire, .calcul__choix { display: grid; gap: 1.25rem; }
   .calcul__choix { gap: 0.6rem; }
   .calcul__reponse {
-    display: grid; grid-template-columns: clamp(4.25rem, 22%, 9rem) minmax(0, 1fr); gap: 1.5rem clamp(1.25rem, 3vw, 2.5rem); align-content: center;
+    display: grid; grid-template-columns: clamp(3.75rem, 20%, 9rem) minmax(0, 1fr); gap: 1.5rem clamp(1rem, 3vw, 2.5rem); align-content: center;
     padding: clamp(1.75rem, 1rem + 2.5vw, 2.75rem); background: var(--nuit); color: var(--ivoire);
   }
   .calcul__arche {
@@ -135,7 +135,7 @@ const decimal = (n: number) => String(n).replace('.', ',');
   .calcul__texte { display: grid; gap: 1.1rem; align-content: center; }
   .calcul__verdict { font-family: var(--f-titre); font-size: var(--t-h3); line-height: 1.25; }
   .calcul__parts { margin: 0; }
-  .calcul__parts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.65rem 0; border-top: 1px solid rgb(198 165 110 / 0.35); }
+  .calcul__parts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.5rem; padding: 0.65rem 0; border-top: 1px solid rgb(198 165 110 / 0.35); }
   .calcul__parts dt { display: flex; align-items: center; gap: 0.6rem; }
   .calcul__parts dt::before { content: ''; width: 0.65rem; height: 0.85rem; border-radius: var(--arche); }
   .calcul__parts dd { margin: 0; font-variant-numeric: tabular-nums; }
