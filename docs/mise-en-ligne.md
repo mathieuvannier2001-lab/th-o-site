@@ -49,7 +49,9 @@ Mettre `LANCEMENT` à `0` et redéployer : le site redevient la maquette privée
 
 ## Transférer le site à Sud Signature
 
-Le domaine n'est pas concerné : il est acheté dès le départ au nom de Sud Signature.
+Le domaine est acheté chez OVH par la personne qui gère le site. Le titulaire déclaré doit être Sud Signature
+(ou Théo en attendant l'immatriculation) ; sinon, faire un changement de titulaire chez OVH :
+https://docs.ovhcloud.com/fr/guides/web-cloud/domains/trade-domain
 
 1. Sud Signature crée son compte Netlify et invite la personne qui gère le site dans son équipe
    (rôle Owner ou Developer). Sans membre commun aux deux équipes, il faut passer par le support de Netlify.
