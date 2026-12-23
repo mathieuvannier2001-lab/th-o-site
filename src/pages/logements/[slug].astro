@@ -4,6 +4,7 @@ import Fil from '../../components/Fil.astro';
 import Gallery from '../../components/Gallery.astro';
 import BookingLinks from '../../components/BookingLinks.astro';
 import BookingBar from '../../components/BookingBar.astro';
+import Disponibilites from '../../components/Disponibilites.astro';
 import PropertyCard from '../../components/PropertyCard.astro';
 import Icone from '../../components/Icone.astro';
 import { getImage } from 'astro:assets';
@@ -62,6 +63,8 @@ const caracteristiques = [
           {logement.description.map((paragraphe) => <p>{paragraphe}</p>)}
         </div>
       </section>
+
+      <Disponibilites logement={logement} />
 
       <section class="fiche__bloc" aria-labelledby="equipements-titre">
         <h2 id="equipements-titre">Équipements</h2>

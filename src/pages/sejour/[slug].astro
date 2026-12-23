@@ -1,0 +1,123 @@
+---
+// Livret d'accueil d'un logement. Hors des moteurs et sans lien depuis le site : l'adresse est donnée aux voyageurs.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArchImage from '../../components/ArchImage.astro';
+import Icone from '../../components/Icone.astro';
+import { logements, type Logement } from '../../data/logements';
+import { aCompleter, autour, livrets, tri, urgences, type Entree } from '../../data/livrets';
+import { site } from '../../data/site';
+import { lancement } from '../../lib/mode';
+
+export function getStaticPaths() {
+  return logements
+    .filter((l) => livrets[l.slug] && (!lancement || livrets[l.slug].pret))
+    .map((logement) => ({ params: { slug: logement.slug }, props: { logement } }));
+}
+
+interface Props { logement: Logement }
+const { logement } = Astro.props;
+const livret = livrets[logement.slug];
+const sections: { id: string; titre: string; cle?: keyof typeof aCompleter; entrees: Entree[] }[] = [
+  { id: 'arriver', titre: 'Arriver', cle: 'arrivee', entrees: livret.arrivee },
+  { id: 'mode-emploi', titre: 'Dans le logement', cle: 'modeEmploi', entrees: [...livret.modeEmploi, tri] },
+  { id: 'partir', titre: 'Avant de partir', cle: 'depart', entrees: [] },
+  { id: 'adresses', titre: 'Nos adresses', cle: 'adresses', entrees: livret.adresses },
+  { id: 'autour', titre: `Autour de ${logement.ville}`, entrees: autour },
+];
+const manque = (cle?: keyof typeof aCompleter) => (cle && !livret[cle].length ? aCompleter[cle] : '');
+const visibles = sections.filter((s) => s.entrees.length || (s.cle === 'depart' && livret.depart.length) || (!lancement && manque(s.cle)));
+---
+<BaseLayout
+  title={`Votre séjour : ${logement.nom} | Sud Signature`}
+  description={`Livret d’accueil de ${logement.nom}, à ${logement.ville} : horaires, logement, adresses autour et numéros utiles.`}
+  horsMoteurs
+>
+  <div class="conteneur sejour">
+    <header class="sejour__entete">
+      <div class="sejour__accueil">
+        <h1>Bienvenue chez vous</h1>
+        <p class="lead">{logement.nom}, {logement.quartier} de {logement.ville}. Tout ce qu’il faut pour votre séjour est ici.</p>
+        <dl class="sejour__heures">
+          <div><dt>Arrivée</dt><dd>à partir de 16 h</dd></div>
+          <div><dt>Départ</dt><dd>avant 11 h</dd></div>
+        </dl>
+        <div class="sejour__contact">
+          <a class="bouton" href={site.whatsapp.lien} target="_blank" rel="noopener"><Icone nom="whatsapp" taille={18} /> Écrire à Théo</a>
+          <a class="bouton bouton--clair" href={site.telephone.lien}><Icone nom="telephone" taille={18} /> {site.telephone.affichage}</a>
+        </div>
+      </div>
+      <ArchImage src={logement.photos[0].src} alt={logement.photos[0].alt} sizes="(min-width: 960px) 30vw, 70vw" ratio="4 / 5" />
+    </header>
+
+    <nav class="sejour__sommaire" aria-label="Sommaire du livret">
+      <ul role="list">
+        {visibles.map((s) => <li><a href={`#${s.id}`}>{s.titre}</a></li>)}
+        <li><a href="#urgences">Urgences</a></li>
+      </ul>
+    </nav>
+
+    {visibles.map((s) => (
+      <section class="sejour__section" id={s.id} aria-labelledby={`${s.id}-titre`}>
+        <h2 id={`${s.id}-titre`}>{s.titre}</h2>
+        <div class="sejour__contenu">
+          {!lancement && manque(s.cle) && <p class="sejour__manque"><span class="provisoire">À compléter avec Théo</span> {manque(s.cle)}</p>}
+          {s.cle === 'depart' && livret.depart.length > 0 && (
+            <ul class="liste-coches" role="list">{livret.depart.map((geste) => <li><Icone nom="coche" taille={18} /> {geste}</li>)}</ul>
+          )}
+          {s.entrees.length > 0 && (
+            <dl class="sejour__liste">
+              {s.entrees.map((e) => (
+                <div>
+                  <dt>{e.nom}</dt>
+                  <dd>{e.texte}{e.lien && <> <a href={e.lien.href} target="_blank" rel="noopener">{e.lien.libelle}</a></>}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </section>
+    ))}
+
+    <section class="sejour__section" id="urgences" aria-labelledby="urgences-titre">
+      <h2 id="urgences-titre">Urgences</h2>
+      <ul class="sejour__urgences" role="list">
+        {urgences.map((u) => (
+          <li><a href={`${u.sms ? 'sms' : 'tel'}:${u.numero}`}>{u.numero}</a><span>{u.usage}</span></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .sejour { padding-block: clamp(2rem, 1rem + 4vw, 4.5rem) var(--section); }
+  .sejour__entete { display: grid; gap: 2.5rem 5rem; align-items: center; }
+  .sejour__entete > :global(:last-child) { width: min(100%, 22rem); }
+  .sejour__accueil { display: grid; gap: 1.5rem; }
+  .sejour__heures { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border-block: var(--filet); }
+  .sejour__heures > div { display: grid; gap: 0.2rem; padding: 1.1rem 0; }
+  .sejour__heures > div + div { padding-left: 1.25rem; border-left: var(--filet); }
+  .sejour__heures dt { font-size: var(--t-petit); color: var(--gris-pierre); }
+  .sejour__heures dd { margin: 0; font-family: var(--f-titre); font-size: clamp(1.15rem, 1rem + 1vw, 1.6rem); }
+  .sejour__contact { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .sejour__sommaire { margin-top: clamp(2.5rem, 2rem + 2vw, 4rem); }
+  .sejour__sommaire ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .sejour__sommaire a { display: block; padding: 0.65rem 1.1rem; border: 1px solid var(--sable); border-radius: 999px; text-decoration: none; }
+  .sejour__sommaire a:hover { border-color: var(--encre); }
+  .sejour__section { display: grid; gap: 1.5rem 5rem; margin-top: clamp(3rem, 2.5rem + 3vw, 5rem); padding-top: clamp(2rem, 1.5rem + 2vw, 3rem); border-top: var(--filet); }
+  .sejour__contenu { display: grid; gap: 1.25rem; align-content: start; }
+  .sejour__manque { color: var(--encre-douce); }
+  .sejour__liste { margin: 0; display: grid; gap: 1.35rem; }
+  .sejour__liste > div { display: grid; gap: 0.3rem; }
+  .sejour__liste dt { font-family: var(--f-titre); font-size: 1.25rem; line-height: 1.3; }
+  .sejour__liste dd { margin: 0; color: var(--encre-douce); }
+  .sejour__liste a { color: var(--encre); }
+  .sejour__urgences { list-style: none; padding: 0; display: grid; }
+  .sejour__urgences li { display: grid; grid-template-columns: 4.5rem 1fr; gap: 1rem; align-items: center; }
+  .sejour__urgences a { padding: 0.6rem 0; font-family: var(--f-titre); font-size: 1.6rem; }
+  @media (min-width: 960px) {
+    .sejour__entete { grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr); }
+    .sejour__section { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); }
+    .sejour__liste > div { grid-template-columns: 13rem 1fr; gap: 2rem; align-items: baseline; }
+  }
+</style>

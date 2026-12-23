@@ -15,7 +15,7 @@ export default defineConfig({
   build: { format: 'file' },
   integrations: [
     sitemap({
-      filter: (page) => !/\/(merci|404)$/.test(page),
+      filter: (page) => !/\/(merci|404)$|\/sejour\//.test(page),
     }),
     typographie(),
     entetes({ lancement }),

@@ -1,0 +1,254 @@
+---
+// Calendrier des nuits libres. Masqué tant que les disponibilités ne sont pas arrivées : sans lien réglé
+// ou sans JavaScript, la fiche garde simplement ses boutons Airbnb et Booking.com.
+import Icone from './Icone.astro';
+import type { Logement } from '../data/logements';
+interface Props { logement: Logement }
+const { logement } = Astro.props;
+---
+<section class="dispo" hidden aria-labelledby="dispo-titre" data-logement={logement.slug} data-airbnb={logement.airbnbUrl}>
+  <div class="dispo__entete">
+    <h2 id="dispo-titre">Disponibilités</h2>
+    <div class="dispo__navigation">
+      <button type="button" data-sens="-1" aria-label="Mois précédent"><Icone nom="precedent" taille={20} /></button>
+      <button type="button" data-sens="1" aria-label="Mois suivant"><Icone nom="suivant" taille={20} /></button>
+    </div>
+  </div>
+  <div class="dispo__mois"></div>
+  <ul class="dispo__legende" role="list">
+    <li><span class="dispo__exemple"></span> Libre</li>
+    <li><span class="dispo__exemple" data-occupe></span> Occupé</li>
+  </ul>
+  <div class="dispo__choix">
+    <p role="status"></p>
+    <div class="dispo__actions">
+      <a class="bouton" href={logement.airbnbUrl} target="_blank" rel="noopener"><Icone nom="airbnb" taille={18} /> Voir le prix sur Airbnb</a>
+      <button type="button" class="dispo__effacer" hidden>Effacer les dates</button>
+    </div>
+  </div>
+  <p class="dispo__note">Calendrier relevé à <time></time>. Le prix, la durée minimale et la disponibilité sont confirmés par Airbnb ou Booking.com au moment de réserver.</p>
+</section>
+
+<script>
+  import { ajouter, dernierDepart, estOccupee, jourParis, nuits, type Periode } from '../lib/calendrier';
+
+  const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  const MOIS_MAX = 12;
+  const date = (jour: string) => new Date(`${jour}T00:00:00Z`);
+  const ecrire = (jour: string, options: Intl.DateTimeFormatOptions) => date(jour).toLocaleDateString('fr-FR', { timeZone: 'UTC', ...options });
+  const moisDe = (jour: string) => jour.slice(0, 7);
+  /** Même jour, n mois plus loin, ramené à la fin du mois si besoin. */
+  const decalerMois = (jour: string, n: number) => {
+    const premier = date(`${moisDe(jour)}-01`);
+    premier.setUTCMonth(premier.getUTCMonth() + n);
+    const debut = premier.toISOString().slice(0, 10);
+    const taille = new Date(Date.UTC(premier.getUTCFullYear(), premier.getUTCMonth() + 1, 0)).getUTCDate();
+    return `${moisDe(debut)}-${String(Math.min(Number(jour.slice(8)), taille)).padStart(2, '0')}`;
+  };
+
+  async function preparer(section: HTMLElement) {
+    let donnees: { majLe: string; occupe: Periode[] };
+    try {
+      const reponse = await fetch(`/api/disponibilites/${section.dataset.logement}`);
+      if (reponse.status !== 200) return;
+      donnees = await reponse.json();
+      if (!Array.isArray(donnees.occupe)) return;
+    } catch {
+      return;
+    }
+    const { occupe } = donnees;
+    const zone = section.querySelector<HTMLElement>('.dispo__mois')!;
+    const statut = section.querySelector<HTMLElement>('[role="status"]')!;
+    const lien = section.querySelector<HTMLAnchorElement>('.dispo__actions a')!;
+    const effacer = section.querySelector<HTMLButtonElement>('.dispo__effacer')!;
+    const fleches = [...section.querySelectorAll<HTMLButtonElement>('[data-sens]')];
+
+    const aujourdhui = jourParis(new Date());
+    const premierMois = `${moisDe(aujourdhui)}-01`;
+    const finCalendrier = ajouter(decalerMois(premierMois, MOIS_MAX), -1);
+    let affiche = premierMois;
+    let actif = aujourdhui;
+    let arrivee = '';
+    let depart = '';
+    let colonnes = 1;
+
+    const choisitDepart = () => arrivee !== '' && depart === '';
+    const departPossible = (jour: string) => {
+      const limite = dernierDepart(arrivee, occupe);
+      return jour > arrivee && (limite === null || jour <= limite);
+    };
+    const arriveePossible = (jour: string) => jour >= aujourdhui && !estOccupee(jour, occupe);
+    const choisissable = (jour: string) => (choisitDepart() && departPossible(jour)) || (arriveePossible(jour) && !(choisitDepart() && jour > arrivee));
+
+    const etiquette = (jour: string) => {
+      const nom = ecrire(jour, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      if (jour === arrivee) return `${nom}, arrivée`;
+      if (jour === depart) return `${nom}, départ`;
+      if (jour < aujourdhui) return `${nom}, passé`;
+      if (choisitDepart() && departPossible(jour)) return `${nom}, départ possible`;
+      return `${nom}, ${estOccupee(jour, occupe) ? 'occupé' : 'libre'}`;
+    };
+
+    const caseJour = (jour: string) => {
+      const td = document.createElement('td');
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.dataset.jour = jour;
+      bouton.textContent = String(Number(jour.slice(8)));
+      bouton.setAttribute('aria-label', etiquette(jour));
+      bouton.tabIndex = jour === actif ? 0 : -1;
+      if (!choisissable(jour)) bouton.setAttribute('aria-disabled', 'true');
+      if (jour >= aujourdhui && estOccupee(jour, occupe)) bouton.dataset.occupe = '';
+      if (jour === aujourdhui) bouton.setAttribute('aria-current', 'date');
+      if (jour === arrivee || jour === depart) bouton.setAttribute('aria-pressed', 'true');
+      if (depart && jour >= arrivee && jour <= depart) td.dataset.sejour = jour === arrivee ? 'arrivee' : jour === depart ? 'depart' : 'nuit';
+      td.append(bouton);
+      return td;
+    };
+
+    const tableau = (premier: string) => {
+      const table = document.createElement('table');
+      const legende = table.createCaption();
+      legende.textContent = ecrire(premier, { month: 'long', year: 'numeric' });
+      const entete = table.createTHead().insertRow();
+      for (const nom of JOURS) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.abbr = nom;
+        th.textContent = nom.slice(0, 2);
+        entete.append(th);
+      }
+      const corps = table.createTBody();
+      const decalage = (date(premier).getUTCDay() + 6) % 7;
+      let ligne = corps.insertRow();
+      for (let i = 0; i < decalage; i++) ligne.insertCell();
+      for (let jour = premier; moisDe(jour) === moisDe(premier); jour = ajouter(jour, 1)) {
+        if (ligne.cells.length === 7) ligne = corps.insertRow();
+        ligne.append(caseJour(jour));
+      }
+      while (ligne.cells.length < 7) ligne.insertCell();
+      return table;
+    };
+
+    const annoncer = () => {
+      const court = (jour: string) => ecrire(jour, { weekday: 'long', day: 'numeric', month: 'long' });
+      const n = depart ? nuits(arrivee, depart) : 0;
+      statut.textContent = depart
+        ? `Du ${court(arrivee)} au ${court(depart)} : ${n}\u00a0nuit${n > 1 ? 's' : ''}.`
+        : arrivee ? `Arrivée le ${court(arrivee)}. Choisissez votre jour de départ.` : 'Choisissez votre jour d’arrivée.';
+      const adresse = new URL(section.dataset.airbnb!);
+      if (depart) {
+        adresse.searchParams.set('check_in', arrivee);
+        adresse.searchParams.set('check_out', depart);
+      }
+      lien.href = adresse.href;
+      effacer.hidden = !arrivee;
+    };
+
+    const dessiner = (focus = false) => {
+      const dernier = decalerMois(affiche, colonnes - 1);
+      if (moisDe(actif) < moisDe(affiche) || moisDe(actif) > moisDe(dernier)) actif = affiche < aujourdhui ? aujourdhui : affiche;
+      zone.replaceChildren(...Array.from({ length: colonnes }, (_, i) => tableau(decalerMois(affiche, i))));
+      fleches[0].disabled = affiche <= premierMois;
+      fleches[1].disabled = moisDe(dernier) >= moisDe(finCalendrier);
+      if (focus) zone.querySelector<HTMLElement>(`[data-jour="${actif}"]`)?.focus();
+    };
+
+    const allerA = (jour: string) => {
+      actif = jour < aujourdhui ? aujourdhui : jour > finCalendrier ? finCalendrier : jour;
+      if (moisDe(actif) < moisDe(affiche)) affiche = `${moisDe(actif)}-01`;
+      while (moisDe(actif) > moisDe(decalerMois(affiche, colonnes - 1))) affiche = decalerMois(affiche, 1);
+      dessiner(true);
+    };
+
+    zone.addEventListener('click', (e) => {
+      const bouton = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-jour]');
+      if (!bouton || bouton.getAttribute('aria-disabled') === 'true') return;
+      const jour = bouton.dataset.jour!;
+      if (choisitDepart() && departPossible(jour)) depart = jour;
+      else { arrivee = jour; depart = ''; }
+      actif = jour;
+      dessiner(true);
+      annoncer();
+    });
+    zone.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const jour = (e.target as HTMLElement).dataset.jour;
+      if (!jour) return;
+      const cible = {
+        ArrowRight: () => ajouter(jour, 1), ArrowLeft: () => ajouter(jour, -1),
+        ArrowDown: () => ajouter(jour, 7), ArrowUp: () => ajouter(jour, -7),
+        PageDown: () => decalerMois(jour, 1), PageUp: () => decalerMois(jour, -1),
+      }[e.key];
+      if (!cible) return;
+      e.preventDefault();
+      allerA(cible());
+    });
+    for (const fleche of fleches) {
+      fleche.addEventListener('click', () => { affiche = decalerMois(affiche, Number(fleche.dataset.sens)); dessiner(); });
+    }
+    effacer.addEventListener('click', () => {
+      arrivee = depart = '';
+      dessiner(true);
+      annoncer();
+    });
+
+    const releve = new Date(donnees.majLe);
+    const heure = section.querySelector('time')!;
+    heure.dateTime = donnees.majLe;
+    heure.textContent = releve.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).replace(':', '\u00a0h\u00a0');
+    section.hidden = false;
+    new ResizeObserver(() => {
+      const n = zone.clientWidth >= 580 ? 2 : 1;
+      if (n === colonnes && zone.childElementCount) return;
+      colonnes = n;
+      dessiner();
+    }).observe(zone);
+    annoncer();
+  }
+
+  document.querySelectorAll<HTMLElement>('.dispo').forEach(preparer);
+</script>
+
+<style>
+  .dispo { display: grid; gap: 1.25rem; }
+  .dispo h2 { font-size: var(--t-h3); }
+  .dispo__entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .dispo__navigation { display: flex; gap: 0.5rem; }
+  .dispo__navigation button {
+    display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; cursor: pointer;
+    background: transparent; border: 1px solid var(--sable); border-radius: var(--rayon); transition: border-color 0.2s var(--ease);
+  }
+  .dispo__navigation button:hover:enabled { border-color: var(--encre); }
+  .dispo__navigation button:disabled { opacity: 0.35; cursor: default; }
+  .dispo__mois { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 2.5rem; align-items: start; min-height: 21rem; }
+  .dispo__mois :global(table) { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .dispo__mois :global(caption) { padding-bottom: 0.75rem; text-align: left; font-family: var(--f-titre); font-size: 1.2rem; }
+  .dispo__mois :global(caption::first-letter) { text-transform: uppercase; }
+  .dispo__mois :global(th) { padding: 0.35rem 0; font-size: var(--t-petit); font-weight: 400; color: var(--gris-pierre); }
+  .dispo__mois :global(td) { padding: 0.1rem 0; text-align: center; }
+  .dispo__mois :global(button) {
+    width: 100%; height: 2.75rem; padding: 0; cursor: pointer; background: transparent; border: 1px solid transparent;
+    border-radius: var(--rayon); font-variant-numeric: tabular-nums; transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+  }
+  .dispo__mois :global(button:hover:not([aria-disabled='true'])) { border-color: var(--encre); }
+  .dispo__mois :global(button[aria-disabled='true']) { color: #766b5e; cursor: default; }
+  .dispo__mois :global(button[data-occupe]) { text-decoration: line-through; }
+  .dispo__mois :global(button[data-occupe][aria-disabled='true']), .dispo__exemple[data-occupe] {
+    background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(198 165 110 / 0.28) 5px 6px);
+  }
+  .dispo__mois :global(button[aria-current]) { box-shadow: inset 0 -2px var(--champagne); }
+  /* Le séjour choisi : une bande sable, fermée par deux arches d'encre. */
+  .dispo__mois :global(td[data-sejour]) { background: linear-gradient(var(--sable-clair), var(--sable-clair)) center / 100% calc(100% - 0.2rem) no-repeat; }
+  .dispo__mois :global(td[data-sejour='arrivee']) { background-size: 50% calc(100% - 0.2rem); background-position: right; }
+  .dispo__mois :global(td[data-sejour='depart']) { background-size: 50% calc(100% - 0.2rem); background-position: left; }
+  .dispo__mois :global(button[aria-pressed='true']) { background: var(--encre); color: var(--chaux); border-radius: var(--arche); text-decoration: none; }
+  .dispo__legende { list-style: none; padding: 0; display: flex; gap: 1.5rem; font-size: var(--t-petit); color: var(--encre-douce); }
+  .dispo__legende li { display: flex; align-items: center; gap: 0.5rem; }
+  .dispo__exemple { width: 1.35rem; height: 1.35rem; border: 1px solid var(--sable); border-radius: var(--rayon); }
+  .dispo__choix { display: grid; gap: 1rem; padding-top: 1.25rem; border-top: var(--filet); }
+  .dispo__choix > p { font-weight: 500; min-height: 1.65em; }
+  .dispo__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+  .dispo__effacer { padding: 0.75rem 0; background: none; border: 0; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+  .dispo__note { font-size: var(--t-petit); color: var(--gris-pierre); max-width: 40rem; }
+</style>

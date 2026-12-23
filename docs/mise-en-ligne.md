@@ -55,6 +55,24 @@ Le site est écrit dans `dist/`. Les tests (`npm test`) construisent et contrôl
 
 Mettre `LANCEMENT` à `0` et redéployer : le site redevient la maquette privée.
 
+## Brancher le calendrier des disponibilités
+
+Le calendrier des fiches logement reste invisible tant qu'aucun lien n'est réglé. Il lit les liens iCal exportés par
+le channel manager, ou à défaut par Airbnb et Booking.com.
+
+1. Dans Netlify : Project configuration, Environment variables. Créer une variable secrète par logement, limitée
+   aux fonctions : `CALENDRIER_APPARTEMENT_TRAVERTIN` et `CALENDRIER_STUDIO_ATELIER`.
+   Valeur : le ou les liens iCal, séparés par un espace.
+2. Redéployer, puis comparer quelques dates avec le planning réel.
+
+Ces liens montrent les réservations : jamais dans le dépôt, dans un mail groupé ou dans une capture. Si un seul lien ne
+répond pas, le calendrier disparaît au lieu d'afficher une nuit prise comme libre.
+
+## Ouvrir un livret d'accueil
+
+Compléter `src/data/livrets.ts`, relire, puis passer `pret: true` : la page `/sejour/<logement>` est alors servie,
+hors des moteurs de recherche. N'y mettre ni code d'entrée ni mot de passe du wifi : l'adresse peut circuler.
+
 ## Transférer le site à Sud Signature
 
 Le domaine est acheté chez OVH par la personne qui gère le site. Le titulaire déclaré doit être Sud Signature
