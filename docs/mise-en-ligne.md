@@ -4,9 +4,12 @@ Le même code produit deux sites. Sans réglage, c'est la **maquette privée** :
 interdite aux moteurs de recherche. Avec la variable `LANCEMENT=1`, c'est le **site public** sur
 `https://sudsignature.fr`.
 
+**Site ouvert au public le 23 décembre 2026.** Pour publier une modification : déployer le projet
+`conciergerie-sud-signature`, qui a déjà `LANCEMENT=1`.
+
 ## 1. Avant le jour J
 
-- [ ] Nom de la société confirmé (une « Conciergerie Signature » existe à Montpellier).
+- [x] Nom de la société confirmé (une « Conciergerie Signature » existe à Montpellier).
 - [ ] SARL immatriculée : remplir `societe` dans `src/data/site.ts` (immatriculation, médiateur ; le capital y est).
       Tant qu'il en manque, le build de lancement affiche un avertissement et la page dit
       « SARL en cours d'immatriculation », éditée par ses deux associés.
@@ -17,7 +20,7 @@ interdite aux moteurs de recherche. Avec la variable `LANCEMENT=1`, c'est le **s
 ## 2. Préparer les branchements (site encore verrouillé)
 
 Le projet Netlify du vrai site existe : `conciergerie-sud-signature`, différent de celui de la maquette.
-Sans la variable `LANCEMENT`, il sert la version verrouillée, réservée en plus aux membres de l'équipe Netlify.
+Sans la variable `LANCEMENT`, il sert la version verrouillée. Les aperçus restent réservés à l'équipe Netlify.
 
 1. Ajouter le domaine sudsignature.fr au projet, comme domaine principal, avec www qui y renvoie.
    Netlify affiche les valeurs DNS à recopier chez OVH.
@@ -34,8 +37,8 @@ Sans la variable `LANCEMENT`, il sert la version verrouillée, réservée en plu
 
 ## 3. Contrôles juste après
 
-- [ ] https://sudsignature.fr s'ouvre sans code ni bandeau, avec le cadenas ; www y renvoie.
-- [ ] https://sudsignature.fr/robots.txt affiche `Allow: /`.
+- [x] https://sudsignature.fr s'ouvre sans code ni bandeau, avec le cadenas ; www y renvoie.
+- [x] https://sudsignature.fr/robots.txt affiche `Allow: /`.
 - [ ] Un envoi de test par formulaire arrive dans la boîte Gmail (regarder aussi les indésirables).
 - [ ] Appel, WhatsApp, Airbnb et Booking s'ouvrent depuis un téléphone.
 - [ ] Domaine ajouté à Google Search Console, avec `https://sudsignature.fr/sitemap-index.xml`.
