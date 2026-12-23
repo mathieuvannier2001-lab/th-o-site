@@ -31,7 +31,7 @@ export const montpellier: Ville = {
   description: 'Conciergerie Airbnb à Montpellier : annonces, accueil, ménage et linge. Et les règles 2026 : 90 jours, autorisation, numéro d’enregistrement.',
   titre: 'Conciergerie Airbnb à Montpellier',
   intro: 'Sud Signature accompagne les propriétaires montpelliérains dans la gestion de leur location courte et moyenne durée : annonces, réservations, accueil des voyageurs, ménage et linge.',
-  image: { src: ambiance.comedie.src, alt: ambiance.comedie.alt, legende: `Photo d’ambiance : ${ambiance.comedie.auteur}, Unsplash` },
+  image: { src: ambiance.comedie.src, alt: ambiance.comedie.alt },
   reperes: {
     titre: 'Louer en courte durée à Montpellier',
     lead: 'Chaque quartier a ses atouts et ses voyageurs : nous en tenons compte pour présenter votre logement.',
@@ -128,7 +128,7 @@ export const grandeMotte: Ville = {
   description: 'Conciergerie à La Grande-Motte : Sud Signature loue et entretient votre appartement entre vos séjours, des annonces à l’accueil, du ménage au linge.',
   titre: 'Conciergerie Airbnb à La Grande-Motte',
   intro: 'Un studio près de la plage, un appartement avec vue sur le port : Sud Signature s’occupe de votre location saisonnière à La Grande-Motte, même quand vous êtes loin.',
-  image: { src: ambiance.grandeMotte.src, alt: ambiance.grandeMotte.alt, legende: `Photo d’ambiance : ${ambiance.grandeMotte.auteur}, Unsplash` },
+  image: { src: ambiance.grandeMotte.src, alt: ambiance.grandeMotte.alt },
   reperes: {
     titre: 'Une station, plusieurs façons d’y séjourner',
     lead: 'La Grande-Motte a été imaginée par l’architecte Jean Balladur. Depuis 2010, toute la ville porte le label Patrimoine du XXe siècle.',
@@ -215,7 +215,7 @@ export const palavas: Ville = {
   description: 'Conciergerie à Palavas-les-Flots : Sud Signature prépare, loue et entretient votre studio ou appartement de bord de mer, en saison et hors saison.',
   titre: 'Conciergerie Airbnb à Palavas-les-Flots',
   intro: 'Un studio à deux pas du sable, un appartement sur le canal : Sud Signature prend en charge votre location saisonnière à Palavas, de l’annonce au dernier coup de balai.',
-  image: { src: ambiance.palavasCouchant.src, alt: ambiance.palavasCouchant.alt, legende: `Photo d’ambiance : ${ambiance.palavasCouchant.auteur}, Unsplash` },
+  image: { src: ambiance.palavasCouchant.src, alt: ambiance.palavasCouchant.alt },
   reperes: {
     titre: 'Deux rives, un canal et la mer',
     lead: 'À Palavas-les-Flots, un logement sur deux est une résidence secondaire (Insee, recensement 2023). Tous n’offrent pas le même séjour.',

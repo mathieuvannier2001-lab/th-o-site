@@ -13,12 +13,12 @@ import litServiettes from '../assets/logements/studio/lit-suspensions.jpg';
 import coinRepasSejour from '../assets/logements/appartement/coin-repas-sejour.jpg';
 import kitchenette from '../assets/logements/studio/kitchenette.jpg';
 
-const visuels: Record<string, { src: ImageMetadata; alt: string; credit?: string }> = {
+const visuels: Record<string, { src: ImageMetadata; alt: string }> = {
   commercialisation: { src: sejourCanape, alt: 'Séjour mis en valeur pour une annonce : canapé clair, coussins et tableaux' },
   reservations: { src: coinRepas, alt: 'Coin repas dressé avec sets de table, prêt pour l’arrivée des voyageurs' },
   accueil: { src: cafe, alt: 'Machine à café et capsules mises à disposition des voyageurs' },
   entretien: { src: litServiettes, alt: 'Lit double fait, avec serviettes roulées posées sur le plaid' },
-  tarification: { src: ambiance.grandeMotte.src, alt: ambiance.grandeMotte.alt, credit: ambiance.grandeMotte.auteur },
+  tarification: { src: ambiance.grandeMotte.src, alt: ambiance.grandeMotte.alt },
   conseil: { src: coinRepasSejour, alt: 'Table dressée et séjour d’un appartement prêt à être loué' },
 };
 ---
@@ -42,9 +42,6 @@ const visuels: Record<string, { src: ImageMetadata; alt: string; credit?: string
         <div class="conteneur service__grille">
           <figure class="service__image">
             <ArchImage src={visuels[service.slug].src} alt={visuels[service.slug].alt} sizes="(min-width: 960px) 30vw, 80vw" ratio="4 / 5" parallaxe />
-            {visuels[service.slug].credit && (
-              <figcaption class="note-maquette">Photo d’ambiance : {visuels[service.slug].credit}, Unsplash</figcaption>
-            )}
           </figure>
           <div class="service__texte">
             <Icone nom={service.icone} taille={32} trait={1.15} class="service__icone" />

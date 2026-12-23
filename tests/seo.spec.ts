@@ -165,3 +165,10 @@ test('robots.txt de maquette : rien n’est exploré', async ({ request }) => {
   expect(reponse.status()).toBe(200);
   expect(await reponse.text()).toMatch(/^User-agent: \*\s*$[\s\S]*^Disallow: \/\s*$/m);
 });
+
+test('aucun crédit photo sous les images ni en pied de page : ils sont dans les mentions légales', async ({ page }) => {
+  for (const chemin of TOUTES.filter((p) => p !== '/mentions-legales')) {
+    await page.goto(chemin);
+    expect(await page.locator('body').textContent(), chemin).not.toMatch(/Unsplash|Photos? d.ambiance/);
+  }
+});
