@@ -21,11 +21,11 @@ export const site = {
   email: { adresse: 'conciergeriesudsignature@gmail.com' },
   whatsapp: { lien: 'https://wa.me/33769473801?text=' + encodeURIComponent('Bonjour Sud Signature, ') },
   /**
-   * À remplir dès que la SARL est immatriculée, par exemple capital '1 000 €' et
+   * Capital communiqué le 2026-12-23. À remplir dès que la SARL est immatriculée, par exemple
    * immatriculation 'RCS Montpellier 123 456 789' : les mentions légales suivent.
    * mediateur : nom, adresse postale et site du médiateur de la consommation choisi par la société.
    */
-  societe: { capital: '', immatriculation: '', mediateur: '' },
+  societe: { capital: '7\u202f500\u00a0€', immatriculation: '', mediateur: '' },
   /** Siège de la société, publié à la demande de Sud Signature. */
   adresse: {
     rue: '47 cours Gabriel Péri',
@@ -34,7 +34,7 @@ export const site = {
     affichage: '47 cours Gabriel Péri, 34400 Lunel',
     plan: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('47 cours Gabriel Péri, 34400 Lunel'),
   },
-  /** SARL en cours d'immatriculation au 2026-12-21 : capital et numéro RCS à ajouter dans les mentions légales. */
+  /** SARL en cours d'immatriculation au 2026-12-23 : voir `societe`. */
   gerants: ['Théo Garidel', 'Kevin Boyer'],
 } as const;
 

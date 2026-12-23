@@ -7,18 +7,21 @@ import { site, lienEmail } from '../data/site';
 import { lancement } from '../lib/mode';
 
 const { capital, immatriculation, mediateur } = site.societe;
-const immatriculee = Boolean(capital && immatriculation);
-if (lancement && !(immatriculee && mediateur)) {
-  console.warn('\n⚠ Mentions légales incomplètes : capital, immatriculation ou médiateur (src/data/site.ts, societe).\n');
+// Avant l'immatriculation, la société n'existe pas encore : ses associés éditent le site pour son compte.
+const editeur = immatriculation
+  ? `${site.raisonSociale}, SARL au capital de ${capital}, ${immatriculation}`
+  : `Site édité par ${site.gerants.join(' et ')} pour le compte de ${site.raisonSociale}, SARL au capital de ${capital} en cours d’immatriculation`;
+if (lancement && !(immatriculation && mediateur)) {
+  console.warn('\n⚠ Mentions légales incomplètes : immatriculation ou médiateur (src/data/site.ts, societe).\n');
 }
 ---
 <BaseLayout title="Mentions légales | Sud Signature" description="Mentions légales du site Sud Signature : éditeur, hébergement, propriété intellectuelle et crédits photographiques.">
   <PageHero titre="Mentions légales" fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Mentions légales' }]} />
   <div class="conteneur">
     <Prose>
-      {!lancement && !immatriculee && <p class="note-maquette"><span class="provisoire">en attente</span> Capital et numéro d’immatriculation à ajouter dès la création de la société.</p>}
+      {!lancement && !immatriculation && <p class="note-maquette"><span class="provisoire">en attente</span> Numéro d’immatriculation à ajouter dès la création de la société.</p>}
       <h2>Éditeur du site</h2>
-      <p>{site.raisonSociale}, {immatriculee ? `SARL au capital de ${capital}, ${immatriculation}` : 'SARL en cours d’immatriculation'}. Siège : {site.adresse.affichage}.</p>
+      <p>{editeur}. Siège : {site.adresse.affichage}.</p>
       <p>Téléphone : <a href={site.telephone.lien}>{site.telephone.affichage}</a>. E-mail : <a href={lienEmail}>{site.email.adresse}</a>.</p>
       <p>Responsables de la publication : {site.gerants.join(' et ')}, co-gérants.</p>
       <h2>Hébergement</h2>

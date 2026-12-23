@@ -7,9 +7,9 @@ interdite aux moteurs de recherche. Avec la variable `LANCEMENT=1`, c'est le **s
 ## 1. Avant le jour J
 
 - [ ] Nom de la société confirmé (une « Conciergerie Signature » existe à Montpellier).
-- [ ] SARL immatriculée : remplir `societe` dans `src/data/site.ts` (capital, immatriculation, médiateur).
+- [ ] SARL immatriculée : remplir `societe` dans `src/data/site.ts` (immatriculation, médiateur ; le capital y est).
       Tant qu'il en manque, le build de lancement affiche un avertissement et la page dit
-      « SARL en cours d'immatriculation ».
+      « SARL en cours d'immatriculation », éditée par ses deux associés.
 - [ ] Hébergeur : ajouter l'adresse postale et le téléphone de Netlify dans `src/pages/mentions-legales.astro`,
       recopiés depuis les pages légales de netlify.com.
 - [ ] Domaine sudsignature.fr acheté. Si un autre domaine est choisi, changer l'adresse dans
@@ -24,7 +24,8 @@ Sans la variable `LANCEMENT`, il sert la version verrouillée, réservée en plu
    Netlify affiche les valeurs DNS à recopier chez OVH.
    Ne pas toucher aux lignes MX si une adresse e-mail utilise le domaine.
 2. Ajouter une notification par e-mail vers l'adresse de la conciergerie pour les formulaires
-   `etude-proprietaire` et `contact`.
+   `etude-proprietaire` et `contact`. La personne qui gère le site peut en recevoir une copie :
+   la page Confidentialité le prévoit.
 
 ## Le jour J
 

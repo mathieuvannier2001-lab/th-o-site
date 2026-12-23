@@ -164,11 +164,17 @@ test('nom officiel « Conciergerie Sud Signature » : pied de page et mentions l
   await expect(page.locator('.site-footer__bas')).toContainText('© 2026 Conciergerie Sud Signature');
   await page.goto('/mentions-legales');
   const editeur = page.locator('main');
-  await expect(editeur).toContainText('Conciergerie Sud Signature, SARL en cours d’immatriculation');
+  // Avant l'immatriculation, la société n'existe pas encore : les deux associés éditent le site pour elle.
+  await expect(editeur).toContainText(/Site édité par Théo Garidel et Kevin Boyer pour le compte de Conciergerie Sud Signature, SARL au capital de 7\s500\s€ en cours d’immatriculation/);
   await expect(editeur).toContainText('47 cours Gabriel Péri, 34400 Lunel');
   await expect(editeur).toContainText('Théo Garidel et Kevin Boyer, co-gérants');
   await expect(editeur.getByRole('link', { name: '07 69 47 38 01' })).toHaveAttribute('href', 'tel:+33769473801');
   await expect(editeur.getByRole('link', { name: 'conciergeriesudsignature@gmail.com' })).toHaveAttribute('href', 'mailto:conciergeriesudsignature@gmail.com');
+});
+
+test('confidentialité : tous ceux qui reçoivent les demandes sont cités', async ({ page }) => {
+  await page.goto('/confidentialite');
+  await expect(page.locator('main')).toContainText('Les associés de Sud Signature, la personne qui gère le site pour eux et le prestataire technique qui reçoit les formulaires (Netlify)');
 });
 
 test('numéros : chaque appel ou WhatsApp joint Théo, la ligne de Kevin ne figure que sur la page Contact', async ({ page }) => {
