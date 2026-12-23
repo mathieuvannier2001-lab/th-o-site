@@ -15,17 +15,22 @@ interdite aux moteurs de recherche. Avec la variable `LANCEMENT=1`, c'est le **s
 - [ ] Domaine sudsignature.fr acheté. Si un autre domaine est choisi, changer l'adresse dans
       `astro.config.mjs` et dans `tests/lancement.spec.ts`.
 
-## 2. Le jour J
+## 2. Préparer les branchements (site encore verrouillé)
 
-1. Dans le compte Netlify de la personne qui gère le site, créer un nouveau projet. Ne pas réutiliser celui
-   de la maquette. Le quota mensuel est partagé entre tous les sites du compte : grouper les déploiements.
-2. Dans les variables d'environnement du projet, ajouter `LANCEMENT` avec la valeur `1`, avant le déploiement.
-3. Déployer.
-4. Ajouter le domaine sudsignature.fr au projet, comme domaine principal, avec www qui y renvoie.
+Le projet Netlify du vrai site existe : `conciergerie-sud-signature`, différent de celui de la maquette.
+Sans la variable `LANCEMENT`, il sert la version verrouillée, réservée en plus aux membres de l'équipe Netlify.
+
+1. Ajouter le domaine sudsignature.fr au projet, comme domaine principal, avec www qui y renvoie.
    Netlify affiche les valeurs DNS à recopier chez OVH.
    Ne pas toucher aux lignes MX si une adresse e-mail utilise le domaine.
-5. Vérifier que la détection des formulaires est active, puis ajouter une notification par e-mail vers
-   l'adresse de la conciergerie pour `etude-proprietaire` et `contact`. Redéployer si elle vient d'être activée.
+2. Ajouter une notification par e-mail vers l'adresse de la conciergerie pour les formulaires
+   `etude-proprietaire` et `contact`.
+
+## Le jour J
+
+1. Ajouter au projet la variable d'environnement `LANCEMENT` avec la valeur `1`.
+2. Lever la protection « connexion à l'équipe » sur le site de production (la garder pour les aperçus).
+3. Déployer. Le quota mensuel est partagé entre tous les sites du compte : grouper les déploiements.
 
 ## 3. Contrôles juste après
 
@@ -60,4 +65,4 @@ https://docs.ovhcloud.com/fr/guides/web-cloud/domains/trade-domain
 3. Contrôler ensuite la variable `LANCEMENT`, le domaine et les notifications des formulaires, avec un envoi de test.
 
 Si l'invitation n'est pas possible, déployer le même code dans un projet neuf du compte de Sud Signature
-(étape 2, « Le jour J »), puis y déplacer le domaine.
+(« Le jour J »), puis y déplacer le domaine.
