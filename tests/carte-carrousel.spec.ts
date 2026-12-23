@@ -105,9 +105,12 @@ test.describe('carrousel des logements de l’accueil (téléphone)', () => {
     await expect(suivant).toBeDisabled();
     await expect(suivant, 'au bout, le bouton garde le focus clavier').toBeFocused();
     await expect(precedent).toBeEnabled();
-    const seconde = (await page.locator('.selection .carte-logement').nth(1).boundingBox())!;
-    expect(seconde.x).toBeGreaterThanOrEqual(0);
-    expect(seconde.x + seconde.width).toBeLessThanOrEqual(390);
+    // Le compteur change avant la fin du défilement doux : attendre que la carte soit entière à l'écran.
+    await expect(async () => {
+      const seconde = (await page.locator('.selection .carte-logement').nth(1).boundingBox())!;
+      expect(seconde.x).toBeGreaterThanOrEqual(0);
+      expect(seconde.x + seconde.width).toBeLessThanOrEqual(390);
+    }).toPass({ timeout: 3000 });
 
     await precedent.click();
     await expect(compteur).toHaveText(/Logement 1 sur 2/);

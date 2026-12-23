@@ -10,9 +10,8 @@ interdite aux moteurs de recherche. Avec la variable `LANCEMENT=1`, c'est le **s
 - [ ] SARL immatriculée : remplir `societe` dans `src/data/site.ts` (immatriculation, médiateur ; le capital y est).
       Tant qu'il en manque, le build de lancement affiche un avertissement et la page dit
       « SARL en cours d'immatriculation », éditée par ses deux associés.
-- [ ] Hébergeur : ajouter l'adresse postale et le téléphone de Netlify dans `src/pages/mentions-legales.astro`,
-      recopiés depuis les pages légales de netlify.com.
-- [ ] Domaine sudsignature.fr acheté. Si un autre domaine est choisi, changer l'adresse dans
+- [x] Hébergeur : adresse et téléphone de Netlify dans les mentions légales.
+- [x] Domaine sudsignature.fr acheté et relié, HTTPS actif. Si un autre domaine est choisi, changer l'adresse dans
       `astro.config.mjs` et dans `tests/lancement.spec.ts`.
 
 ## 2. Préparer les branchements (site encore verrouillé)

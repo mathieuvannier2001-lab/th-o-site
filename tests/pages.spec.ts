@@ -168,6 +168,8 @@ test('nom officiel « Conciergerie Sud Signature » : pied de page et mentions l
   await expect(editeur).toContainText(/Site édité par Théo Garidel et Kevin Boyer pour le compte de Conciergerie Sud Signature, SARL au capital de 7\s500\s€ en cours d’immatriculation/);
   await expect(editeur).toContainText('47 cours Gabriel Péri, 34400 Lunel');
   await expect(editeur).toContainText('Théo Garidel et Kevin Boyer, co-gérants');
+  await expect(editeur).toContainText('Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, États-Unis');
+  await expect(editeur.getByRole('link', { name: '+1 415 323 3482' })).toHaveAttribute('href', 'tel:+14153233482');
   await expect(editeur.getByRole('link', { name: '07 69 47 38 01' })).toHaveAttribute('href', 'tel:+33769473801');
   await expect(editeur.getByRole('link', { name: 'conciergeriesudsignature@gmail.com' })).toHaveAttribute('href', 'mailto:conciergeriesudsignature@gmail.com');
 });
@@ -180,13 +182,14 @@ test('confidentialité : tous ceux qui reçoivent les demandes sont cités', asy
 test('numéros : chaque appel ou WhatsApp joint Théo, la ligne de Kevin ne figure que sur la page Contact', async ({ page }) => {
   const theo = '33769473801';
   const kevin = '33635370185';
+  const hebergeur = '14153233482'; // Netlify, obligatoire dans les mentions légales
   let verifies = 0;
   for (const chemin of PAGES) {
     await page.goto(chemin);
     const liens = await page.locator('a[href^="tel:"], a[href*="wa.me/"]').evaluateAll((els) =>
       els.map((el) => ({ href: (el as HTMLAnchorElement).href, demo: el.hasAttribute('data-demo') })),
     );
-    const permis = chemin === '/contact' ? [theo, kevin] : [theo];
+    const permis = chemin === '/contact' ? [theo, kevin] : chemin === '/mentions-legales' ? [theo, hebergeur] : [theo];
     for (const { href, demo } of liens) {
       const numero = href.startsWith('tel:') ? href.slice(4).replace(/^\+/, '') : new URL(href).pathname.slice(1);
       expect(permis, `${chemin} : ${href}`).toContain(numero);
