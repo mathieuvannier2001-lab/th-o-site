@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PageHero from '../components/PageHero.astro';
 import Icone from '../components/Icone.astro';
+import Testimonials from '../components/Testimonials.astro';
 import Steps from '../components/Steps.astro';
 import StudyForm from '../components/StudyForm.astro';
 import Faq from '../components/Faq.astro';
@@ -60,6 +61,8 @@ const locales = communes.filter((c) => c.slug);
       <Steps etapes={etapes} />
     </div>
   </section>
+
+  <Testimonials pourProprietaires />
 
   <section class="section section--sable etude-section" id="etude" aria-labelledby="etude-titre">
     <div class="conteneur etude-section__grille">

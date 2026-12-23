@@ -177,7 +177,9 @@ const grandes = await Promise.all(
     display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 999px 999px 0 0;
   }
   .galerie__bouton :global(.cadre img) { transition: transform 0.6s var(--ease); }
-  .galerie__bouton:hover :global(.cadre img) { transform: scale(1.025); }
+  @media (hover: hover) { .galerie__bouton:hover :global(.cadre img) { transform: scale(1.025); } }
+  .galerie__bouton { transition: scale 0.2s var(--ease); }
+  .galerie__bouton:active { scale: 0.985; }
   .galerie__tout { display: none; }
 
   @media (min-width: 960px) {

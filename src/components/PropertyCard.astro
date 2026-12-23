@@ -8,12 +8,14 @@ interface Props {
   /** Niveau de titre selon la page (h2 sur le catalogue, h3 sur l'accueil). */
   niveau?: 2 | 3;
   sizes?: string;
+  /** Seule sur sa ligne : la photo à gauche, le texte à droite dès la tablette. */
+  large?: boolean;
 }
-const { logement, niveau = 3, sizes = '(min-width: 960px) 40vw, 92vw' } = Astro.props;
+const { logement, niveau = 3, sizes = '(min-width: 960px) 40vw, 92vw', large = false } = Astro.props;
 const Titre = `h${niveau}` as 'h2' | 'h3';
 const photo = logement.photos[0];
 ---
-<article class="carte-logement">
+<article class:list={['carte-logement', { 'carte-logement--large': large }]}>
   <ArchImage
     src={photo.src}
     alt={photo.alt}
@@ -41,7 +43,12 @@ const photo = logement.photos[0];
 </article>
 
 <style>
-  .carte-logement { position: relative; display: grid; gap: 1.5rem; align-content: start; }
+  .carte-logement { position: relative; display: grid; gap: 1.5rem; align-content: start; transition: scale 0.2s var(--ease); }
+  .carte-logement:active { scale: 0.985; }
+  @media (min-width: 760px) {
+    .carte-logement--large { --ratio-force: 1; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+    .carte-logement--large .carte-logement__titre { font-size: var(--t-h2); }
+  }
   .carte-logement__texte { display: grid; gap: 0.6rem; }
   .carte-logement__lieu { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; font-size: var(--t-petit); color: var(--gris-pierre); }
   .carte-logement__lieu :global(.icone) { color: var(--bronze); }

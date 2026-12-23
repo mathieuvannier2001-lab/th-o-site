@@ -1,0 +1,126 @@
+---
+// Flèches et compteur d'une frise qui défile au doigt sur téléphone (logements, avis).
+// La frise porte la classe « frise » et l'identifiant donné ici ; ses enfants directs sont les cartes.
+import Icone from './Icone.astro';
+
+interface Props {
+  /** Identifiant de la frise. */
+  pour: string;
+  /** Nom d'une carte, annoncé avec sa position : « Logement 1 sur 2 ». */
+  nom: string;
+  total: number;
+}
+const { pour, nom, total } = Astro.props;
+---
+<div class="selection__commandes" data-nom={nom}>
+  <button class="selection__fleche" type="button" data-sens="-1" aria-controls={pour} aria-label={`${nom} précédent`} aria-disabled="true">
+    <Icone nom="precedent" taille={20} />
+  </button>
+  <p class="selection__compteur">
+    <span aria-hidden="true"><span data-position>1</span> / {total}</span>
+    <span class="sr-only" aria-live="polite" data-annonce>{nom} 1 sur {total}</span>
+  </p>
+  <button class="selection__fleche" type="button" data-sens="1" aria-controls={pour} aria-label={`${nom} suivant`}>
+    <Icone nom="suivant" taille={20} />
+  </button>
+</div>
+
+<script>
+  // Frise au doigt : flèches, compteur annoncé, défilement synchronisé.
+  for (const commandes of document.querySelectorAll<HTMLElement>('.selection__commandes')) {
+    const frise = document.getElementById(commandes.querySelector('[aria-controls]')?.getAttribute('aria-controls') ?? '');
+    if (frise) relier(frise, commandes);
+  }
+
+  function relier(frise: HTMLElement, commandes: HTMLElement) {
+    const cartes = [...frise.children] as HTMLElement[];
+    const position = commandes.querySelector<HTMLElement>('[data-position]');
+    const annonce = commandes.querySelector<HTMLElement>('[data-annonce]');
+    const fleches = [...commandes.querySelectorAll<HTMLButtonElement>('[data-sens]')];
+    const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
+    let courant = -1;
+
+    const decalage = (carte: HTMLElement) =>
+      carte.getBoundingClientRect().left - frise.getBoundingClientRect().left + frise.scrollLeft -
+      parseFloat(getComputedStyle(frise).scrollPaddingLeft || '0');
+    const indexVisible = () => {
+      const max = frise.scrollWidth - frise.clientWidth;
+      if (max > 0 && frise.scrollLeft >= max - 2) return cartes.length - 1;
+      let meilleur = 0;
+      cartes.forEach((carte, i) => {
+        if (Math.abs(decalage(carte) - frise.scrollLeft) < Math.abs(decalage(cartes[meilleur]) - frise.scrollLeft)) meilleur = i;
+      });
+      return meilleur;
+    };
+    const mettreAJour = () => {
+      const index = indexVisible();
+      if (index === courant) return;
+      courant = index;
+      if (position) position.textContent = String(index + 1);
+      if (annonce) annonce.textContent = `${commandes.dataset.nom} ${index + 1} sur ${cartes.length}`;
+      for (const fleche of fleches) {
+        const bloquee = Number(fleche.dataset.sens) < 0 ? index === 0 : index === cartes.length - 1;
+        fleche.setAttribute('aria-disabled', String(bloquee));
+      }
+    };
+    // aria-disabled plutôt que disabled : le bouton garde le focus clavier en arrivant au bout.
+    for (const fleche of fleches) {
+      fleche.addEventListener('click', () => {
+        if (fleche.getAttribute('aria-disabled') === 'true') return;
+        const cible = cartes[Math.min(cartes.length - 1, Math.max(0, indexVisible() + Number(fleche.dataset.sens)))];
+        frise.scrollTo({ left: decalage(cible), behavior: mouvementReduit.matches ? 'auto' : 'smooth' });
+      });
+    }
+    // Sans lien dans ses cartes (les avis), la frise doit elle-même se prendre au clavier quand elle défile.
+    if (!frise.querySelector('a, button')) {
+      new ResizeObserver(() => {
+        if (frise.scrollWidth > frise.clientWidth + 1) frise.tabIndex = 0;
+        else frise.removeAttribute('tabindex');
+      }).observe(frise);
+    }
+    let image = 0;
+    frise.addEventListener('scroll', () => (image ||= requestAnimationFrame(() => ((image = 0), mettreAJour()))), { passive: true });
+    mettreAJour();
+  }
+</script>
+
+<style>
+  .selection__commandes { display: none; }
+
+  /* Téléphone : les cartes défilent à l'horizontale, d'un bord à l'autre de l'écran ;
+     la suivante dépasse à droite pour inviter à glisser. */
+  @media (max-width: 759.98px) {
+    :global(.frise) {
+      grid-auto-flow: column;
+      grid-auto-columns: 82%;
+      gap: 1rem;
+      margin-inline: calc(-1 * var(--gouttiere));
+      padding-inline: var(--gouttiere);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gouttiere);
+      scrollbar-width: none;
+    }
+    :global(.frise::-webkit-scrollbar) { display: none; }
+    :global(.frise > *) { scroll-snap-align: start; }
+    /* Dans la frise, pas de parallaxe : elle défile déjà sous le doigt. */
+    :global(.frise .cadre[data-parallaxe] img) { animation: none; scale: none; }
+
+    :global(.js) .selection__commandes {
+      display: flex; align-items: center; justify-content: center; gap: 1.25rem; margin-top: 1.5rem;
+    }
+    .selection__fleche {
+      display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
+      border: 1px solid var(--champagne); border-radius: 50%; background: none; color: var(--encre);
+      cursor: pointer; transition: background-color 0.2s var(--ease), opacity 0.2s var(--ease), scale 0.15s var(--ease);
+    }
+    .selection__fleche:active { scale: 0.94; }
+    .selection__fleche[aria-disabled='true'] { opacity: 0.35; cursor: default; }
+    .selection__fleche[aria-disabled='true']:active { scale: none; }
+    .selection__compteur {
+      min-width: 3.5rem; text-align: center; font-family: var(--f-titre); font-size: 1.05rem;
+      font-variant-numeric: tabular-nums; letter-spacing: 0.06em;
+    }
+  }
+</style>

@@ -1,9 +1,15 @@
 ---
 // Avis réels de voyageurs, publiés sur Airbnb et cités avec leur source.
 import Icone from './Icone.astro';
+import CommandesCarrousel from './CommandesCarrousel.astro';
 import { avis } from '../data/avis';
 import { trouverLogement } from '../data/logements';
 
+interface Props {
+  /** Page Propriétaires : l'avis vaut preuve, on mène aussi aux logements gérés. */
+  pourProprietaires?: boolean;
+}
+const { pourProprietaires = false } = Astro.props;
 const studio = trouverLogement('studio-atelier')!;
 ---
 <section class="section section--pierre avis" data-section="avis" aria-labelledby="avis-titre">
@@ -11,10 +17,10 @@ const studio = trouverLogement('studio-atelier')!;
     <div class="entete-section">
       <h2 id="avis-titre">Ce qu’en disent les voyageurs</h2>
       <p class="lead">
-        Des avis publiés sur Airbnb après un séjour au <a href={`/logements/${studio.slug}`}>{studio.nom}</a>, à {studio.ville}.
+        Des avis publiés sur Airbnb après un séjour au <a href={`/logements/${studio.slug}`}>{studio.nom}</a>{pourProprietaires ? `, que nous gérons à ${studio.ville}.` : `, à ${studio.ville}.`}
       </p>
     </div>
-    <ul class="avis__liste" role="list">
+    <ul class="avis__liste frise" id="avis-voyageurs" role="list" aria-label="Avis des voyageurs">
       {avis.map((a) => (
         <li>
           <figure class="avis__carte">
@@ -28,12 +34,16 @@ const studio = trouverLogement('studio-atelier')!;
         </li>
       ))}
     </ul>
-    <p class="suite"><a class="lien-fleche" href={studio.airbnbUrl} target="_blank" rel="noopener">Voir l’annonce et ses avis sur Airbnb</a></p>
+    <CommandesCarrousel pour="avis-voyageurs" nom="Avis" total={avis.length} />
+    <p class="suite avis__suite">
+      {pourProprietaires && <a class="lien-fleche" href="/logements">Voir les logements que nous gérons</a>}
+      <a class="lien-fleche" href={studio.airbnbUrl} target="_blank" rel="noopener">Voir l’annonce et ses avis sur Airbnb</a>
+    </p>
   </div>
 </section>
 
 <style>
-  .avis__liste { list-style: none; padding: 0; display: grid; gap: 1rem; }
+  .avis__liste { list-style: none; display: grid; }
   .avis__carte {
     display: grid; grid-template-rows: auto 1fr auto; justify-items: start; gap: 1rem; height: 100%; margin: 0;
     padding: 2.5rem 1.75rem 1.75rem;
@@ -44,8 +54,9 @@ const studio = trouverLogement('studio-atelier')!;
   .avis__texte { margin: 0; color: var(--encre-douce); line-height: 1.6; }
   .avis__source { display: grid; gap: 0.1rem; font-size: var(--t-petit); color: var(--gris-pierre); }
   .avis__prenom { font-family: var(--f-titre); font-size: 1.3rem; color: var(--encre); }
+  .avis__suite { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
   @media (min-width: 760px) {
-    .avis__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    .avis__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: 0; }
     .avis__carte { padding: 3rem 2.5rem 2rem; }
   }
 </style>

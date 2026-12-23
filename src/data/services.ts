@@ -5,7 +5,7 @@ export type Service = {
   slug: string;
   titre: string;
   icone: NomIcone;
-  /** Résumé repris du cahier des charges. */
+  /** Résumé : le fond du cahier des charges, sans ses formules de contrat. */
   resume: string;
   details: string[];
 };
@@ -26,7 +26,7 @@ export const services: Service[] = [
     slug: 'reservations',
     titre: 'Gestion des réservations',
     icone: 'calendrier',
-    resume: 'Suivi des demandes et du calendrier selon le périmètre contractuel.',
+    resume: 'Les demandes et le calendrier suivis, de la réservation au départ.',
     details: [
       'Réponses aux demandes et aux questions des voyageurs',
       'Suivi du calendrier et des disponibilités',
@@ -37,10 +37,10 @@ export const services: Service[] = [
     slug: 'accueil',
     titre: 'Accueil voyageurs',
     icone: 'accueil',
-    resume: 'Informations avant séjour, arrivées, départs et assistance selon les modalités définies.',
+    resume: 'Des voyageurs informés avant leur arrivée, accueillis en personne ou en autonomie, et une personne joignable pendant le séjour.',
     details: [
       'Informations pratiques envoyées avant l’arrivée',
-      'Arrivées et départs organisés selon les modalités convenues',
+      'Arrivées et départs organisés avec vous, en personne ou en autonomie',
       'Une personne joignable pendant le séjour',
     ],
   },
@@ -59,10 +59,10 @@ export const services: Service[] = [
     slug: 'tarification',
     titre: 'Optimisation tarifaire',
     icone: 'tarifs',
-    resume: 'Stratégie de prix et outil PriceLabs lorsque pertinent.',
+    resume: 'Des prix qui suivent la saison et la demande, avec l’outil PriceLabs si vous le souhaitez.',
     details: [
       'Prix ajustés selon la saison, la demande et les événements locaux',
-      'Tarification dynamique avec PriceLabs lorsque c’est pertinent',
+      'Tarification dynamique avec PriceLabs, activée avec votre accord',
       'Stratégie de prix expliquée et définie avec vous',
     ],
   },
@@ -88,10 +88,10 @@ export const benefices: Benefice[] = [
   { icone: 'photo', titre: 'Un logement valorisé', texte: 'Une présentation soignée qui met en avant ce qui fait le charme de votre bien.' },
   { icone: 'commercialisation', titre: 'Une commercialisation travaillée', texte: 'Des annonces pensées pour attirer des voyageurs qui correspondent à votre logement.' },
   { icone: 'annonce', titre: 'Des annonces gérées pour vous', texte: 'Création, mises à jour et cohérence de vos annonces Airbnb et Booking.com.' },
-  { icone: 'calendrier', titre: 'Des réservations suivies', texte: 'Demandes, calendrier et séjours suivis selon le périmètre convenu ensemble.' },
+  { icone: 'calendrier', titre: 'Des réservations suivies', texte: 'Demandes, calendrier et séjours suivis, de la réservation au départ.' },
   { icone: 'message', titre: 'Une communication soignée', texte: 'Des échanges courtois et précis avec vos voyageurs, avant, pendant et après le séjour.' },
   { icone: 'menage', titre: 'Ménage et linge coordonnés', texte: 'Un logement préparé avec soin avant chaque arrivée.' },
-  { icone: 'tarifs', titre: 'Une tarification dynamique', texte: 'Des prix ajustés à la demande, lorsque le service est activé.' },
+  { icone: 'tarifs', titre: 'Une tarification dynamique', texte: 'Des prix ajustés à la saison et à la demande, si vous choisissez cette option.' },
   { icone: 'etude', titre: 'Des démarches accompagnées', texte: 'Déclaration en mairie, classement du meublé de tourisme et avantages qui y sont liés.' },
 ];
 

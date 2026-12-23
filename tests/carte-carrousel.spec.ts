@@ -91,7 +91,7 @@ test.describe('carrousel des logements de l’accueil (téléphone)', () => {
 
   test('boutons précédent et suivant, compteur annoncé, bords désactivés', async ({ page }) => {
     await page.goto('/');
-    const commandes = page.locator('.selection__commandes');
+    const commandes = page.locator('[data-section="logements"] .selection__commandes');
     await commandes.scrollIntoViewIfNeeded();
     const precedent = commandes.getByRole('button', { name: 'Logement précédent' });
     const suivant = commandes.getByRole('button', { name: 'Logement suivant' });
@@ -121,14 +121,14 @@ test.describe('carrousel des logements de l’accueil (téléphone)', () => {
     const selection = page.locator('.selection');
     await selection.scrollIntoViewIfNeeded();
     await selection.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }));
-    await expect(page.locator('.selection__commandes [aria-live="polite"]')).toHaveText(/Logement 2 sur 2/);
+    await expect(page.locator('[data-section="logements"] .selection__commandes [aria-live="polite"]')).toHaveText(/Logement 2 sur 2/);
   });
 });
 
 test('ordinateur : les logements restent en grille, sans commandes de carrousel', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await expect(page.locator('.selection__commandes')).toBeHidden();
+  await expect(page.locator('[data-section="logements"] .selection__commandes')).toBeHidden();
   const cartes = page.locator('.selection .carte-logement');
   const [a, b] = [(await cartes.nth(0).boundingBox())!, (await cartes.nth(1).boundingBox())!];
   expect(b.x).toBeGreaterThan(a.x + a.width);

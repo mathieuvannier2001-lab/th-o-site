@@ -72,7 +72,7 @@ const coordonnees = [
   .contact__grille { display: grid; gap: 3.5rem 5rem; align-items: start; }
   .contact h2 { font-size: var(--t-h3); margin-bottom: 1.5rem; }
   .coordonnees { list-style: none; padding: 0; display: grid; border-top: var(--filet); }
-  .coordonnees li { display: grid; grid-template-columns: 2.75rem 1fr; gap: 1rem; align-items: center; padding: 1.1rem 0; border-bottom: var(--filet); }
+  .coordonnees li { display: grid; grid-template-columns: 2.75rem 1fr; gap: 1rem; align-items: center; position: relative; padding: 1.1rem 0; border-bottom: var(--filet); }
   .coordonnees__icone {
     display: grid; place-items: center; width: 2.75rem; height: 3rem; border-radius: var(--arche);
     background: var(--pierre); color: var(--bronze);
@@ -80,6 +80,8 @@ const coordonnees = [
   .coordonnees__texte { display: grid; gap: 0.1rem; min-width: 0; }
   .coordonnees__libelle { font-size: var(--t-mini); color: var(--gris-pierre); }
   .coordonnees a { font-weight: 500; overflow-wrap: anywhere; text-decoration-color: var(--champagne); }
+  /* Toute la ligne se touche, icône comprise. */
+  .coordonnees a::after { content: ''; position: absolute; inset: 0; }
   .contact__formulaire {
     padding: clamp(1.5rem, 1rem + 2.5vw, 2.75rem); background: #fffdf9; border: 1px solid var(--sable); border-radius: 2.5rem 2.5rem 0 0;
   }

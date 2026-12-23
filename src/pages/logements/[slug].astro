@@ -102,7 +102,7 @@ const caracteristiques = [
       <div class="conteneur">
         <h2 id="autres-titre" class="fiche__autres-titre">Découvrir aussi</h2>
         <div class="fiche__autres">
-          {autres.map((autre) => <PropertyCard logement={autre} sizes="(min-width: 960px) 34vw, 92vw" />)}
+          {autres.map((autre) => <PropertyCard logement={autre} sizes="(min-width: 760px) 42vw, 92vw" large={autres.length === 1} />)}
         </div>
       </div>
     </section>
@@ -144,7 +144,7 @@ const caracteristiques = [
   .fiche__reservation > p:first-of-type { color: var(--encre-douce); font-size: var(--t-petit); }
 
   .fiche__autres-titre { margin-bottom: 2.5rem; }
-  .fiche__autres { display: grid; gap: 3rem; max-width: 34rem; }
+  .fiche__autres { display: grid; gap: 3rem; }
 
   @media (min-width: 700px) {
     .fiche__caracteristiques { grid-template-columns: repeat(4, auto); justify-content: space-between; }

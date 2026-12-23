@@ -11,7 +11,7 @@ import { categories, PAR_VOYAGEUR } from '../lib/classement';
 import { article } from '../lib/seo';
 import { controle, demarches, essentiel, exemple, faqClassement, guideClassement as guide, sources } from '../data/guide-classement';
 import '../styles/guide.css';
-import sejour from '../assets/logements/appartement/sejour-canape.jpg';
+import sejour from '../assets/logements/appartement/cuisine.jpg';
 
 const euros = (n: number) => `${n.toLocaleString('fr-FR')} €`;
 ---
@@ -21,7 +21,7 @@ const euros = (n: number) => `${n.toLocaleString('fr-FR')} €`;
     intro={guide.intro}
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Propriétaires', href: '/proprietaires' }, { libelle: guide.libelle }]}
     image={sejour}
-    alt="Séjour d’un appartement à Lunel, avec canapé clair, coussins et tableaux"
+    alt="Cuisine équipée d’un appartement à Lunel"
   >
     <a class="bouton" href="#simulateur">Estimer mes étoiles</a>
     <a class="bouton bouton--clair" href="#demarches">Voir les démarches</a>

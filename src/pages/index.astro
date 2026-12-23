@@ -3,6 +3,7 @@ import '@fontsource/allura/latin-400.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArchImage from '../components/ArchImage.astro';
 import Icone from '../components/Icone.astro';
+import CommandesCarrousel from '../components/CommandesCarrousel.astro';
 import ServiceList from '../components/ServiceList.astro';
 import PropertyCard from '../components/PropertyCard.astro';
 import CoastMap from '../components/CoastMap.astro';
@@ -13,8 +14,8 @@ import { site } from '../data/site';
 import { logements } from '../data/logements';
 import { engagements } from '../data/services';
 import { ambiance } from '../data/credits';
-import porteProprietaire from '../assets/logements/appartement/sejour-canape.jpg';
-import porteVoyageur from '../assets/logements/studio/lit-suspensions.jpg';
+import porteProprietaire from '../assets/logements/appartement/coin-repas-sejour.jpg';
+import porteVoyageur from '../assets/logements/studio/ambiance.jpg';
 import detailCafe from '../assets/logements/appartement/detail-cafe.jpg';
 import { entrepriseLocale } from '../lib/seo';
 
@@ -38,7 +39,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
             <span class="porte-entree__trait" aria-hidden="true"></span>
             <ArchImage
               src={porteProprietaire}
-              alt="Séjour d’un appartement accompagné par Sud Signature, canapé clair et tables basses en pierre"
+              alt="Table dressée et fleurs dans le séjour d’un appartement accompagné par Sud Signature"
               sizes="(min-width: 960px) 22vw, 46vw"
               ratio="3 / 4"
               priorite
@@ -56,7 +57,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
             <span class="porte-entree__trait" aria-hidden="true"></span>
             <ArchImage
               src={porteVoyageur}
-              alt="Lit double préparé avec serviettes roulées, sous les poutres d’un studio"
+              alt="Studio sous les poutres, lit préparé avec serviettes roulées et suspensions allumées"
               sizes="(min-width: 960px) 22vw, 46vw"
               ratio="3 / 4"
               priorite
@@ -116,22 +117,11 @@ const entreprise = await entrepriseLocale(Astro.site!);
         <h2 id="logements-titre">Nos logements</h2>
         <p class="lead">Des logements préparés avec soin, à réserver sur Airbnb ou Booking.com.</p>
       </div>
-      <div class="selection" id="selection-logements">
+      <div class="selection frise" id="selection-logements">
         {logements.map((logement) => <PropertyCard logement={logement} />)}
       </div>
       <!-- Téléphone : les logements défilent en carrousel (commandes affichées avec JavaScript). -->
-      <div class="selection__commandes">
-        <button class="selection__fleche" type="button" data-sens="-1" aria-controls="selection-logements" aria-label="Logement précédent" aria-disabled="true">
-          <Icone nom="precedent" taille={20} />
-        </button>
-        <p class="selection__compteur">
-          <span aria-hidden="true"><span data-position>1</span> / {logements.length}</span>
-          <span class="sr-only" aria-live="polite" data-annonce>Logement 1 sur {logements.length}</span>
-        </p>
-        <button class="selection__fleche" type="button" data-sens="1" aria-controls="selection-logements" aria-label="Logement suivant">
-          <Icone nom="suivant" taille={20} />
-        </button>
-      </div>
+      <CommandesCarrousel pour="selection-logements" nom="Logement" total={logements.length} />
       <p class="suite"><a class="lien-fleche" href="/logements">Voir tous les logements</a></p>
     </div>
   </section>
@@ -184,55 +174,6 @@ const entreprise = await entrepriseLocale(Astro.site!);
   </CtaFinal>
 </BaseLayout>
 
-<script>
-  // Carrousel des logements (téléphone) : flèches, compteur annoncé, défilement au doigt synchronisé.
-  const selection = document.getElementById('selection-logements');
-  const commandes = document.querySelector<HTMLElement>('.selection__commandes');
-  if (selection && commandes) {
-    const cartes = [...selection.children] as HTMLElement[];
-    const position = commandes.querySelector<HTMLElement>('[data-position]');
-    const annonce = commandes.querySelector<HTMLElement>('[data-annonce]');
-    const fleches = [...commandes.querySelectorAll<HTMLButtonElement>('[data-sens]')];
-    const mouvementReduit = matchMedia('(prefers-reduced-motion: reduce)');
-    let courant = -1;
-
-    const decalage = (carte: HTMLElement) =>
-      carte.getBoundingClientRect().left - selection.getBoundingClientRect().left + selection.scrollLeft -
-      parseFloat(getComputedStyle(selection).scrollPaddingLeft || '0');
-    const indexVisible = () => {
-      const max = selection.scrollWidth - selection.clientWidth;
-      if (max > 0 && selection.scrollLeft >= max - 2) return cartes.length - 1;
-      let meilleur = 0;
-      cartes.forEach((carte, i) => {
-        if (Math.abs(decalage(carte) - selection.scrollLeft) < Math.abs(decalage(cartes[meilleur]) - selection.scrollLeft)) meilleur = i;
-      });
-      return meilleur;
-    };
-    const mettreAJour = () => {
-      const index = indexVisible();
-      if (index === courant) return;
-      courant = index;
-      if (position) position.textContent = String(index + 1);
-      if (annonce) annonce.textContent = `Logement ${index + 1} sur ${cartes.length}`;
-      for (const fleche of fleches) {
-        const bloquee = Number(fleche.dataset.sens) < 0 ? index === 0 : index === cartes.length - 1;
-        fleche.setAttribute('aria-disabled', String(bloquee));
-      }
-    };
-    // aria-disabled plutôt que disabled : le bouton garde le focus clavier en arrivant au bout.
-    for (const fleche of fleches) {
-      fleche.addEventListener('click', () => {
-        if (fleche.getAttribute('aria-disabled') === 'true') return;
-        const cible = cartes[Math.min(cartes.length - 1, Math.max(0, indexVisible() + Number(fleche.dataset.sens)))];
-        selection.scrollTo({ left: decalage(cible), behavior: mouvementReduit.matches ? 'auto' : 'smooth' });
-      });
-    }
-    let image = 0;
-    selection.addEventListener('scroll', () => (image ||= requestAnimationFrame(() => ((image = 0), mettreAJour()))), { passive: true });
-    mettreAJour();
-  }
-</script>
-
 <style>
   /* Ouverture : deux portes en arche, propriétaires et voyageurs */
   .ouverture { padding-block: clamp(1.75rem, 1rem + 3vw, 4rem) clamp(3.5rem, 2rem + 5vw, 7rem); }
@@ -249,6 +190,8 @@ const entreprise = await entrepriseLocale(Astro.site!);
      s'enfonce pas : une transformation ramènerait le lien étiré à la taille du bouton en plein clic. */
   .porte-entree__lien::after { content: ''; position: absolute; inset: 0; }
   .porte-entree__lien:active { scale: none; }
+  .porte-entree { transition: scale 0.2s var(--ease); }
+  .porte-entree:active { scale: 0.985; }
   .porte-entree__arche { position: relative; }
   /* Arche champagne tracée autour de la photo, concentrique (rayon géant ramené à la demi-largeur). */
   .porte-entree__trait {
@@ -323,44 +266,6 @@ const entreprise = await entrepriseLocale(Astro.site!);
 
   /* Sélection de logements */
   .selection { display: grid; gap: 3rem 2.5rem; }
-  .selection__commandes { display: none; }
-
-  /* Téléphone : carrousel. Les cartes défilent à l'horizontale, d'un bord à l'autre de l'écran ;
-     la suivante dépasse à droite pour inviter à glisser. */
-  @media (max-width: 759.98px) {
-    .selection {
-      grid-auto-flow: column;
-      grid-auto-columns: 82%;
-      gap: 1rem;
-      margin-inline: calc(-1 * var(--gouttiere));
-      padding-inline: var(--gouttiere);
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scroll-snap-type: x mandatory;
-      scroll-padding-inline: var(--gouttiere);
-      scrollbar-width: none;
-    }
-    .selection::-webkit-scrollbar { display: none; }
-    .selection > :global(*) { scroll-snap-align: start; }
-    /* Dans le carrousel, pas de parallaxe : la frise défile déjà sous le doigt. */
-    .selection :global(.cadre[data-parallaxe] img) { animation: none; scale: none; }
-
-    :global(.js) .selection__commandes {
-      display: flex; align-items: center; justify-content: center; gap: 1.25rem; margin-top: 1.5rem;
-    }
-    .selection__fleche {
-      display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
-      border: 1px solid var(--champagne); border-radius: 50%; background: none; color: var(--encre);
-      cursor: pointer; transition: background-color 0.2s var(--ease), opacity 0.2s var(--ease), scale 0.15s var(--ease);
-    }
-    .selection__fleche:active { scale: 0.94; }
-    .selection__fleche[aria-disabled='true'] { opacity: 0.35; cursor: default; }
-    .selection__fleche[aria-disabled='true']:active { scale: none; }
-    .selection__compteur {
-      min-width: 3.5rem; text-align: center; font-family: var(--f-titre); font-size: 1.05rem;
-      font-variant-numeric: tabular-nums; letter-spacing: 0.06em;
-    }
-  }
   @media (min-width: 760px) { .selection { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 960px) { .selection > :global(:nth-child(2)) { margin-top: 5rem; } }
 

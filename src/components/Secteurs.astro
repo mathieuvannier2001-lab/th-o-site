@@ -30,5 +30,7 @@ import { communes, secteurs } from '../data/site';
     transition: color 0.25s var(--ease), background-size 0.4s var(--ease-sortie);
   }
   .secteurs li[data-actif] .secteurs__nom { color: var(--bronze); background-size: 100% 1px; }
-  .secteurs__nom a { color: inherit; text-decoration-color: var(--champagne); }
+  .secteurs__nom a { position: relative; color: inherit; text-decoration-color: var(--champagne); }
+  /* Au doigt : la zone d'appui déborde le nom, sans toucher la voisine. */
+  .secteurs__nom a::after { content: ''; position: absolute; inset: -0.5rem -0.6rem; }
 </style>
