@@ -1,0 +1,37 @@
+---
+import PageVille from '../components/PageVille.astro';
+import ListeIcones from '../components/ListeIcones.astro';
+import Reperes from '../components/Reperes.astro';
+import { palavas } from '../data/villes';
+
+const bordDeMer = [
+  { icone: 'lieu', titre: 'Le stationnement', texte: 'En été, une place réservée change un séjour. Si vous n’en avez pas, mieux vaut l’écrire clairement dans l’annonce.' },
+  { icone: 'climatisation', titre: 'L’air et l’humidité', texte: 'Un logement fermé tout l’hiver près de l’eau demande à être aéré et contrôlé avant la première arrivée.' },
+  { icone: 'menage', titre: 'Le sable', texte: 'Un tapis d’entrée, des sols faciles à laver, un endroit pour les serviettes : trois détails qui raccourcissent le ménage.' },
+  { icone: 'cle', titre: 'Les arrivées tardives', texte: 'Entre les bouchons du samedi et les derniers trains, tout le monde n’arrive pas à 16 h. L’accès se prépare.' },
+] as const;
+
+// Relevé sur les sites de la commune et de son office de tourisme le 2026-12-23 (programmes 2025 et 2026).
+const annee = [
+  { nom: 'De mi-juin à début septembre', texte: 'Les joutes sur le canal, les concerts et les marchés du soir : la pleine saison.' },
+  { nom: 'Début juillet', texte: 'La fête de la mer, des pêcheurs et de la Saint-Pierre, avec sa procession et la bénédiction des bateaux.' },
+  { nom: 'Le reste de l’année', texte: 'Les week-ends au calme et les séjours de travail, avec Montpellier à portée de bus et de tramway.' },
+];
+---
+<PageVille ville={palavas}>
+  <ListeIcones
+    slot="repere"
+    id="bord-de-mer-titre"
+    titre="Un logement de plage a ses propres exigences"
+    lead="Ce sont les premiers points que nous regardons lors de la visite."
+    points={bordDeMer}
+  />
+  <Reperes
+    slot="suite"
+    id="annee-titre"
+    titre="Palavas, de saison en saison"
+    lead="La station vit fort l’été. Le calendrier et les prix se préparent donc avant le printemps."
+    items={annee}
+    fond="pierre"
+  />
+</PageVille>

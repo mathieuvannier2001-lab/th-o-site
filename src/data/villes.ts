@@ -1,5 +1,6 @@
 // Pages locales. Faits vérifiés le 2026-12-23 : Insee (recensement 2023), villes de Lunel et de Nîmes,
-// SNCF, Hérault Tourisme, plateformes de taxe de séjour des communes. Aucune promesse de revenus.
+// SNCF, Hérault Tourisme, offices de tourisme de Palavas et d'Uzès, plateformes de taxe de séjour des communes.
+// Aucune promesse de revenus.
 import apCoinRepasSejour from '../assets/logements/appartement/coin-repas-sejour.jpg';
 import { ambiance } from './credits';
 import type { Question } from './faq';
@@ -27,7 +28,7 @@ export const montpellier: Ville = {
   nom: 'Montpellier',
   slug: 'conciergerie-montpellier',
   title: 'Conciergerie Airbnb à Montpellier | Sud Signature',
-  description: 'Conciergerie Airbnb à Montpellier : Sud Signature gère votre location saisonnière, des annonces à l’accueil des voyageurs, du ménage au linge.',
+  description: 'Conciergerie Airbnb à Montpellier : annonces, accueil, ménage et linge. Et les règles 2026 : 90 jours, autorisation, numéro d’enregistrement.',
   titre: 'Conciergerie Airbnb à Montpellier',
   intro: 'Sud Signature accompagne les propriétaires montpelliérains dans la gestion de leur location courte et moyenne durée : annonces, réservations, accueil des voyageurs, ménage et linge.',
   image: { src: ambiance.comedie.src, alt: ambiance.comedie.alt, legende: `Photo d’ambiance : ${ambiance.comedie.auteur}, Unsplash` },
@@ -39,10 +40,11 @@ export const montpellier: Ville = {
       { nom: 'Antigone', texte: 'Le quartier néoclassique dessiné par Ricardo Bofill, entre la Comédie et les berges du Lez.' },
       { nom: 'Port Marianne', texte: 'Un quartier contemporain au bord du Lez, avec son architecture signée et ses espaces verts.' },
       { nom: 'Les Arceaux', texte: 'Au pied de l’aqueduc Saint-Clément, un quartier vivant connu pour son marché.' },
+      { nom: 'Hôpitaux et facultés', texte: 'Au nord de la ville, des séjours utiles plus que touristiques : proches de patients, étudiants, intervenants de passage.' },
     ],
   },
-  services: { titre: 'Nos services à Montpellier', lead: 'Les services de Sud Signature, réunis pour votre logement montpelliérain.' },
-  zone: { titre: 'Montpellier et ses alentours', lead: 'Nous intervenons à Montpellier et dans les communes voisines, ainsi qu’autour de Nîmes et d’Alès.' },
+  services: { titre: 'Nos services à Montpellier', lead: 'Vous vivez dans le logement une partie de l’année, ou jamais : nous adaptons ce que nous prenons en charge.' },
+  zone: { titre: 'Montpellier et ses alentours', lead: 'Notre siège est à Lunel, à un quart d’heure environ de Montpellier en train. Nous intervenons aussi à Mauguio, Palavas-les-Flots et La Grande-Motte.' },
   faq: {
     titre: 'Questions des propriétaires montpelliérains',
     questions: [
@@ -55,8 +57,20 @@ export const montpellier: Ville = {
         reponse: 'Montpellier accueille des voyageurs toute l’année : séjours professionnels et congrès, familles en visite, étudiants et vacanciers qui profitent de la ville comme des plages voisines.',
       },
       {
-        question: 'Quelles démarches pour louer un meublé de tourisme à Montpellier ?',
-        reponse: 'Les règles dépendent de votre situation (résidence principale ou secondaire) et de la réglementation locale en vigueur. Lors de l’étude, nous faisons le point avec vous sur les démarches à effectuer auprès de la Ville.',
+        question: 'Combien de jours par an peut-on louer sa résidence principale à Montpellier ?',
+        reponse: '90 jours par année civile au plus, depuis le 1er janvier 2026. Concentrer ces nuits sur vos vacances et sur les grands rendez-vous de la ville permet de mieux les utiliser.',
+      },
+      {
+        question: 'Peut-on encore louer une résidence secondaire à des voyageurs ?',
+        reponse: 'Oui, à condition d’obtenir une autorisation de changement d’usage avant la première location. Son type et sa durée dépendent du propriétaire et de l’adresse, avec un quota dans une partie de la ville. Renseignez-vous auprès de la Ville avant d’acheter ou de meubler un logement dans ce but.',
+      },
+      {
+        question: 'Comment obtenir le numéro d’enregistrement ?',
+        reponse: 'La demande se fait en ligne, sur le site de la taxe de séjour de la Métropole. À Montpellier, il est obligatoire pour une résidence principale comme pour une résidence secondaire. Le numéro doit figurer sur toutes vos annonces, quel que soit le site.',
+      },
+      {
+        question: 'Et si mon logement ne peut pas être loué à la nuit ?',
+        reponse: 'Une location de plusieurs mois peut être une autre piste. Le bail mobilité, par exemple, dure d’un à dix mois et s’adresse surtout aux étudiants, aux stagiaires et aux salariés en mission. Nous en parlons avec vous et, si un bail est nécessaire, nous vous orientons vers un professionnel habilité à le rédiger.',
       },
     ],
   },
@@ -192,4 +206,92 @@ export const nimes: Ville = {
     ],
   },
   cta: { titre: 'Un logement à Nîmes à faire vivre toute l’année ?', texte: 'Présentez-le-nous : nous revenons vers vous sous 24 à 48 h pour en parler.' },
+};
+
+export const palavas: Ville = {
+  nom: 'Palavas-les-Flots',
+  slug: 'conciergerie-palavas-les-flots',
+  title: 'Conciergerie à Palavas-les-Flots | Sud Signature',
+  description: 'Conciergerie à Palavas-les-Flots : Sud Signature prépare, loue et entretient votre studio ou appartement de bord de mer, en saison et hors saison.',
+  titre: 'Conciergerie Airbnb à Palavas-les-Flots',
+  intro: 'Un studio à deux pas du sable, un appartement sur le canal : Sud Signature prend en charge votre location saisonnière à Palavas, de l’annonce au dernier coup de balai.',
+  image: { src: ambiance.palavasCouchant.src, alt: ambiance.palavasCouchant.alt, legende: `Photo d’ambiance : ${ambiance.palavasCouchant.auteur}, Unsplash` },
+  reperes: {
+    titre: 'Deux rives, un canal et la mer',
+    lead: 'À Palavas-les-Flots, un logement sur deux est une résidence secondaire (Insee, recensement 2023). Tous n’offrent pas le même séjour.',
+    items: [
+      { nom: 'Rive gauche', texte: 'Le cœur du village : ses ruelles, ses boutiques et les terrasses des quais. On y vient pour l’ambiance et pour tout faire à pied.' },
+      { nom: 'Rive droite', texte: 'Le port de plaisance et le phare de la Méditerranée, un ancien château d’eau devenu belvédère, avec vue à 360 degrés.' },
+      { nom: 'Les plages', texte: 'Environ 7 km de sable fin de part et d’autre du canal, des Roquilles au Prévost.' },
+      { nom: 'Les étangs', texte: 'Derrière la station, des zones naturelles protégées, pour les promeneurs et les amateurs d’oiseaux.' },
+    ],
+  },
+  services: { titre: 'Votre logement prêt, même un samedi d’août', lead: 'Quand les départs et les arrivées se suivent le même jour, l’organisation fait tout.' },
+  zone: { titre: 'Palavas et les communes voisines', lead: 'Notre siège est à Lunel. Notre zone couvre aussi Mauguio, Montpellier, La Grande-Motte et Aigues-Mortes.' },
+  faq: {
+    titre: 'Questions des propriétaires palavasiens',
+    questions: [
+      {
+        question: 'Je veux garder mon logement en août : est-ce possible ?',
+        reponse: 'Oui. Vous réservez vos semaines avant l’ouverture du calendrier. Sachez seulement que juillet et août sont les mois les plus demandés : nous regardons avec vous ce que cela change pour le reste de l’année.',
+      },
+      {
+        question: 'Mon studio est petit : est-ce un frein ?',
+        reponse: 'Pas en bord de mer, où l’on vit beaucoup dehors. Un bon couchage, des rangements et une description honnête de la surface comptent davantage que quelques mètres carrés.',
+      },
+      {
+        question: 'Les voyageurs peuvent-ils venir sans voiture ?',
+        reponse: 'Oui. La ligne 3 du tramway relie Montpellier à Pérols, puis un bus rejoint Palavas. Nous conseillons d’expliquer ce trajet dans l’annonce : il rassure ceux qui arrivent en train.',
+      },
+      {
+        question: 'Quelles démarches pour louer un meublé à Palavas-les-Flots ?',
+        reponse: 'Le logement se déclare auprès de la commune, dont le service de la taxe de séjour se trouve à l’office de tourisme. Si un numéro d’enregistrement vous est remis, il doit apparaître sur vos annonces. Pour une résidence secondaire, demandez aussi en mairie si une autorisation est nécessaire.',
+      },
+    ],
+  },
+  cta: { titre: 'Et si votre logement de Palavas servait aussi quand vous n’y êtes pas ?', texte: 'Donnez-nous l’adresse et les semaines que vous gardez : nous revenons vers vous sous 24 à 48 h.' },
+};
+
+export const uzes: Ville = {
+  nom: 'Uzès',
+  slug: 'conciergerie-uzes',
+  title: 'Conciergerie à Uzès : gîtes et maisons | Sud Signature',
+  description: 'Conciergerie à Uzès : Sud Signature gère votre appartement, maison de village ou gîte en location saisonnière, de l’accueil au ménage et au linge.',
+  titre: 'Conciergerie de location saisonnière à Uzès',
+  intro: 'Un appartement près de la place aux Herbes, une maison de village, un gîte dans la campagne : Sud Signature vous aide à recevoir des voyageurs à Uzès sans tout porter seul.',
+  reperes: {
+    titre: 'Ce que l’on vient chercher à Uzès',
+    lead: 'Une ville d’art et d’histoire à taille humaine, que l’on parcourt à pied et où l’on aime prendre son temps.',
+    items: [
+      { nom: 'La place aux Herbes', texte: 'Ses arcades, ses terrasses et ses marchés : le cœur de la ville, et l’adresse que les voyageurs regardent en premier.' },
+      { nom: 'Le Duché', texte: 'Le château des ducs d’Uzès, qui se visite. En 1565, la ville est devenue le premier duché de France.' },
+      { nom: 'La tour Fenestrelle', texte: 'Le clocher rond de la cathédrale, seul de son genre connu en France pour l’époque romane.' },
+      { nom: 'La vallée de l’Eure', texte: 'En contrebas du parc du Duché, une promenade au vert à deux pas des rues anciennes.' },
+      { nom: 'Le pont du Gard', texte: 'À une demi-heure environ en bus : un but d’excursion tout trouvé.' },
+    ],
+  },
+  services: { titre: 'Ce que nous pouvons gérer pour vous à Uzès', lead: 'Une maison demande plus qu’un studio. Nous définissons ensemble la liste des tâches, puis qui fait quoi.' },
+  zone: { titre: 'Entre Nîmes, Alès et le pont du Gard', lead: 'Notre siège est à Lunel et notre zone s’étend dans le Gard : Nîmes, Sommières, Alès, Anduze et Uzès.' },
+  faq: {
+    titre: 'Questions des propriétaires uzétiens',
+    questions: [
+      {
+        question: 'Uzès est loin de votre siège : comment vous organisez-vous ?',
+        reponse: 'C’est le premier point que nous abordons. Selon le logement et le nombre de séjours prévus, nous vous disons dès le premier échange si nous pouvons assurer les arrivées, le ménage et le linge dans de bonnes conditions.',
+      },
+      {
+        question: 'Gérez-vous aussi les gîtes et les maisons à la campagne ?',
+        reponse: 'Nous étudions chaque demande. Indiquez-nous la surface, le nombre de couchages, la présence d’un jardin ou d’une piscine et les personnes qui s’en occupent déjà : l’étude part de là.',
+      },
+      {
+        question: 'Faut-il louer à la nuit ou à la semaine ?',
+        reponse: 'Un appartement du centre se prête aux séjours de deux ou trois nuits. Une grande maison se loue souvent plus longtemps, avec moins de ménages et moins d’allées et venues. La durée minimale peut changer selon la saison.',
+      },
+      {
+        question: 'Quelles démarches pour louer un meublé de tourisme à Uzès ?',
+        reponse: 'Le logement se déclare en mairie, et la taxe de séjour dépend de la communauté de communes Pays d’Uzès. Fin 2026, sa plateforme indiquait que le numéro d’enregistrement ne s’appliquait pas encore à la commune. Un service national doit changer cela en 2027.',
+      },
+    ],
+  },
+  cta: { titre: 'Une maison à Uzès, et trop peu de temps pour elle ?', texte: 'Racontez-nous le lieu et ce que vous aimeriez déléguer : nous vous répondons sous 24 à 48 h.' },
 };

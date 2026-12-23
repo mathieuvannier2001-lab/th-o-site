@@ -1,0 +1,69 @@
+---
+// Règles de la location de tourisme à Montpellier, selon la situation du logement.
+// Vérifiées le 2026-12-23 par extraits des pages de la Ville et de la Métropole. À revoir chaque année.
+const regles = [
+  {
+    titre: 'Résidence principale',
+    chiffre: '90 jours',
+    legende: 'de location par année civile, au plus',
+    points: [
+      'Le plafond est de 90 jours depuis le 1er janvier 2026. Il était de 120 jours auparavant.',
+      'Dans cette limite, louer votre logement entier ne demande pas d’autorisation de changement d’usage.',
+    ],
+  },
+  {
+    titre: 'Résidence secondaire',
+    chiffre: '1 autorisation',
+    legende: 'de changement d’usage, avant la première location',
+    points: [
+      'L’autorisation temporaire sans compensation est réservée aux personnes physiques. Elle vaut 4 ans, sans reconduction.',
+      'Dans la zone à quota, pour l’essentiel le centre-ville, leur nombre est limité à 770, autorisations déjà accordées comprises.',
+      'Au-delà, il faut une compensation : transformer un autre local en logement.',
+      'Le logement doit avoir un diagnostic énergétique classé de A à E.',
+    ],
+  },
+];
+const sources = [
+  { libelle: 'Règlement du changement d’usage, version modifiée', href: 'https://www.montpellier.fr/sites/default/files/2025-10/R%C3%A9glement_chgt_usage_3M_Modifi%C3%A9%20II.pdf' },
+  { libelle: 'Conseil de Métropole du 14 octobre 2025', href: 'https://encommun.montpellier.fr/node/5643/printable/print' },
+  { libelle: 'Demander un numéro d’enregistrement', href: 'https://taxedesejour.montpellier3m.fr/' },
+];
+---
+<section class="section" aria-labelledby="regles-titre">
+  <div class="conteneur">
+    <div class="entete-section">
+      <h2 id="regles-titre">Ce que Montpellier autorise, selon votre logement</h2>
+      <p class="lead">La Ville a durci ses règles en 2026. Avant de parler d’annonce ou de prix, c’est la première chose à vérifier.</p>
+    </div>
+    <div class="regles">
+      {regles.map((regle) => (
+        <article>
+          <h3>{regle.titre}</h3>
+          <p class="regles__chiffre">{regle.chiffre}</p>
+          <p class="regles__legende">{regle.legende}</p>
+          <ul>{regle.points.map((point) => <li>{point}</li>)}</ul>
+        </article>
+      ))}
+    </div>
+    <div class="regles__commun">
+      <p><strong>Dans les deux cas</strong>, un numéro d’enregistrement est obligatoire et doit figurer sur chaque annonce. Si votre immeuble est en copropriété, son règlement peut aussi interdire la location touristique.</p>
+      <p class="regles__sources">
+        Règles relevées en décembre 2026, à confirmer auprès de la Ville pour votre projet. Sources :{' '}
+        {sources.map((s, i) => <>{i > 0 && ' ; '}<a href={s.href} target="_blank" rel="noopener">{s.libelle}</a></>)}.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .regles { display: grid; gap: 1.5rem; }
+  .regles article { padding: clamp(1.75rem, 1.25rem + 2vw, 3rem); border: 1px solid var(--sable); border-radius: var(--rayon); display: grid; align-content: start; }
+  .regles h3 { font-size: 1.35rem; color: var(--bronze); }
+  .regles__chiffre { margin-top: 1.25rem; font-family: var(--f-titre); font-size: clamp(2.1rem, 1.6rem + 2vw, 3.1rem); line-height: 1.1; }
+  .regles__legende { margin-top: 0.4rem; color: var(--gris-pierre); }
+  .regles ul { list-style: none; padding: 1.25rem 0 0; margin-top: 1.5rem; border-top: var(--filet); display: grid; gap: 0.85rem; color: var(--encre-douce); }
+  .regles__commun { display: grid; gap: 1rem; margin-top: 2rem; max-width: 54rem; }
+  .regles__commun strong { font-weight: 500; }
+  .regles__sources { font-size: var(--t-petit); color: var(--gris-pierre); }
+  @media (min-width: 760px) { .regles { grid-template-columns: 1fr 1fr; } }
+</style>

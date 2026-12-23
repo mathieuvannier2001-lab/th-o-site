@@ -1,5 +1,26 @@
 ---
 import PageVille from '../components/PageVille.astro';
+import ReglesMontpellier from '../components/ReglesMontpellier.astro';
+import Reperes from '../components/Reperes.astro';
 import { montpellier } from '../data/villes';
+
+// Mois des éditions 2026, relevés sur montpellier.fr le 2026-12-23.
+const annee = [
+  { nom: 'Mai', texte: 'La Comédie du Livre et le FISE, le festival de sports urbains des berges du Lez.' },
+  { nom: 'Juin', texte: 'Le Printemps des Comédiens, puis Montpellier Danse, qui se prolonge début juillet.' },
+  { nom: 'Juillet', texte: 'Le Festival Radio France Occitanie Montpellier, et les vacanciers qui partagent leur séjour entre la ville et les plages.' },
+  { nom: 'Octobre', texte: 'Cinemed, le festival du cinéma méditerranéen, peu après la rentrée universitaire.' },
+  { nom: 'Toute l’année', texte: 'Les congrès, les déplacements professionnels, les visites à un étudiant ou à un proche hospitalisé : des séjours qui ne dépendent pas de la météo.' },
+];
 ---
-<PageVille ville={montpellier} />
+<PageVille ville={montpellier}>
+  <ReglesMontpellier slot="repere" />
+  <Reperes
+    slot="suite"
+    id="annee-titre"
+    titre="Une année à Montpellier, mois par mois"
+    lead="Avec 90 jours au plus pour une résidence principale, mieux vaut choisir ses dates. Voici celles qui comptent."
+    items={annee}
+    fond="pierre"
+  />
+</PageVille>

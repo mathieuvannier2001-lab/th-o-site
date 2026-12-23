@@ -41,6 +41,8 @@ test('les titres reprennent les expressions locales du cahier des charges', asyn
     '/conciergerie-lunel': /^Conciergerie à Lunel/,
     '/conciergerie-la-grande-motte': /^Conciergerie à La Grande-Motte/,
     '/conciergerie-nimes': /^Conciergerie Airbnb à Nîmes/,
+    '/conciergerie-palavas-les-flots': /^Conciergerie à Palavas-les-Flots/,
+    '/conciergerie-uzes': /^Conciergerie à Uzès/,
     '/proprietaires': /^Gestion de location saisonnière Montpellier/,
     '/logements': /^Location courte durée près de Montpellier/,
   };

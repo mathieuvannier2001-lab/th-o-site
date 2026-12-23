@@ -1,0 +1,44 @@
+---
+// Un propos à gauche, trois ou quatre points illustrés à droite (pages locales).
+import Icone from './Icone.astro';
+import type { NomIcone } from './icones';
+interface Props {
+  id: string;
+  titre: string;
+  lead: string;
+  note?: string;
+  points: readonly { icone: NomIcone; titre: string; texte: string }[];
+}
+const { id, titre, lead, note, points } = Astro.props;
+---
+<section class="section" aria-labelledby={id}>
+  <div class="conteneur liste-icones">
+    <div class="entete-section">
+      <h2 id={id}>{titre}</h2>
+      <p class="lead">{lead}</p>
+      {note && <p class="note-maquette">{note}</p>}
+    </div>
+    <ul role="list">
+      {points.map((point) => (
+        <li>
+          <Icone nom={point.icone} taille={28} trait={1.2} />
+          <div>
+            <h3>{point.titre}</h3>
+            <p>{point.texte}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .liste-icones { display: grid; gap: 1rem 5rem; }
+  .entete-section { align-content: start; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; align-content: center; }
+  li { display: grid; grid-template-columns: 2.75rem 1fr; gap: 1rem; }
+  li :global(svg) { color: var(--bronze); margin-top: 0.15rem; }
+  h3 { font-size: 1.35rem; }
+  li p { margin-top: 0.35rem; color: var(--encre-douce); }
+  @media (min-width: 960px) { .liste-icones { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); } }
+</style>

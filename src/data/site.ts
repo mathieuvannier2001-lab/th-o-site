@@ -76,13 +76,13 @@ export const secteurs: { ville: Secteur; titre: string }[] = [
 
 export const communes: Commune[] = [
   { nom: 'Montpellier', slug: 'conciergerie-montpellier', secteur: 'Montpellier', lat: 43.6109, lon: 3.8772 },
-  { nom: 'Palavas-les-Flots', secteur: 'Montpellier', lat: 43.5286, lon: 3.9286 },
+  { nom: 'Palavas-les-Flots', slug: 'conciergerie-palavas-les-flots', secteur: 'Montpellier', lat: 43.5286, lon: 3.9286 },
   { nom: 'La Grande-Motte', slug: 'conciergerie-la-grande-motte', secteur: 'Montpellier', lat: 43.5614, lon: 4.085 },
   { nom: 'Mauguio', secteur: 'Montpellier', lat: 43.6164, lon: 4.0083 },
   { nom: 'Lunel', slug: 'conciergerie-lunel', secteur: 'Montpellier', lat: 43.6753, lon: 4.1361 },
   { nom: 'Nîmes', slug: 'conciergerie-nimes', secteur: 'Nîmes', lat: 43.8367, lon: 4.3601 },
   { nom: 'Sommières', secteur: 'Nîmes', lat: 43.7836, lon: 4.0897 },
-  { nom: 'Uzès', secteur: 'Nîmes', lat: 44.0121, lon: 4.4197 },
+  { nom: 'Uzès', slug: 'conciergerie-uzes', secteur: 'Nîmes', lat: 44.0121, lon: 4.4197 },
   { nom: 'Aigues-Mortes', secteur: 'Nîmes', lat: 43.5668, lon: 4.1909 },
   { nom: 'Alès', secteur: 'Alès', lat: 44.1249, lon: 4.0808 },
   { nom: 'Anduze', secteur: 'Alès', lat: 44.0536, lon: 3.9857 },

@@ -24,6 +24,8 @@ export const VILLES = {
   '/conciergerie-lunel': 'Lunel',
   '/conciergerie-la-grande-motte': 'La Grande-Motte',
   '/conciergerie-nimes': 'Nîmes',
+  '/conciergerie-palavas-les-flots': 'Palavas-les-Flots',
+  '/conciergerie-uzes': 'Uzès',
 };
 
 /** Guides pratiques pour les propriétaires. */

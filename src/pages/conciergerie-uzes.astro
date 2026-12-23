@@ -1,0 +1,38 @@
+---
+import PageVille from '../components/PageVille.astro';
+import ListeIcones from '../components/ListeIcones.astro';
+import Reperes from '../components/Reperes.astro';
+import { uzes } from '../data/villes';
+
+const biens = [
+  { icone: 'logement', titre: 'L’appartement du centre', texte: 'Tout se fait à pied. Précisez l’étage, l’escalier et l’endroit où laisser la voiture : ce sont les premières questions d’un voyageur.' },
+  { icone: 'maison', titre: 'La maison de village', texte: 'Des murs épais, une terrasse, parfois plusieurs niveaux. Elle attire familles et amis pour plusieurs nuits : le linge et le couchage se prévoient en conséquence.' },
+  { icone: 'soin', titre: 'Le mas ou la maison avec piscine', texte: 'Jardin, bassin, accès : l’entretien ne s’arrête pas au ménage. Une piscine enterrée doit aussi avoir un dispositif de sécurité conforme.' },
+] as const;
+
+// Relevé sur les sites de la ville et de l'office de tourisme le 2026-12-23.
+const annee = [
+  { nom: 'Chaque semaine', texte: 'Le marché des producteurs le mercredi et le grand marché du samedi, sur la place aux Herbes.' },
+  { nom: 'Juin', texte: 'La foire à l’ail, en fin de mois, sur l’esplanade.' },
+  { nom: 'Juillet', texte: 'Les Nuits musicales, avec des concerts le soir dans la cour du Duché.' },
+  { nom: 'Printemps et automne', texte: 'Des visiteurs qui préfèrent la pierre et les marchés à la foule de l’été, le temps d’un long week-end.' },
+];
+---
+<PageVille ville={uzes}>
+  <ListeIcones
+    slot="repere"
+    id="biens-titre"
+    titre="Appartement, maison de village ou mas : trois façons d’accueillir"
+    lead="À Uzès, plus d’un logement sur cinq est une résidence secondaire. Chaque type de bien demande sa propre organisation."
+    note="Source : Insee, recensement 2023, résidences secondaires et logements occasionnels (22,7 %)."
+    points={biens}
+  />
+  <Reperes
+    slot="suite"
+    id="annee-titre"
+    titre="Uzès au rythme de ses marchés"
+    lead="Un samedi de marché ou un soir de concert ne se remplit pas comme un mardi d’hiver : le calendrier en tient compte."
+    items={annee}
+    fond="pierre"
+  />
+</PageVille>
