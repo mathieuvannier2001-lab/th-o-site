@@ -5,22 +5,8 @@ import ArchImage from '../components/ArchImage.astro';
 import Icone from '../components/Icone.astro';
 import CtaFinal from '../components/CtaFinal.astro';
 import { services } from '../data/services';
-import { ambiance } from '../data/credits';
-import sejourCanape from '../assets/logements/appartement/sejour-canape.jpg';
+import { visuelsServices } from '../data/visuels-services';
 import studio from '../assets/logements/studio/ambiance.jpg';
-import coinRepas from '../assets/logements/appartement/coin-repas.jpg';
-import cafe from '../assets/logements/appartement/detail-cafe.jpg';
-import litServiettes from '../assets/logements/appartement/chambre-niche.jpg';
-import coinRepasSejour from '../assets/logements/appartement/coin-repas-sejour.jpg';
-
-const visuels: Record<string, { src: ImageMetadata; alt: string }> = {
-  commercialisation: { src: sejourCanape, alt: 'Séjour mis en valeur pour une annonce : canapé clair, coussins et tableaux' },
-  reservations: { src: coinRepas, alt: 'Coin repas dressé avec sets de table, prêt pour l’arrivée des voyageurs' },
-  accueil: { src: cafe, alt: 'Machine à café et capsules mises à disposition des voyageurs' },
-  entretien: { src: litServiettes, alt: 'Lit fait aux tons sable, plaid et serviettes pliées, prêt pour l’arrivée' },
-  tarification: { src: ambiance.grandeMotte.src, alt: ambiance.grandeMotte.alt },
-  conseil: { src: coinRepasSejour, alt: 'Table dressée et séjour d’un appartement prêt à être loué' },
-};
 ---
 <BaseLayout
   title="Services de conciergerie courte durée | Sud Signature"
@@ -28,38 +14,52 @@ const visuels: Record<string, { src: ImageMetadata; alt: string }> = {
 >
   <PageHero
     titre="Nos services de conciergerie, de l’annonce au départ des voyageurs."
-    intro="Six services complémentaires pour gérer votre location à Montpellier, Nîmes, Alès et alentours. Vous choisissez ceux dont vous avez besoin."
+    intro="Six services complémentaires pour gérer votre location à Montpellier, Nîmes, Alès et alentours. Ajoutez ceux dont vous avez besoin : ils composent votre étude."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Nos services' }]}
     image={studio}
+    position="52% 50%"
     alt="Studio préparé pour une arrivée : lit fait, serviettes roulées et suspensions allumées"
   >
     <a class="bouton" href="/proprietaires#etude">Demander une étude personnalisée</a>
   </PageHero>
 
-  <div class="services">
-    {services.map((service, i) => (
-      <section class:list={['service', { 'service--inverse': i % 2 === 1, 'section--pierre': i % 2 === 1 }]} id={service.slug} aria-labelledby={`${service.slug}-titre`}>
-        <div class="conteneur service__grille">
-          <figure class="service__image">
-            <ArchImage src={visuels[service.slug].src} alt={visuels[service.slug].alt} sizes="(min-width: 960px) 30vw, 80vw" ratio="4 / 5" parallaxe />
+  <nav class="conteneur sommaire" aria-label="Les six services">
+    <ul role="list">
+      {services.map((service) => <li><a href={`#${service.slug}`}>{service.titre}</a></li>)}
+    </ul>
+  </nav>
+
+  <!-- Sur grand écran, chaque photo reste en scène et la suivante vient se poser dessus (position: sticky,
+       toutes dans la même colonne jusqu'à la dernière rangée). -->
+  <div class="conteneur services" style={`--rangees: ${services.length}`}>
+    {services.map((service, i) => {
+      const visuel = visuelsServices[service.slug];
+      return (
+        <Fragment>
+          <figure class="service__image" style={`--rang: ${i + 1}`}>
+            <ArchImage src={visuel.src} alt={visuel.alt} position={visuel.position} sizes="(min-width: 960px) 38vw, 92vw" ratio="4 / 5" revele={i === 0} />
           </figure>
-          <div class="service__texte">
-            <Icone nom={service.icone} taille={32} trait={1.15} class="service__icone" />
-            <h2 id={`${service.slug}-titre`}>{service.titre}</h2>
+          <div class="service__texte" id={service.slug} style={`--rang: ${i + 1}`}>
+            <Icone nom={service.icone} taille={34} trait={1.1} class="service__icone" />
+            <h2>{service.titre}</h2>
             <p class="lead">{service.resume}</p>
             <ul class="liste-coches" role="list">
               {service.details.map((detail) => <li><Icone nom="coche" taille={18} /> {detail}</li>)}
             </ul>
             {service.slug === 'conseil' && <p><a class="lien-fleche" href="/classement-meuble-tourisme">Lire le guide du classement en meublé de tourisme</a></p>}
+            <button class="bouton bouton--clair service__ajout" type="button" data-service={service.slug} aria-pressed="false">
+              <Icone nom="coche" taille={18} class="service__fait" />
+              <span><span data-libelle>Ajouter à mon étude</span><span class="sr-only"> : {service.titre}</span></span>
+            </button>
           </div>
-        </div>
-      </section>
-    ))}
+        </Fragment>
+      );
+    })}
   </div>
 
-  <section class="section perimetre" aria-labelledby="perimetre-titre">
+  <section class="section section--sable perimetre" aria-labelledby="perimetre-titre">
     <div class="conteneur perimetre__ligne">
-      <h2 id="perimetre-titre">Un accompagnement défini ensemble</h2>
+      <h2 id="perimetre-titre" class="encre-au-fil">Un accompagnement défini ensemble</h2>
       <p>
         Les services retenus, l’accueil des voyageurs et la tarification dynamique se décident avec vous. Les loyers vous sont versés directement par les plateformes.{' '}
         <a href="/tarif-conciergerie-airbnb">Comprendre le tarif d’une conciergerie</a>.
@@ -74,20 +74,118 @@ const visuels: Record<string, { src: ImageMetadata; alt: string }> = {
     <a class="bouton bouton--champagne" href="/proprietaires#etude">Demander une étude personnalisée</a>
     <a class="bouton bouton--ligne-nuit" href="/contact">Nous écrire</a>
   </CtaFinal>
+
+  <div class="choix-barre" role="region" aria-label="Mon étude" hidden>
+    <p aria-live="polite"><span class="choix-barre__nombre" data-nombre></span> <span class="choix-barre__noms" data-noms></span></p>
+    <a class="bouton bouton--champagne" href="/proprietaires#etude">Demander mon étude</a>
+  </div>
 </BaseLayout>
 
-<style>
-  .service { padding-block: clamp(3.5rem, 2.5rem + 4vw, 6.5rem); }
-  .service__grille { display: grid; gap: 2.5rem 5rem; align-items: center; }
-  .service__image { display: grid; gap: 0.75rem; width: min(100%, 26rem); }
-  .service__image figcaption { font-size: var(--t-mini); }
-  .service__texte { display: grid; gap: 1.1rem; max-width: 34rem; }
-  .service__texte :global(.service__icone) { color: var(--bronze); }
-  .service__texte .liste-coches { margin-top: 0.5rem; }
-  @media (min-width: 960px) {
-    .service__grille { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
-    .service--inverse .service__image { order: 2; justify-self: end; }
+<script>
+  import { ecrireChoix, lireChoix } from '../scripts/choix-services';
+
+  const boutons = [...document.querySelectorAll<HTMLButtonElement>('button[data-service]')];
+  const barre = document.querySelector<HTMLElement>('.choix-barre');
+  const nombre = barre?.querySelector<HTMLElement>('[data-nombre]');
+  const noms = barre?.querySelector<HTMLElement>('[data-noms]');
+  let choix = lireChoix().filter((slug) => boutons.some((bouton) => bouton.dataset.service === slug));
+
+  const afficher = () => {
+    const titres: string[] = [];
+    for (const bouton of boutons) {
+      const pris = choix.includes(bouton.dataset.service!);
+      bouton.setAttribute('aria-pressed', String(pris));
+      bouton.querySelector('[data-libelle]')!.textContent = pris ? 'Ajouté à mon étude' : 'Ajouter à mon étude';
+      if (pris) titres.push(bouton.closest('.service__texte')!.querySelector('h2')!.textContent!.trim());
+    }
+    if (!barre || !nombre || !noms) return;
+    barre.hidden = choix.length === 0;
+    document.body.classList.toggle('avec-choix', choix.length > 0);
+    if (choix.length) {
+      nombre.textContent = choix.length === 1 ? '1 service choisi' : `${choix.length} services choisis`;
+      noms.textContent = titres.join(', ');
+    }
+  };
+  for (const bouton of boutons) {
+    bouton.addEventListener('click', () => {
+      const slug = bouton.dataset.service!;
+      choix = choix.includes(slug) ? choix.filter((autre) => autre !== slug) : [...choix, slug];
+      ecrireChoix(choix);
+      afficher();
+    });
   }
-  .perimetre__ligne { display: grid; gap: 1.25rem; max-width: 48rem; }
-  .perimetre__ligne p { color: var(--encre-douce); }
+  afficher();
+  // Retour par le bouton « précédent » : le choix a pu changer dans le formulaire.
+  addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    choix = lireChoix();
+    afficher();
+  });
+</script>
+
+<style>
+  .sommaire ul {
+    list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem clamp(1.5rem, 3vw, 2.75rem);
+    padding-block: 1.25rem; border-block: var(--filet);
+  }
+  .sommaire { margin-top: 1.5rem; }
+  /* Au doigt, les six services tiennent sur une ligne qui défile. */
+  @media (max-width: 959.98px) {
+    .sommaire { width: 100%; padding: 0; }
+    .sommaire ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-inline: var(--gouttiere); }
+    .sommaire li { flex: none; }
+  }
+  .sommaire a { display: inline-block; padding-block: 0.55rem; text-decoration: none; font-weight: 500;
+    background: linear-gradient(var(--champagne), var(--champagne)) left bottom 0.35rem / 0 1px no-repeat; transition: background-size 0.45s var(--ease-sortie); }
+  .sommaire a:hover { background-size: 100% 1px; }
+
+  .services { padding-block: clamp(2.5rem, 5vw, 5rem) var(--section); display: grid; gap: 2rem; }
+  .service__image { position: relative; }
+  .service__image :global(.cadre) { background: var(--sable-clair); }
+  .service__texte { display: grid; gap: 1.2rem; justify-items: start; align-content: center; scroll-margin-top: calc(var(--header-h) + 1.5rem); }
+  .service__texte > * { max-width: 34rem; }
+  .service__texte h2 { font-size: clamp(2.1rem, 1.2rem + 3vw, 4rem); line-height: 1.04; }
+  .service__texte :global(.service__icone) { color: var(--bronze); }
+  .service__texte .liste-coches { margin-top: 0.25rem; }
+  :global(html:not(.js)) .service__ajout { display: none; }
+  .service__ajout { margin-top: 0.6rem; }
+  .service__ajout :global(.service__fait) { width: 0; opacity: 0; margin-right: -0.6rem; transition: width 0.35s var(--ease-sortie), opacity 0.25s var(--ease), margin 0.35s var(--ease-sortie); }
+  .service__ajout[aria-pressed='true'] { --fond: var(--encre); --texte: var(--chaux); }
+  .service__ajout[aria-pressed='true'] :global(.service__fait) { width: 18px; opacity: 1; margin-right: 0; }
+
+  @media (max-width: 959.98px) {
+    .service__image { --ratio-force: 1 / 1.02; }
+    .service__texte { padding-bottom: clamp(2.5rem, 9vw, 4.5rem); }
+    .service__texte:last-of-type { padding-bottom: 0; }
+  }
+  @media (min-width: 960px) {
+    .services { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); grid-template-rows: repeat(var(--rangees), auto); gap: 0 clamp(3rem, 7vw, 8rem); }
+    .service__texte { grid-area: var(--rang) / 1; min-height: 86vh; }
+    .service__image {
+      --hauteur: min(calc(100vh - var(--header-h) - 5rem), 44rem); --ratio-force: auto;
+      grid-area: var(--rang) / 2 / -1 / 3; align-self: start; position: sticky; top: calc(var(--header-h) + 2.5rem);
+      height: var(--hauteur); margin-block: calc((86vh - var(--hauteur)) / 2);
+      border-radius: var(--arche); box-shadow: 0 0 0 0.6rem var(--chaux);
+    }
+    .service__image :global(.cadre) { height: 100%; }
+  }
+
+  .perimetre__ligne { display: grid; gap: 1.5rem; max-width: 56rem; margin-inline: auto; text-align: center; justify-items: center; }
+  .perimetre__ligne p { color: var(--encre-douce); max-width: 40rem; font-size: var(--t-lead); line-height: 1.55; }
+
+  /* Récapitulatif du choix, au bas de l'écran. */
+  .choix-barre {
+    position: fixed; z-index: 45; inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.8rem max(var(--gouttiere), calc((100% - var(--largeur)) / 2)) calc(0.8rem + env(safe-area-inset-bottom));
+    background: var(--nuit-douce); color: var(--ivoire);
+  }
+  .choix-barre p { display: grid; line-height: 1.35; min-width: 0; }
+  .choix-barre__nombre { font-weight: 500; }
+  .choix-barre__noms { font-size: var(--t-petit); color: rgb(245 239 228 / 0.75); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .choix-barre .bouton { flex: none; }
+  .choix-barre :focus-visible { outline-color: var(--champagne); }
+  @media (prefers-reduced-motion: no-preference) { .choix-barre { animation: barre-monte 0.45s var(--ease-sortie); } }
+  @keyframes barre-monte { from { transform: translateY(100%); } }
+  :global(body.avec-choix) { --decalage-bas: 5rem; }
+  :global(body.avec-choix .site-footer) { padding-bottom: 7rem; }
 </style>

@@ -1,0 +1,93 @@
+/* La lumière du Sud traverse une arche : fonds d'ouverture, rayons, clarté sous la main.
+   Les valeurs --x, --y et --soleil viennent de src/scripts/lumiere.ts ; sans elles, tout reste en place.
+   Animations liées au défilement : jamais le raccourci « animation: ». À la compression, il absorbe
+   animation-timeline et le navigateur ignore alors toute la ligne (tests/version-claire.spec.ts le surveille). */
+@property --soleil { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+/* 1. Ouverture : chaux à gauche (elle prolonge l'en-tête), sable à droite, fondu vers la suite de la page. */
+.ouverture-claire {
+  position: relative; isolation: isolate; overflow: clip;
+  background: linear-gradient(115deg, var(--chaux) 0 30%, #f1e9dc 72%, #eadfce);
+  transition: --soleil 0.9s var(--ease-sortie);
+}
+.ouverture-claire::after {
+  content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: min(46%, 24rem); pointer-events: none;
+  background: linear-gradient(transparent, rgb(240 230 215 / 0.35) 40%, rgb(240 230 215 / 0.85) 74%, var(--fondu) 94%);
+}
+/* Pages intérieures : le sable se fond dans la couleur de la section suivante (--suite). */
+.ouverture-claire--page::after {
+  height: min(38%, 17rem);
+  background: linear-gradient(transparent, color-mix(in srgb, var(--suite, var(--chaux)) 55%, transparent) 55%, var(--suite, var(--chaux)) 96%);
+}
+
+/* 2. Le soleil passe par l'arche et se couche sur le mur. Son angle suit la souris ; au doigt, le défilement. */
+.rayon {
+  position: absolute; z-index: -1; inset: 9% 62% -7% -78%; pointer-events: none;
+  border-radius: 999px 999px 0 0; transform: skewX(calc(27deg - var(--soleil) * 11deg)); transform-origin: bottom;
+  background: linear-gradient(to top, #fffdf6 6%, rgb(255 252 242 / 0.72) 55%, rgb(255 252 242 / 0.15));
+  filter: blur(7px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rayon { animation: rayon-entre 1.9s var(--ease-sortie) 0.35s backwards; }
+  @supports (animation-timeline: view()) {
+    @media (hover: none) {
+      .ouverture-claire { animation-name: soleil-descend; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: exit; }
+    }
+  }
+}
+@keyframes rayon-entre { from { opacity: 0; transform: skewX(2deg) scaleY(0.4); } }
+@keyframes soleil-descend { from { --soleil: -0.4; } to { --soleil: 1.5; } }
+
+/* 3. Arche au filet champagne, dont la photo se dissout dans le sable (ouverture des pages). */
+.arche-soleil { position: relative; }
+.arche-soleil__trait {
+  position: absolute; z-index: 1; inset: -0.7rem -0.7rem 0; pointer-events: none;
+  border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche);
+  -webkit-mask-image: linear-gradient(#000 62%, transparent 96%); mask-image: linear-gradient(#000 62%, transparent 96%);
+}
+.arche-soleil > .cadre { -webkit-mask-image: linear-gradient(#000 70%, transparent 99%); mask-image: linear-gradient(#000 70%, transparent 99%); }
+@media (max-width: 599px) { .arche-soleil__trait { inset: -0.4rem -0.4rem 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .arche-soleil__trait { animation: trait-trace 1.2s var(--ease-porte) 0.1s backwards; }
+}
+@keyframes trait-trace { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+/* 4. Clarté posée sous la main : [data-lumiere] s'éclaire là où l'on pointe. */
+[data-lumiere] { position: relative; }
+@media (hover: hover) {
+  [data-lumiere]::before {
+    content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle var(--halo, 15rem) at var(--x, 50%) var(--y, 30%), var(--clarte, rgb(255 246 222 / 0.95)), transparent);
+    transition: opacity 0.5s var(--ease);
+  }
+  [data-lumiere]:hover::before { opacity: 1; }
+}
+
+/* 5. Les grandes phrases passent du sable à l'encre à mesure qu'on les lit. */
+.encre-au-fil { color: var(--encre); }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (animation-timeline: view()) and ((background-clip: text) or (-webkit-background-clip: text)) {
+    .encre-au-fil {
+      color: transparent; padding-block: 0.08em 0.16em; margin-block: -0.08em -0.16em;
+      background: linear-gradient(170deg, var(--encre) 42%, #cdbb9d 58%) 0 100% / 100% 260% no-repeat;
+      -webkit-background-clip: text; background-clip: text;
+      animation-name: encrer; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 45% cover 44%;
+    }
+    .encre-au-fil::selection { color: var(--encre); }
+  }
+}
+@keyframes encrer { from { background-position: 0 100%; } to { background-position: 0 0; } }
+
+/* 6. Disque « Voir » : suit la souris sur les grandes photos (créé par le script, ordinateur seulement). */
+.disque-voir {
+  position: fixed; z-index: 45; top: 0; left: 0; display: grid; place-items: center; width: 6rem; height: 6rem;
+  margin: -3rem 0 0 -3rem; border-radius: 50%; pointer-events: none; opacity: 0; scale: 0.4;
+  background: var(--champagne); color: var(--nuit); font: 500 1rem/1 var(--f-texte); letter-spacing: 0.01em;
+  transition: opacity 0.25s var(--ease), scale 0.45s var(--ease-sortie);
+}
+.disque-voir[data-visible] { opacity: 1; scale: 1; }
+
+@media print {
+  .rayon, .disque-voir { display: none; }
+  .encre-au-fil { color: #000; background: none; }
+}

@@ -1,11 +1,12 @@
 // Prépare les photos d'origine envoyées par Sud Signature (archive iCloud « Images.zip »).
-// Redressement, couleurs ramenées en sRGB, 1600 × 2133 px, métadonnées retirées
+// Redressement, lumière du site (scripts/lumiere.mjs), couleurs en sRGB, 1600 × 2133 px, métadonnées retirées
 // (date, appareil, géolocalisation), nom explicite par logement ; médaillon détouré depuis le logo.
 // Usage : node scripts/prepare-photos.mjs <dossier contenant image0.png et image1.jpeg … image19.jpeg>
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { interieur } from './lumiere.mjs';
 
 const source = process.argv[2];
 if (!source) throw new Error('Indiquer le dossier des photos reçues.');
@@ -25,9 +26,11 @@ for (const dossier of ['logements/appartement', 'logements/studio', 'brand']) {
 }
 await Promise.all(
   Object.entries(noms).map(([n, nom]) =>
-    sharp(join(source, `image${n}.jpeg`))
-      .rotate()
-      .resize({ width: 1600, height: 2134, fit: 'inside', withoutEnlargement: true })
+    interieur(
+      sharp(join(source, `image${n}.jpeg`))
+        .rotate()
+        .resize({ width: 1600, height: 2134, fit: 'inside', withoutEnlargement: true }),
+    )
       .jpeg({ quality: 84, mozjpeg: true })
       .toFile(join(assets, 'logements', `${nom}.jpg`)),
   ),

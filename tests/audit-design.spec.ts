@@ -113,7 +113,7 @@ test('« Découvrir aussi » avec un seul logement : la photo à gauche, le text
   await page.goto('/logements/appartement-travertin');
   const carte = page.locator('.fiche__autres .carte-logement');
   const photo = (await carte.locator('.cadre').boundingBox())!;
-  const texte = (await carte.locator('.carte-logement__texte').boundingBox())!;
+  const texte = (await carte.locator('.carte-logement__titre').boundingBox())!;
   expect(texte.x).toBeGreaterThan(photo.x + photo.width);
   expect(texte.y).toBeLessThan(photo.y + photo.height);
   expect((await carte.boundingBox())!.width).toBeGreaterThan(1000);

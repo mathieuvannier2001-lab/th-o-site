@@ -1,6 +1,7 @@
 ---
-// Flèches et compteur d'une frise qui défile au doigt sur téléphone (logements, avis).
+// Flèches et compteur d'une frise qui défile au doigt, à la souris ou au clavier (logements, avis).
 // La frise porte la classe « frise » et l'identifiant donné ici ; ses enfants directs sont les cartes.
+// Avec la classe « frise--telephone » (et telephone ici), elle ne défile que sur téléphone.
 import Icone from './Icone.astro';
 
 interface Props {
@@ -9,10 +10,12 @@ interface Props {
   /** Nom d'une carte, annoncé avec sa position : « Logement 1 sur 2 ». */
   nom: string;
   total: number;
+  /** Commandes utiles seulement sur téléphone. */
+  telephone?: boolean;
 }
-const { pour, nom, total } = Astro.props;
+const { pour, nom, total, telephone = false } = Astro.props;
 ---
-<div class="selection__commandes" data-nom={nom}>
+<div class:list={['selection__commandes', { 'selection__commandes--telephone': telephone }]} data-nom={nom}>
   <button class="selection__fleche" type="button" data-sens="-1" aria-controls={pour} aria-label={`${nom} précédent`} aria-disabled="true">
     <Icone nom="precedent" taille={20} />
   </button>
@@ -33,7 +36,7 @@ const { pour, nom, total } = Astro.props;
   }
 
   function relier(frise: HTMLElement, commandes: HTMLElement) {
-    const cartes = [...frise.children] as HTMLElement[];
+    const cartes = [...frise.children].filter((enfant) => !(enfant instanceof HTMLScriptElement)) as HTMLElement[];
     const position = commandes.querySelector<HTMLElement>('[data-position]');
     const annonce = commandes.querySelector<HTMLElement>('[data-annonce]');
     const fleches = [...commandes.querySelectorAll<HTMLButtonElement>('[data-sens]')];
@@ -78,6 +81,40 @@ const { pour, nom, total } = Astro.props;
         else frise.removeAttribute('tabindex');
       }).observe(frise);
     }
+    // À la souris, la frise se fait glisser ; en lâchant, elle se pose sur la carte suivante ou précédente.
+    let prise: { x: number; depart: number; index: number } | undefined;
+    let retour = 0;
+    const reposer = () => {
+      clearTimeout(retour);
+      frise.removeAttribute('data-glisse');
+    };
+    frise.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0 || frise.scrollWidth <= frise.clientWidth + 1) return;
+      if (event.target instanceof Element && event.target.closest('a, button')) return;
+      reposer();
+      prise = { x: event.clientX, depart: frise.scrollLeft, index: indexVisible() };
+    });
+    addEventListener('pointermove', (event) => {
+      if (!prise) return;
+      const ecart = event.clientX - prise.x;
+      if (Math.abs(ecart) > 4) frise.setAttribute('data-glisse', '');
+      if (frise.hasAttribute('data-glisse')) frise.scrollLeft = prise.depart - ecart;
+    });
+    const lacher = (event: PointerEvent) => {
+      if (!prise) return;
+      const { x, index } = prise;
+      const ecart = event.clientX - x;
+      prise = undefined;
+      if (!frise.hasAttribute('data-glisse')) return;
+      const pas = Math.abs(ecart) > 50 ? -Math.sign(ecart) : 0;
+      const cible = cartes[Math.min(cartes.length - 1, Math.max(0, index + pas))];
+      frise.scrollTo({ left: decalage(cible), behavior: mouvementReduit.matches ? 'auto' : 'smooth' });
+      // L'aimantation revient une fois la carte posée, sinon elle couperait le mouvement.
+      frise.addEventListener('scrollend', reposer, { once: true });
+      retour = window.setTimeout(reposer, 900);
+    };
+    addEventListener('pointerup', lacher);
+    addEventListener('pointercancel', lacher);
     let image = 0;
     frise.addEventListener('scroll', () => (image ||= requestAnimationFrame(() => ((image = 0), mettreAJour()))), { passive: true });
     mettreAJour();
@@ -87,40 +124,54 @@ const { pour, nom, total } = Astro.props;
 <style>
   .selection__commandes { display: none; }
 
-  /* Téléphone : les cartes défilent à l'horizontale, d'un bord à l'autre de l'écran ;
-     la suivante dépasse à droite pour inviter à glisser. */
+  /* Les cartes défilent à l'horizontale, d'un bord à l'autre de la section ; la suivante dépasse à droite
+     pour inviter à glisser. La section sert de mesure (100cqi) : 100vw compterait la barre de défilement. */
+  :global(section:has(.frise)) { container-type: inline-size; }
+  :global(.frise) {
+    --bord-frise: max(var(--gouttiere), calc((100cqi - var(--largeur)) / 2));
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--carte-frise, 82%);
+    gap: var(--ecart-frise, 1rem);
+    margin-inline: calc(50% - 50cqi);
+    padding-inline: var(--bord-frise);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--bord-frise);
+    scrollbar-width: none;
+  }
+  :global(.frise::-webkit-scrollbar) { display: none; }
+  :global(.frise > *) { scroll-snap-align: start; }
+  :global(.frise[data-glisse]) { scroll-snap-type: none; cursor: grabbing; -webkit-user-select: none; user-select: none; }
+
+  :global(.js) .selection__commandes {
+    display: flex; align-items: center; justify-content: var(--place-commandes, center); gap: 1.25rem; margin-top: 1.75rem;
+  }
   @media (max-width: 759.98px) {
-    :global(.frise) {
-      grid-auto-flow: column;
-      grid-auto-columns: 82%;
-      gap: 1rem;
-      margin-inline: calc(-1 * var(--gouttiere));
-      padding-inline: var(--gouttiere);
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scroll-snap-type: x mandatory;
-      scroll-padding-inline: var(--gouttiere);
-      scrollbar-width: none;
-    }
-    :global(.frise::-webkit-scrollbar) { display: none; }
-    :global(.frise > *) { scroll-snap-align: start; }
     /* Dans la frise, pas de parallaxe : elle défile déjà sous le doigt. */
     :global(.frise .cadre[data-parallaxe] img) { animation: none; scale: none; }
-
-    :global(.js) .selection__commandes {
-      display: flex; align-items: center; justify-content: center; gap: 1.25rem; margin-top: 1.5rem;
+  }
+  @media (min-width: 760px) {
+    :global(.frise--telephone) {
+      grid-auto-flow: row; grid-auto-columns: auto; gap: clamp(4rem, 9vw, 9rem);
+      margin-inline: 0; padding-inline: 0; overflow: visible; scroll-snap-type: none;
     }
-    .selection__fleche {
-      display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0;
-      border: 1px solid var(--champagne); border-radius: 50%; background: none; color: var(--encre);
-      cursor: pointer; transition: background-color 0.2s var(--ease), opacity 0.2s var(--ease), scale 0.15s var(--ease);
-    }
-    .selection__fleche:active { scale: 0.94; }
-    .selection__fleche[aria-disabled='true'] { opacity: 0.35; cursor: default; }
-    .selection__fleche[aria-disabled='true']:active { scale: none; }
-    .selection__compteur {
-      min-width: 3.5rem; text-align: center; font-family: var(--f-titre); font-size: 1.05rem;
-      font-variant-numeric: tabular-nums; letter-spacing: 0.06em;
-    }
+    :global(.js) .selection__commandes--telephone { display: none; }
+  }
+  .selection__fleche {
+    display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0;
+    border: 1px solid var(--bronze); border-radius: 50%; background: none; color: var(--encre);
+    cursor: pointer; transition: background-color 0.25s var(--ease), color 0.25s var(--ease), opacity 0.2s var(--ease), scale 0.15s var(--ease);
+  }
+  .selection__fleche:active { scale: 0.94; }
+  .selection__fleche[aria-disabled='true'] { opacity: 0.35; cursor: default; }
+  .selection__fleche[aria-disabled='true']:active { scale: none; }
+  @media (hover: hover) {
+    .selection__fleche:not([aria-disabled='true']):hover { background: var(--encre); color: var(--chaux); }
+  }
+  .selection__compteur {
+    min-width: 3.5rem; text-align: center; font-family: var(--f-titre); font-size: 1.05rem;
+    font-variant-numeric: tabular-nums; letter-spacing: 0.06em;
   }
 </style>

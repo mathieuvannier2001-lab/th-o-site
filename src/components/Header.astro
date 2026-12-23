@@ -104,7 +104,7 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
     const basculer = (ouvert: boolean) => {
       if (ouvert) {
         // Si l'en-tête glisse encore (compact ou non), il termine d'un coup : le panneau s'ouvre à sa place définitive.
-        for (const animation of entete.getAnimations()) animation.finish();
+        for (const animation of entete.getAnimations()) if (animation instanceof CSSTransition) animation.finish();
         placer();
       }
       bouton.setAttribute('aria-expanded', String(ouvert));
@@ -142,6 +142,16 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
     background: var(--chaux);
     border-bottom: var(--filet);
   }
+  /* Fil de lecture : le filet champagne avance avec la page. En haut de page, l'en-tête se fond dans l'ouverture. */
+  @supports (animation-timeline: scroll()) {
+    .site-header { animation-name: filet-arrive; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block); animation-range: 0 6rem; }
+    .site-header::after {
+      content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--champagne); pointer-events: none;
+      transform: scaleX(0); transform-origin: left; animation-name: fil-avance; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block);
+    }
+  }
+  @keyframes filet-arrive { from { border-bottom-color: transparent; } }
+  @keyframes fil-avance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   .site-header__barre {
     display: grid;
     /* Le logo cède la place au bouton Menu si le texte est très agrandi. */

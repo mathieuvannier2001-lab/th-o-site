@@ -4,6 +4,7 @@
 import Champ from './Champ.astro';
 import Icone from './Icone.astro';
 import '../styles/formulaires.css';
+import { services } from '../data/services';
 
 const reperes = ['Le logement', 'Vos coordonnées', 'Votre demande'];
 ---
@@ -31,6 +32,8 @@ const reperes = ['Le logement', 'Vos coordonnées', 'Votre demande'];
     ))}
   </ol>
   <p class="sr-only" data-statut aria-live="polite"></p>
+  <!-- Choix fait sur la page Nos services, rappelé dès la première étape. -->
+  <p class="etude__rappel" data-rappel hidden></p>
 
   <fieldset class="etude__etape" data-etape="1">
     <legend>Le logement</legend>
@@ -75,6 +78,17 @@ const reperes = ['Le logement', 'Vos coordonnées', 'Votre demande'];
   <fieldset class="etude__etape" data-etape="3">
     <legend>Votre demande</legend>
     <div class="etude__grille">
+      <fieldset class="groupe-choix etude__services etude__large">
+        <legend>Ce que vous aimeriez nous confier <span class="etude__facultatif">(facultatif)</span></legend>
+        <div class="etude__pastilles">
+          {services.map((service) => (
+            <label class="choix choix--pastille">
+              <input type="checkbox" name="services" value={service.titre} data-service={service.slug} />
+              <span>{service.titre}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Champ
         nom="message" libelle="Votre message" type="textarea" lignes={5} class="etude__large"
         aide="Disponibilités, situation actuelle du logement, questions : tout ce qui nous aide à préparer l’échange."
@@ -96,6 +110,32 @@ const reperes = ['Le logement', 'Vos coordonnées', 'Votre demande'];
 
 <script>
   import '../scripts/formulaires';
+  import { ecrireChoix, lireChoix } from '../scripts/choix-services';
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('form.etude')) {
+    const cases = [...form.querySelectorAll<HTMLInputElement>('input[name="services"]')];
+    const rappel = form.querySelector<HTMLElement>('[data-rappel]');
+    const suivre = () => {
+      const pris = cases.filter((c) => c.checked);
+      if (rappel) {
+        rappel.hidden = !pris.length;
+        rappel.textContent = pris.length ? `Votre étude portera sur : ${pris.map((c) => c.value.toLowerCase()).join(', ')}.` : '';
+      }
+    };
+    const choix = lireChoix();
+    for (const c of cases) c.checked ||= choix.includes(c.dataset.service!);
+    form.addEventListener('change', (event) => {
+      if (!(event.target instanceof HTMLInputElement) || event.target.name !== 'services') return;
+      ecrireChoix(cases.filter((c) => c.checked).map((c) => c.dataset.service!));
+      suivre();
+    });
+    // Une seule ligne lisible dans l'e-mail reçu, au lieu d'une valeur par case cochée.
+    form.addEventListener('formdata', ({ formData }) => {
+      const pris = formData.getAll('services');
+      if (pris.length) formData.set('services', pris.join(', '));
+    });
+    suivre();
+  }
 </script>
 
 <style>
@@ -127,6 +167,10 @@ const reperes = ['Le logement', 'Vos coordonnées', 'Votre demande'];
   .etude__etape legend { padding: 0; margin-bottom: 1.1rem; font-family: var(--f-titre); font-size: var(--t-h3); }
   .etude:not(.est-par-etapes) .etude__etape + .etude__etape { padding-top: 1.75rem; border-top: var(--filet); }
   .etude__grille { display: grid; gap: 1.1rem 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .etude__rappel { padding: 0.9rem 1.1rem; background: var(--pierre); border-left: 2px solid var(--champagne); color: var(--encre-douce); }
+  .etude__pastilles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .etude__services legend { margin-bottom: 0.7rem; font-family: var(--f-texte); font-size: 1rem; font-weight: 500; }
+  .etude__facultatif { font-weight: 400; color: var(--gris-pierre); }
   .etude__grille > :global(*) { grid-column: 1 / -1; }
   .etude__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; margin-top: 0.5rem; }
   .etude__actions .bouton:last-child { margin-left: auto; }

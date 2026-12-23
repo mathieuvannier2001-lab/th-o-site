@@ -1,0 +1,126 @@
+---
+// Ouverture de l'accueil : deux portes en arche, propriétaires et voyageurs. Celle qu'on désigne s'éclaire,
+// l'autre s'efface ; sa photo se déploie ensuite en tête de la page ouverte (même nom de transition).
+import ArchImage from './ArchImage.astro';
+import porteProprietaire from '../assets/logements/appartement/sejour-canape.jpg';
+import porteVoyageur from '../assets/logements/studio/ambiance.jpg';
+
+const portes = [
+  {
+    nom: 'proprietaire', titre: 'Je suis propriétaire', lien: 'Confier mon logement', href: '/proprietaires',
+    src: porteProprietaire, position: '46% 60%', alt: 'Séjour de l’Appartement Travertin, canapé clair et table en pierre',
+  },
+  {
+    nom: 'voyageur', titre: 'Je cherche un logement', lien: 'Découvrir nos logements', href: '/logements',
+    src: porteVoyageur, position: '52% 50%', alt: 'Studio Atelier, lit préparé sous les poutres et suspensions allumées',
+  },
+];
+---
+<div class="portes">
+  {portes.map((porte) => (
+    <article class:list={['porte-entree', `porte-entree--${porte.nom}`]}>
+      <span class="rayon" aria-hidden="true"></span>
+      <div class="porte-entree__arche">
+        <span class="porte-entree__trait" aria-hidden="true"></span>
+        <ArchImage
+          src={porte.src}
+          alt={porte.alt}
+          position={porte.position}
+          sizes="(min-width: 960px) 23vw, 48vw"
+          ratio="9 / 17"
+          nomTransition={`porte-${porte.nom}`}
+          priorite
+          revele={false}
+        />
+      </div>
+      <div class="porte-entree__texte">
+        <h2>{porte.titre}</h2>
+        <a class="porte-entree__lien" href={porte.href}>{porte.lien}</a>
+      </div>
+    </article>
+  ))}
+</div>
+
+<style>
+  .portes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.35rem, 2.9vw, 2.9rem); align-items: end; }
+  /* --l : lumière de la porte, 1 éclairée, 0 effacée. */
+  .porte-entree { --l: 1; position: relative; display: grid; transition: scale 0.2s var(--ease); }
+  .porte-entree:active { scale: 0.985; }
+  .porte-entree > * { grid-area: 1 / 1; }
+  .porte-entree__arche { position: relative; }
+  .porte-entree--proprietaire { --ratio-force: 9 / 18.6; }
+
+  .porte-entree :global(.cadre) { background: var(--fondu); }
+  .porte-entree :global(.cadre picture) { background: none; }
+  .porte-entree :global(.cadre img) {
+    opacity: calc(0.62 + 0.38 * var(--l));
+    filter: brightness(calc(0.86 + 0.14 * var(--l))) saturate(calc(0.4 + 0.6 * var(--l)));
+    transition: filter 0.7s var(--ease-sortie), opacity 0.7s var(--ease-sortie);
+  }
+  /* Le sable monte dans l'arche : la photo s'y dissout, le texte s'y pose. */
+  .porte-entree :global(.cadre)::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--fondu) 21%, rgb(240 230 215 / 0.9) 29%, rgb(240 230 215 / 0.45) 38%, transparent 50%);
+  }
+  /* Arche champagne tracée autour de la photo, concentrique (rayon géant ramené à la demi-largeur). */
+  .porte-entree__trait {
+    position: absolute; inset: -0.7rem -0.7rem 0; z-index: 1; pointer-events: none;
+    border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche);
+    -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent);
+    opacity: calc(0.45 + 0.55 * var(--l));
+    transition: opacity 0.7s var(--ease-sortie), inset 0.7s var(--ease-sortie);
+  }
+  .rayon { opacity: calc(0.2 + 0.8 * var(--l)); transition: opacity 0.7s var(--ease-sortie); }
+  .porte-entree--voyageur .rayon { inset: 9% 88% -7% -34%; }
+
+  /* Ni positionné ni transformé : le lien étiré couvre toute la porte, pas seulement le texte. */
+  .porte-entree__texte { z-index: 1; align-self: end; display: grid; gap: 0.5rem; justify-items: start; padding: 1.1rem clamp(0.8rem, 1.6vw, 1.6rem) 1.6rem; }
+  .porte-entree h2 { font-size: clamp(1.25rem, 0.9rem + 1.3vw, 2.05rem); line-height: 1.12; }
+  .porte-entree__lien {
+    font-weight: 500; font-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.05rem); text-decoration: none; padding-bottom: 0.2rem;
+    background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat, linear-gradient(var(--champagne), var(--champagne)) left bottom / 100% 1px no-repeat;
+    transition: background-size 0.5s var(--ease-sortie);
+  }
+  .porte-entree__lien::after { content: ''; position: absolute; inset: 0; border-radius: var(--arche); }
+  .porte-entree__lien:focus-visible { outline: none; }
+  .porte-entree__lien:focus-visible::after { outline: 2px solid var(--bronze); outline-offset: 1rem; }
+
+  /* Une porte s'éclaire, l'autre s'efface : à la souris comme au clavier. */
+  @media (hover: hover) {
+    .portes:has(.porte-entree:hover) .porte-entree:not(:hover) { --l: 0; }
+    .porte-entree:hover .porte-entree__trait { inset: -1.1rem -1.1rem 0; }
+    .porte-entree:hover .porte-entree__lien { background-size: 100% 1px, 100% 1px; }
+  }
+  .portes:has(:focus-visible):not(:has(.porte-entree:hover)) .porte-entree:not(:has(:focus-visible)) { --l: 0; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .porte-entree :global(.cadre picture) { transition: transform 1.2s var(--ease-sortie); }
+    .porte-entree:hover :global(.cadre picture) { transform: scale(1.04); }
+  }
+
+  @media (max-width: 959.98px) {
+    .portes { margin-inline: calc(var(--gouttiere) * -0.25); --ratio-force: 9 / 16.5; }
+    .porte-entree--proprietaire { --ratio-force: 9 / 18; }
+    .porte-entree__trait { inset: -0.4rem -0.4rem 0; }
+    .porte-entree :global(.cadre)::after { background: linear-gradient(to top, var(--fondu) 32%, rgb(240 230 215 / 0.88) 42%, transparent 60%); }
+  }
+  @media (max-width: 599px) {
+    .porte-entree__texte { padding: 1rem 0.35rem 0.9rem 0.5rem; }
+    .porte-entree__lien { font-size: clamp(0.8125rem, 3.75vw, 0.9375rem); letter-spacing: 0; white-space: nowrap; }
+  }
+
+  /* Un seul mouvement au chargement : les arches se tracent depuis la clé de voûte, les photos montent
+     dans leur cadre, le soleil se couche sur le mur. */
+  @media (prefers-reduced-motion: no-preference) {
+    .porte-entree__trait { animation: tracer 1.1s var(--ease-porte) 0.15s both; }
+    .porte-entree :global(.cadre) { animation: ouvrir 1.25s var(--ease-porte) 0.4s both; }
+    .porte-entree--voyageur .porte-entree__trait { animation-delay: 0.33s; }
+    .porte-entree--voyageur :global(.cadre) { animation-delay: 0.58s; }
+    .rayon { animation-delay: 0.75s; }
+    /* « backwards » : une fois apparu, le texte ne garde aucune transformation, qui enfermerait le lien
+       étiré de la porte dans le seul bloc de texte. */
+    .porte-entree__texte { animation: apparaitre 0.8s var(--ease) 1s backwards; }
+  }
+  @keyframes apparaitre { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes tracer { from { clip-path: inset(-1px -1px 100%); } to { clip-path: inset(-1px); } }
+  @keyframes ouvrir { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+</style>

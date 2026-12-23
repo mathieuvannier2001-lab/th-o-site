@@ -14,6 +14,8 @@ interface Props {
 }
 const { photos, nom, transition } = Astro.props;
 const total = photos.length;
+/** Chaque pièce, à sa première photo. */
+const pieces = photos.flatMap((photo, i) => (photos.findIndex((p) => p.piece === photo.piece) === i ? [{ nom: photo.piece, index: i }] : []));
 const grandes = await Promise.all(
   photos.map((photo) => getImage({ src: photo.src, width: Math.min(photo.src.width, 1600), format: 'webp' })),
 );
@@ -25,6 +27,8 @@ const grandes = await Promise.all(
         <button
           type="button"
           class="galerie__bouton"
+          data-voir="Agrandir"
+          data-piece={photo.piece}
           data-index={i}
           data-grand={grandes[i].src}
           data-alt={photo.alt}
@@ -33,7 +37,7 @@ const grandes = await Promise.all(
           <ArchImage
             src={photo.src}
             alt={photo.alt}
-            sizes="(min-width: 960px) 30vw, 78vw"
+            sizes={i === 0 ? '(min-width: 960px) 44vw, 78vw' : '(min-width: 960px) 26vw, 78vw'}
             ratio="3 / 4"
             forme={i === 0 ? 'arche' : 'douce'}
             priorite={i === 0}
@@ -50,9 +54,19 @@ const grandes = await Promise.all(
     <Icone nom="galerie" taille={18} /> Voir les {total} photos
   </button>
 
+  <nav class="galerie__pieces" aria-label="Visiter pièce par pièce">
+    <p aria-hidden="true">Visiter pièce par pièce</p>
+    <ul role="list">
+      {pieces.map((piece) => <li><button type="button" data-index={piece.index}>{piece.nom}</button></li>)}
+    </ul>
+  </nav>
+
   <dialog class="visionneuse" aria-label={`Photos de ${nom}`}>
     <div class="visionneuse__haut">
       <p class="visionneuse__compteur" aria-live="polite">1 / {total}</p>
+      <div class="visionneuse__pieces" role="group" aria-label="Pièces">
+        {pieces.map((piece) => <button type="button" data-aller={piece.index} data-nom={piece.nom} aria-pressed="false">{piece.nom}</button>)}
+      </div>
       <button type="button" class="visionneuse__bouton" data-fermer aria-label="Fermer la visionneuse">
         <Icone nom="fermer" taille={22} />
       </button>
@@ -78,17 +92,24 @@ const grandes = await Promise.all(
     const image = visionneuse.querySelector<HTMLImageElement>('.visionneuse__image')!;
     const legende = visionneuse.querySelector<HTMLElement>('.visionneuse__legende')!;
     const compteur = visionneuse.querySelector<HTMLElement>('.visionneuse__compteur')!;
+    const pieces = [...visionneuse.querySelectorAll<HTMLButtonElement>('[data-aller]')];
     let courante = 0;
     const reduit = matchMedia('(prefers-reduced-motion: reduce)');
 
     /** sens : 1 = photo suivante (elle arrive de droite), -1 = précédente ; absent à l'ouverture. */
     const afficher = (index: number, sens?: 1 | -1) => {
       courante = (index + vignettes.length) % vignettes.length;
-      const { grand = '', alt = '' } = vignettes[courante].dataset;
+      const { grand = '', alt = '', piece = '' } = vignettes[courante].dataset;
       image.src = grand;
       image.alt = alt;
       legende.textContent = alt;
       compteur.textContent = `${courante + 1} / ${vignettes.length}`;
+      for (const bouton of pieces) {
+        const ici = bouton.dataset.nom === piece;
+        bouton.setAttribute('aria-pressed', String(ici));
+        // Sur téléphone, les pièces défilent : celle qu'on regarde reste en vue.
+        if (ici) bouton.parentElement!.scrollTo({ left: bouton.offsetLeft - bouton.parentElement!.offsetLeft - 16, behavior: reduit.matches ? 'instant' : 'smooth' });
+      }
       const suivante = vignettes[(courante + 1) % vignettes.length].dataset.grand;
       if (suivante) new Image().src = suivante;
       if (sens && !reduit.matches) {
@@ -99,6 +120,12 @@ const grandes = await Promise.all(
       }
     };
 
+    for (const bouton of pieces) {
+      bouton.addEventListener('click', () => {
+        const cible = Number(bouton.dataset.aller);
+        if (cible !== courante) afficher(cible, cible > courante ? 1 : -1);
+      });
+    }
     galerie.querySelectorAll<HTMLElement>('[data-index]').forEach((declencheur) =>
       declencheur.addEventListener('click', () => {
         afficher(Number(declencheur.dataset.index));
@@ -181,12 +208,24 @@ const grandes = await Promise.all(
   .galerie__bouton { transition: scale 0.2s var(--ease); }
   .galerie__bouton:active { scale: 0.985; }
   .galerie__tout { display: none; }
+  .galerie__pieces { display: flex; align-items: baseline; gap: 0.5rem 2rem; padding: 1.25rem 0 0 var(--gouttiere); }
+  .galerie__pieces p { flex: none; color: var(--encre-douce); }
+  .galerie__pieces ul { list-style: none; margin: 0; padding: 0 var(--gouttiere) 0 0; display: flex; gap: 0 1.5rem; overflow-x: auto; scrollbar-width: none; }
+  .galerie__pieces button {
+    flex: none; min-height: 2.75rem; padding: 0; border: 0; cursor: pointer; white-space: nowrap; color: var(--encre);
+    font-family: var(--f-titre); font-size: 1.25rem;
+    background: linear-gradient(var(--champagne), var(--champagne)) left calc(100% - 0.45rem) / 100% 1px no-repeat;
+  }
+  @media (hover: hover) { .galerie__pieces button:hover { color: var(--bronze); } }
+  :global(html:not(.js)) .galerie__pieces { display: none; }
+  @media (max-width: 759.98px) { .galerie__pieces p { display: none; } }
 
   @media (min-width: 960px) {
-    .galerie { width: min(100% - 2 * var(--gouttiere), var(--largeur)); margin-inline: auto; }
+    .galerie { width: min(100% - 2 * var(--gouttiere), 100rem); margin-inline: auto; }
+    .galerie__pieces { padding-left: 0; }
     .galerie__liste {
       padding: 0; overflow: visible;
-      display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: repeat(2, 16.5rem); gap: 0.9rem;
+      display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: repeat(2, clamp(15.5rem, 21vw, 23rem)); gap: 1rem;
     }
     .galerie__item { min-height: 0; }
     .galerie__item:first-child { grid-row: span 2; }
@@ -194,7 +233,7 @@ const grandes = await Promise.all(
     .galerie__bouton { height: 100%; --ratio-force: auto; }
     .galerie__bouton :global(.cadre) { height: 100%; }
     /* Fond de chaux sur la photo ; au survol, l'arche d'encre du bouton clair monte comme ailleurs. */
-    .galerie__tout { display: inline-flex; position: absolute; right: 1rem; bottom: 1rem; --fond: var(--chaux); }
+    .galerie__tout { display: inline-flex; position: absolute; right: 1rem; top: calc(2 * clamp(15.5rem, 21vw, 23rem) - 3.25rem); --fond: var(--chaux); }
   }
 
   .visionneuse {
@@ -203,7 +242,16 @@ const grandes = await Promise.all(
   }
   .visionneuse[open] { display: grid; grid-template-rows: auto 1fr; }
   .visionneuse::backdrop { background: rgb(0 0 0 / 0.6); }
-  .visionneuse__haut { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem var(--gouttiere); }
+  .visionneuse__haut { display: grid; grid-template-columns: 4rem minmax(0, 1fr) 4rem; align-items: center; padding: 0.75rem var(--gouttiere); }
+  .visionneuse__haut > :last-child { justify-self: end; }
+  .visionneuse__pieces { display: flex; gap: 1.5rem; justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
+  .visionneuse__pieces button {
+    flex: none; min-height: 2.75rem; padding: 0; border: 0; cursor: pointer; white-space: nowrap; font: inherit; color: rgb(245 239 228 / 0.72);
+    background: linear-gradient(var(--champagne), var(--champagne)) left calc(100% - 0.4rem) / 0 1px no-repeat;
+    transition: color 0.25s var(--ease), background-size 0.45s var(--ease-sortie);
+  }
+  .visionneuse__pieces button:hover { color: var(--ivoire); }
+  .visionneuse__pieces button[aria-pressed='true'] { color: var(--ivoire); background-size: 100% 1px; }
   .visionneuse__compteur { font-size: var(--t-petit); letter-spacing: 0.04em; color: var(--champagne-clair); }
   .visionneuse__figure { display: grid; grid-template-rows: 1fr auto; gap: 0.9rem; min-height: 0; padding: 0 var(--gouttiere) 1.25rem; }
   .visionneuse__image {

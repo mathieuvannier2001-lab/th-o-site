@@ -1,7 +1,7 @@
 ---
 // Carte stylisée, des Cévennes au littoral, dans une fenêtre en arche : communes placées d'après
 // leurs coordonnées réelles (projection équirectangulaire corrigée à 43,8° N).
-import { communes } from '../data/site';
+import { communes, secteurs } from '../data/site';
 
 interface Props {
   /** Identifiant unique sur la page (titres SVG). */
@@ -74,9 +74,23 @@ const points = communes.map((commune) => ({
   enAvant: accent ? commune.slug === accent || commune.nom === accent : commune.nom === 'Montpellier',
   ...etiquettes[commune.nom],
 }));
+// Cadrage d'un secteur : ses communes, étiquettes comprises, au large dans la partie droite de l'arche.
+const cadrages = Object.fromEntries(
+  secteurs.map(({ ville }) => {
+    const xs = points.filter((p) => p.secteur === ville).map((p) => p.x);
+    const ys = points.filter((p) => p.secteur === ville).map((p) => p.y);
+    const [gauche, droite] = [Math.min(...xs) - 90, Math.max(...xs) + 120];
+    const [haut, bas] = [Math.min(...ys) - 60, Math.max(...ys) + 60];
+    const echelle = Math.min(2.1, Math.max(1.45, Math.min(600 / (droite - gauche), 560 / (bas - haut))));
+    const [cx, cy] = [(gauche + droite) / 2, (haut + bas) / 2];
+    // La carte couvre toujours toute la fenêtre.
+    const borner = (valeur: number, taille: number) => Math.min(0, Math.max(taille * (1 - echelle), valeur));
+    return [ville, { x: Math.round(borner(300 - cx * echelle, 600)), y: Math.round(borner(440 - cy * echelle, 790)), e: Number(echelle.toFixed(3)) }];
+  }),
+);
 const description = `Communes : ${communes.map((c) => c.nom).join(', ')}.`;
 ---
-<figure class="carte" data-revele="carte">
+<figure class="carte" data-revele="carte" data-cadrages={JSON.stringify(cadrages)}>
   <div class="carte__fenetre">
     <svg viewBox="0 0 600 790" role="img" aria-labelledby={`${id}-titre ${id}-desc`}>
       <title id={`${id}-titre`}>Carte stylisée de la zone d’intervention de Sud Signature</title>
@@ -86,7 +100,8 @@ const description = `Communes : ${communes.map((c) => c.nom).join(', ')}.`;
           <path d="M0 9 q11.5 -6 23 0 t23 0" fill="none" stroke="#c8b79b" stroke-width="0.8" opacity="0.55" />
         </pattern>
       </defs>
-      <rect width="600" height="790" fill="#f1e9dc" />
+      <g class="carte__plan">
+      <rect x="-600" y="-790" width="1800" height="2370" fill="#f1e9dc" />
       <g class="carte__eaux">
         <path d={mer} fill="#e2d3bb" />
         <path d={mer} fill={`url(#${id}-vagues)`} />
@@ -101,6 +116,7 @@ const description = `Communes : ${communes.map((c) => c.nom).join(', ')}.`;
         <g
           class:list={['carte__commune', { 'carte__commune--accent': p.enAvant }]}
           data-commune={p.nom}
+          data-secteur={p.secteur}
           style={`--rang: ${p.rang}`}
         >
           <circle class="carte__halo" cx={p.x} cy={p.y} r={p.principal ? 17 : 12} />
@@ -111,6 +127,7 @@ const description = `Communes : ${communes.map((c) => c.nom).join(', ')}.`;
           >{p.nom}</text>
         </g>
       ))}
+      </g>
     </svg>
   </div>
   <figcaption class="carte__legende">
@@ -135,6 +152,36 @@ const description = `Communes : ${communes.map((c) => c.nom).join(', ')}.`;
     zone.addEventListener('pointerleave', (event) => event.pointerType !== 'touch' && activer(null));
     zone.addEventListener('focusin', (event) => activer(communeDe(event.target)));
     zone.addEventListener('focusout', () => activer(null));
+
+    // Un secteur choisi agrandit la carte ; le choisir encore rend toute la zone. Les titres de la liste
+    // deviennent des boutons ici, et seulement ici : sans carte à côté, ils ne feraient rien.
+    const cadrages: Record<string, { x: number; y: number; e: number }> = JSON.parse(carte.dataset.cadrages ?? '{}');
+    const plan = carte.querySelector<SVGGElement>('.carte__plan');
+    const titres = [...zone.querySelectorAll<HTMLElement>('.secteurs h3[data-secteur]')];
+    const boutons = titres.map((titre) => {
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = 'secteurs__zoom';
+      bouton.dataset.secteur = titre.dataset.secteur;
+      bouton.setAttribute('aria-pressed', 'false');
+      bouton.append(...titre.childNodes);
+      titre.append(bouton);
+      return bouton;
+    });
+    for (const bouton of boutons) {
+      bouton.addEventListener('click', () => {
+        const secteur = bouton.dataset.secteur!;
+        const zoomer = bouton.getAttribute('aria-pressed') !== 'true';
+        for (const autre of boutons) autre.setAttribute('aria-pressed', String(autre === bouton && zoomer));
+        const cadrage = cadrages[secteur];
+        if (plan && cadrage) plan.style.transform = zoomer ? `translate(${cadrage.x}px, ${cadrage.y}px) scale(${cadrage.e})` : '';
+        if (zoomer) carte.dataset.zoom = secteur;
+        else delete carte.dataset.zoom;
+        for (const commune of carte.querySelectorAll<SVGGElement>('.carte__commune')) {
+          commune.toggleAttribute('data-hors', zoomer && commune.dataset.secteur !== secteur);
+        }
+      });
+    }
   }
 </script>
 
@@ -145,6 +192,9 @@ const description = `Communes : ${communes.map((c) => c.nom).join(', ')}.`;
     box-shadow: inset 0 0 0 1px rgb(179 154 115 / 0.45);
   }
   .carte__fenetre svg { display: block; width: 100%; height: auto; }
+  .carte__plan { transition: transform 1.1s var(--ease-porte); }
+  .carte__commune > * { transition: opacity 0.5s var(--ease); }
+  .carte__commune[data-hors] > * { opacity: 0.35; }
   .carte__halo {
     fill: rgb(248 244 238 / 0.7); stroke: #9a7642; stroke-width: 1.4;
     transform-box: fill-box; transform-origin: center;

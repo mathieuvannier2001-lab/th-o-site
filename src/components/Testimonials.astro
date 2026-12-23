@@ -1,6 +1,5 @@
 ---
 // Avis réels de voyageurs, publiés sur Airbnb et cités avec leur source.
-import Icone from './Icone.astro';
 import CommandesCarrousel from './CommandesCarrousel.astro';
 import { avis } from '../data/avis';
 import { trouverLogement } from '../data/logements';
@@ -12,7 +11,8 @@ interface Props {
 const { pourProprietaires = false } = Astro.props;
 const studio = trouverLogement('studio-atelier')!;
 ---
-<section class="section section--pierre avis" data-section="avis" aria-labelledby="avis-titre">
+<section class:list={['section section--sable avis', { 'avis--suivi': pourProprietaires }]} data-section="avis" aria-labelledby="avis-titre">
+  <span class="avis__rayon" aria-hidden="true"></span>
   <div class="conteneur">
     <div class="entete-section">
       <h2 id="avis-titre">Ce qu’en disent les voyageurs</h2>
@@ -24,7 +24,6 @@ const studio = trouverLogement('studio-atelier')!;
       {avis.map((a) => (
         <li>
           <figure class="avis__carte">
-            <Icone nom="citation" taille={28} trait={1.1} class="avis__citation" />
             <blockquote class="avis__texte"><p>{a.texte}</p></blockquote>
             <figcaption class="avis__source">
               <span class="avis__prenom">{a.prenom}</span>
@@ -43,20 +42,43 @@ const studio = trouverLogement('studio-atelier')!;
 </section>
 
 <style>
-  .avis__liste { list-style: none; display: grid; }
-  .avis__carte {
-    display: grid; grid-template-rows: auto 1fr auto; justify-items: start; gap: 1rem; height: 100%; margin: 0;
-    padding: 2.5rem 1.75rem 1.75rem;
-    border: 1px solid #d9c7a7; border-bottom: 0; border-radius: 3rem 3rem 0 0;
-    background: linear-gradient(to bottom, rgb(255 253 249 / 0.7), rgb(255 253 249 / 0));
+  /* Une voix à la fois, en grand, dans la lumière d'une fenêtre. */
+  .avis { position: relative; isolation: isolate; overflow: clip; }
+  .avis__rayon {
+    position: absolute; z-index: -1; right: 9vw; bottom: 0; width: 34vw; height: 92%; pointer-events: none;
+    border-radius: 999px 999px 0 0; transform: skewX(-24deg); transform-origin: bottom; filter: blur(8px);
+    background: linear-gradient(to top, rgb(255 252 242 / 0.9), rgb(255 252 242 / 0.25));
   }
-  .avis__carte :global(.avis__citation) { color: var(--champagne); }
-  .avis__texte { margin: 0; color: var(--encre-douce); line-height: 1.6; }
-  .avis__source { display: grid; gap: 0.1rem; font-size: var(--t-petit); color: var(--gris-pierre); }
-  .avis__prenom { font-family: var(--f-titre); font-size: 1.3rem; color: var(--encre); }
+  /* La section suivante a le même fond : la lumière s'y éteint au lieu d'être coupée net. */
+  .avis--suivi .avis__rayon { -webkit-mask-image: linear-gradient(to top, transparent, #000 32%); mask-image: linear-gradient(to top, transparent, #000 32%); }
+  @media (max-width: 759.98px) { .avis__rayon { right: 4vw; width: 62vw; height: 80%; } }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .avis { view-timeline: --avis block; }
+      .avis__rayon { animation-name: rayon-tourne; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --avis; }
+    }
+  }
+  @keyframes rayon-tourne { from { transform: skewX(-38deg); } to { transform: skewX(-8deg); } }
+
+  .avis h2 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.6rem); }
+  .avis .entete-section { margin-bottom: clamp(1.75rem, 1rem + 2.5vw, 3.25rem); }
+  .avis .entete-section .lead { font-size: var(--t-corps); }
+  .avis__liste { list-style: none; --carte-frise: 82%; --ecart-frise: 1.75rem; }
+  .avis__carte { display: grid; align-content: start; gap: 1.5rem; height: 100%; margin: 0; }
+  .avis__texte { margin: 0; font: 400 clamp(1.35rem, 0.95rem + 1.6vw, 2.35rem) / 1.32 var(--f-titre); color: var(--encre); }
+  .avis__source { display: grid; gap: 0.1rem; color: var(--encre-douce); }
+  .avis__prenom { font-weight: 500; font-size: 1.15rem; color: var(--encre); }
+  .avis :global(.selection__commandes) { --place-commandes: flex-start; }
   .avis__suite { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
   @media (min-width: 760px) {
-    .avis__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: 0; }
-    .avis__carte { padding: 3rem 2.5rem 2rem; }
+    .avis__liste { --carte-frise: min(56rem, 74%); --ecart-frise: clamp(3rem, 7vw, 7rem); cursor: grab; }
   }
+  /* L'avis qu'on lit est à l'encre, son voisin attend dans le sable. */
+  @media (min-width: 760px) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view(inline)) {
+      .avis__liste > li { view-timeline: --voix inline; }
+      .avis__texte { transform-origin: left top; animation-name: avis-s-eclaire; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --voix; }
+    }
+  }
+  @keyframes avis-s-eclaire { 0%, 24% { color: #655b51; scale: 0.93; } 46%, 64% { color: var(--encre); scale: 1; } 100% { color: #655b51; scale: 0.96; } }
 </style>

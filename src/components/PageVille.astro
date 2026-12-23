@@ -25,6 +25,7 @@ const carte = `carte-${ville.slug}`;
     alt={ville.image?.alt}
     position={ville.image?.position}
     legende={ville.image?.legende}
+    suite="pierre"
   >
     <a class="bouton" href="/proprietaires#etude">Demander une étude personnalisée</a>
     {!ville.image && <CoastMap slot="visuel" id={carte} accent={ville.slug} />}
@@ -33,7 +34,7 @@ const carte = `carte-${ville.slug}`;
   <Reperes id="reperes-titre" {...ville.reperes} fond="pierre" />
   <slot name="repere" />
 
-  <section class="section" aria-labelledby="services-ville-titre">
+  <section class="section ville__services" aria-labelledby="services-ville-titre">
     <div class="conteneur">
       <div class="entete-section">
         <h2 id="services-ville-titre">{ville.services.titre}</h2>
@@ -73,6 +74,7 @@ const carte = `carte-${ville.slug}`;
 </BaseLayout>
 
 <style>
+  .ville__services { --ouverture: var(--pierre); }
   .ville__zone { display: grid; gap: 2rem 5rem; align-items: center; }
   .ville__zone :global(.carte) { max-width: 28rem; width: 100%; justify-self: center; }
   .ville__faq { display: grid; gap: 1rem 5rem; }

@@ -24,7 +24,10 @@ import stDouche from '../assets/logements/studio/douche.jpg';
 import stVasque from '../assets/logements/studio/vasque.jpg';
 
 export type Equipement = { icone: NomIcone; libelle: string };
-export type Photo = { src: ImageMetadata; alt: string; position?: string };
+/** Pièces de la visite, dans l'ordre où l'on se promène. */
+export const pieces = ['Séjour', 'Coin repas', 'Cuisine', 'Chambre', 'Coin nuit', 'Salle d’eau'] as const;
+export type Piece = (typeof pieces)[number];
+export type Photo = { src: ImageMetadata; alt: string; piece: Piece; position?: string };
 
 export type Logement = {
   slug: string;
@@ -90,18 +93,19 @@ export const logements: Logement[] = [
     airbnbUrl: 'https://www.airbnb.fr/rooms/1843575112025179633',
     bookingUrl: 'https://www.booking.com/Share-Ag7hjL',
     photos: [
-      { src: apSejourCanape, alt: 'Séjour avec canapé clair, coussins, tables basses en pierre et bois et tableaux aux tons naturels' },
-      { src: apCoinRepas, alt: 'Coin repas avec table en bois, chaises transparentes et bouquet de fleurs, face à la cuisine' },
-      { src: apChambre, alt: 'Chambre avec lit double, coussins sombres, plaid gris et tapis' },
-      { src: apSejourTv, alt: 'Coin salon avec télévision sur meuble en bois, table basse et pouf blanc' },
-      { src: apCuisine, alt: 'Cuisine équipée aux façades beiges avec four, plaques de cuisson et réfrigérateur' },
-      { src: apCoinRepasSejour, alt: 'Vue du coin repas vers le séjour, avec table dressée et miroir arrondi' },
-      { src: apSejourVue, alt: 'Vue d’ensemble du séjour avec canapé, tables basses et coin repas' },
-      { src: apCuisineLv, alt: 'Plan de travail avec micro-ondes, machine à café et lave-vaisselle intégré' },
-      { src: apCafe, alt: 'Machine à café à capsules et coffret de capsules sur le plan de travail' },
-      { src: apChambreNiche, alt: 'Chambre avec lit double, table de chevet, lampe et niche décorée' },
-      { src: apVasque, alt: 'Salle d’eau avec meuble vasque en bois, grand miroir et sèche-serviettes' },
-      { src: apDouche, alt: 'Douche carrelée de la salle d’eau, avec sèche-serviettes et serviettes' },
+      // La première photo est la couverture : cartes, partage et ouverture de la fiche.
+      { src: apCoinRepasSejour, piece: 'Coin repas', alt: 'Vue du coin repas vers le séjour, avec table dressée et miroir arrondi', position: '50% 62%' },
+      { src: apSejourCanape, piece: 'Séjour', alt: 'Séjour avec canapé clair, coussins, tables basses en pierre et bois et tableaux aux tons naturels' },
+      { src: apChambre, piece: 'Chambre', alt: 'Chambre avec lit double, coussins sombres, plaid gris et tapis' },
+      { src: apCuisine, piece: 'Cuisine', alt: 'Cuisine équipée aux façades beiges avec four, plaques de cuisson et réfrigérateur' },
+      { src: apVasque, piece: 'Salle d’eau', alt: 'Salle d’eau avec meuble vasque en bois, grand miroir et sèche-serviettes' },
+      { src: apSejourTv, piece: 'Séjour', alt: 'Coin salon avec télévision sur meuble en bois, table basse et pouf blanc' },
+      { src: apCoinRepas, piece: 'Coin repas', alt: 'Coin repas avec table en bois, chaises transparentes et bouquet de fleurs, face à la cuisine' },
+      { src: apSejourVue, piece: 'Séjour', alt: 'Vue d’ensemble du séjour avec canapé, tables basses et coin repas' },
+      { src: apCuisineLv, piece: 'Cuisine', alt: 'Plan de travail avec micro-ondes, machine à café et lave-vaisselle intégré' },
+      { src: apCafe, piece: 'Cuisine', alt: 'Machine à café à capsules et coffret de capsules sur le plan de travail' },
+      { src: apChambreNiche, piece: 'Chambre', alt: 'Chambre avec lit double, table de chevet, lampe et niche décorée' },
+      { src: apDouche, piece: 'Salle d’eau', alt: 'Douche carrelée de la salle d’eau, avec sèche-serviettes et serviettes' },
     ],
   },
   {
@@ -134,12 +138,12 @@ export const logements: Logement[] = [
     airbnbUrl: 'https://www.airbnb.fr/rooms/1596893330031603386',
     bookingUrl: 'https://www.booking.com/Share-wNXuiz',
     photos: [
-      { src: stLitSuspensions, alt: 'Lit double avec serviettes roulées, suspensions en rotin et poutres apparentes au plafond' },
-      { src: stAmbiance, alt: 'Pièce de vie du studio avec lit double, tapis et lampes, sous les poutres' },
-      { src: stLitTv, alt: 'Lit double face à la télévision murale, près de la fenêtre aux rideaux kaki' },
-      { src: stKitchenette, alt: 'Coin cuisine avec évier en inox, plaque de cuisson et machine à café' },
-      { src: stDouche, alt: 'Cabine de douche vitrée et carrelage beige de la salle d’eau' },
-      { src: stVasque, alt: 'Meuble vasque gris, miroir et sèche-serviettes dans la salle d’eau' },
+      { src: stLitSuspensions, piece: 'Coin nuit', position: '50% 55%', alt: 'Lit double avec serviettes roulées, suspensions en rotin et poutres apparentes au plafond' },
+      { src: stAmbiance, piece: 'Coin nuit', alt: 'Pièce de vie du studio avec lit double, tapis et lampes, sous les poutres' },
+      { src: stLitTv, piece: 'Coin nuit', alt: 'Lit double face à la télévision murale, près de la fenêtre aux rideaux kaki' },
+      { src: stKitchenette, piece: 'Cuisine', alt: 'Coin cuisine avec évier en inox, plaque de cuisson et machine à café' },
+      { src: stDouche, piece: 'Salle d’eau', alt: 'Cabine de douche vitrée et carrelage beige de la salle d’eau' },
+      { src: stVasque, piece: 'Salle d’eau', alt: 'Meuble vasque gris, miroir et sèche-serviettes dans la salle d’eau' },
     ],
   },
 ];

@@ -4,6 +4,7 @@
 import grandeMotte from '../assets/ambiance/grande-motte.jpg';
 import comedie from '../assets/ambiance/comedie-trois-graces.jpg';
 import palavasPlage from '../assets/ambiance/palavas-plage.jpg';
+import palavasMer from '../assets/ambiance/palavas-mer.jpg';
 import palavasCouchant from '../assets/ambiance/palavas-couchant.jpg';
 
 export type Ambiance = {
@@ -39,3 +40,6 @@ export const ambiance = {
     url: 'https://unsplash.com/photos/ir9U9vUJzsw',
   },
 } satisfies Record<string, Ambiance>;
+
+/** Bord de mer de l'accueil : la photo « palavasPlage » recadrée et éclaircie (même crédit). */
+export const bordDeMer = { src: palavasMer, alt: 'Le bord de mer à Palavas-les-Flots, vagues douces et ciel clair' };

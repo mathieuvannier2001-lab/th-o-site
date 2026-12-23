@@ -1,0 +1,77 @@
+---
+// Une arcade, écho aux arceaux de l'aqueduc Saint-Clément : des ouvertures côte à côte dans un mur,
+// que la lumière éclaire là où l'on pointe.
+import Icone from './Icone.astro';
+import type { NomIcone } from './icones';
+interface Props {
+  elements: readonly { icone: NomIcone; titre: string; texte: string }[];
+  niveau?: 2 | 3;
+}
+const { elements, niveau = 3 } = Astro.props;
+const Titre = `h${niveau}` as 'h2' | 'h3';
+---
+<ul class="arcade" role="list" style={`--arches: ${elements.length}`}>
+  {elements.map((element) => (
+    <li class="arcade__arche" data-lumiere>
+      <span class="arcade__cle" aria-hidden="true"><Icone nom={element.icone} taille={28} trait={1.2} class="arcade__icone" /></span>
+      <Titre class="arcade__titre">{element.titre}</Titre>
+      <p>{element.texte}</p>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .arcade { list-style: none; padding: 0; display: grid; }
+  .arcade__arche {
+    --halo: 13rem;
+    display: grid; grid-template-columns: 3.75rem 1fr; gap: 0.3rem 1.25rem; align-items: start;
+    padding: 1.4rem 0; border-top: 1px solid var(--mur, #d9c8ab);
+  }
+  .arcade__arche > * { position: relative; }
+  .arcade__cle {
+    grid-row: span 2; display: grid; place-items: center; width: 3.75rem; height: 4.6rem; padding-top: 0.4rem;
+    border-radius: var(--arche); background: var(--ouverture, #fbf8f2); color: var(--bronze);
+  }
+  .arcade__titre { font-size: 1.4rem; align-self: end; }
+  .arcade__arche p { color: var(--encre-douce); grid-column: 2; }
+
+  @media (min-width: 700px) and (max-width: 1099.98px) { .arcade { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; } }
+
+  /* Au doigt, chaque clé d'arche s'allume quand sa ligne arrive au milieu de l'écran. */
+  @media (max-width: 1099.98px) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .arcade__cle { animation-name: cle-s-allume; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: view(); animation-range: entry 100% cover 45%; }
+    }
+  }
+  @keyframes cle-s-allume { to { background: var(--encre); color: var(--champagne-clair); } }
+
+  @media (min-width: 1100px) {
+    .arcade { grid-template-columns: repeat(var(--arches), minmax(0, 1fr)); gap: clamp(0.5rem, 1vw, 1rem); }
+    .arcade__arche {
+      grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; align-content: start; gap: 0.9rem;
+      min-height: 25rem; padding: 5rem clamp(0.6rem, 1.4vw, 2rem) 2.75rem; overflow: hidden;
+      border: 0; border-radius: var(--arche); background: linear-gradient(var(--ouverture, #fbf8f2) 45%, transparent);
+    }
+    .arcade__cle {
+      grid-row: auto; background: none; height: auto; padding: 0;
+      transition: translate 0.6s var(--ease-sortie), color 0.3s var(--ease);
+    }
+    .arcade__titre { font-size: clamp(1.1rem, 0.7rem + 0.55vw, 1.35rem); align-self: auto; }
+    .arcade__arche p { grid-column: auto; font-size: var(--t-petit); }
+    .arcade__arche::after {
+      content: ''; position: absolute; inset: 0; border: 1px solid var(--champagne); border-bottom: 0; border-radius: inherit;
+      -webkit-mask-image: linear-gradient(#000 40%, transparent 92%); mask-image: linear-gradient(#000 40%, transparent 92%);
+      clip-path: inset(0 0 100% 0); transition: clip-path 0.8s var(--ease-porte); pointer-events: none;
+    }
+  }
+  @media (min-width: 1100px) and (hover: hover) {
+    .arcade__arche:hover::after { clip-path: inset(0); }
+    .arcade__arche:hover .arcade__cle { translate: 0 -0.5rem; }
+  }
+  /* Quatre arches larges : le texte respire et grandit. */
+  @media (min-width: 1100px) {
+    .arcade:not(:has(> :nth-child(5))) .arcade__arche { min-height: 26.5rem; padding-top: 6rem; }
+    .arcade:not(:has(> :nth-child(5))) .arcade__titre { font-size: 1.55rem; }
+    .arcade:not(:has(> :nth-child(5))) .arcade__arche p { font-size: 1rem; }
+  }
+</style>

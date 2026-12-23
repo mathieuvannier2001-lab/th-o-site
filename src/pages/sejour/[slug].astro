@@ -32,8 +32,8 @@ const visibles = sections.filter((s) => s.entrees.length || (s.cle === 'depart' 
   description={`Livret d’accueil de ${logement.nom}, à ${logement.ville} : horaires, logement, adresses autour et numéros utiles.`}
   horsMoteurs
 >
-  <div class="conteneur sejour">
-    <header class="sejour__entete">
+  <header class="ouverture-claire ouverture-claire--page sejour__ouverture">
+    <div class="conteneur sejour__entete">
       <div class="sejour__accueil">
         <h1>Bienvenue chez vous</h1>
         <p class="lead">{logement.nom}, {logement.quartier} de {logement.ville}. Tout ce qu’il faut pour votre séjour est ici.</p>
@@ -46,8 +46,14 @@ const visibles = sections.filter((s) => s.entrees.length || (s.cle === 'depart' 
           <a class="bouton bouton--clair" href={site.telephone.lien}><Icone nom="telephone" taille={18} /> {site.telephone.affichage}</a>
         </div>
       </div>
-      <ArchImage src={logement.photos[0].src} alt={logement.photos[0].alt} sizes="(min-width: 960px) 30vw, 70vw" ratio="4 / 5" />
-    </header>
+      <div class="arche-soleil sejour__photo">
+        <span class="rayon" aria-hidden="true"></span>
+        <span class="arche-soleil__trait" aria-hidden="true"></span>
+        <ArchImage src={logement.photos[0].src} alt={logement.photos[0].alt} position={logement.photos[0].position} sizes="(min-width: 960px) 30vw, 70vw" ratio="4 / 5" revele={false} />
+      </div>
+    </div>
+  </header>
+  <div class="conteneur sejour">
 
     <nav class="sejour__sommaire" aria-label="Sommaire du livret">
       <ul role="list">
@@ -90,9 +96,10 @@ const visibles = sections.filter((s) => s.entrees.length || (s.cle === 'depart' 
 </BaseLayout>
 
 <style>
-  .sejour { padding-block: clamp(2rem, 1rem + 4vw, 4.5rem) var(--section); }
+  .sejour { padding-bottom: var(--section); }
+  .sejour__ouverture { padding-top: clamp(2rem, 1rem + 4vw, 4.5rem); }
   .sejour__entete { display: grid; gap: 2.5rem 5rem; align-items: center; }
-  .sejour__entete > :global(:last-child) { width: min(100%, 22rem); }
+  .sejour__photo { width: min(100%, 24rem); justify-self: center; }
   .sejour__accueil { display: grid; gap: 1.5rem; }
   .sejour__heures { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border-block: var(--filet); }
   .sejour__heures > div { display: grid; gap: 0.2rem; padding: 1.1rem 0; }

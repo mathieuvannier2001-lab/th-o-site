@@ -120,11 +120,11 @@ test('typographie française : espaces insécables avant ? ! ; : et à l’inté
   }
 });
 
-test('à 768 px, « Pourquoi choisir » place la photo à côté du titre, sans vide', async ({ page }) => {
+test('à 768 px, « Pourquoi choisir » range ses quatre raisons deux par deux, sans vide', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto('/');
-  const titre = await page.locator('#pourquoi-titre').boundingBox();
-  const photo = await page.locator('.pourquoi__image').boundingBox();
-  expect(photo!.y).toBeLessThan(titre!.y + titre!.height);
-  expect(photo!.x).toBeGreaterThan(titre!.x + 200);
+  const x = await page.locator('[data-section="pourquoi"] .arcade__arche').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().x)));
+  expect(x).toHaveLength(4);
+  expect(x[1]).toBeGreaterThan(x[0] + 200);
+  expect([x[2], x[3]]).toEqual([x[0], x[1]]);
 });

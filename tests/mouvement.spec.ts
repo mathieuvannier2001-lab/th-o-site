@@ -10,7 +10,7 @@ const masquesDesArches = (page: Page) =>
 test('une arche hors de l’écran attend d’y entrer pour s’ouvrir', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const cadre = page.locator('.presentation__image .cadre');
+  const cadre = page.locator('.selection .carte-logement .cadre').first();
   await expect(cadre).toHaveAttribute('data-revele', 'arche');
   await page.waitForTimeout(300);
   await expect(cadre).not.toHaveClass(/est-revele/);
@@ -57,7 +57,7 @@ test('mouvement réduit : aucune arche n’est masquée, même hors de l’écra
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const masques = await masquesDesArches(page);
-  expect(masques.length).toBeGreaterThan(3);
+  expect(masques.length).toBeGreaterThan(1);
   for (const masque of masques) expect(masque).toBe('none');
 });
 
@@ -71,7 +71,7 @@ test('si les scripts du site ne se chargent pas, les arches s’affichent au bou
   await page.goto('/');
   await page.waitForTimeout(3400);
   const masques = await masquesDesArches(page);
-  expect(masques.length).toBeGreaterThan(3);
+  expect(masques.length).toBeGreaterThan(1);
   for (const masque of masques) expect(masque).toBe('none');
 });
 
@@ -107,8 +107,8 @@ test('arrivée par transition : les photos déjà à l’écran sont ouvertes d�
   await page.goto('/logements/appartement-travertin');
   await page.locator('.site-header a[href="/logements"]').first().click();
   await page.waitForURL('**/logements');
-  const cadres = page.locator('.carte-logement .cadre');
-  for (const cadre of await cadres.all()) await expect(cadre).toHaveClass(/est-revele/);
+  // La première carte est à l'écran ; la seconde, plus bas, s'ouvrira en y arrivant.
+  await expect(page.locator('.carte-logement .cadre').first()).toHaveClass(/est-revele/);
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => (window as unknown as { rideaux: string[] }).rideaux)).toEqual([]);
 });
@@ -135,7 +135,7 @@ test('une arche attend que sa photo soit arrivée avant de s’ouvrir', async ({
     await route.continue();
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const cadre = page.locator('.presentation__image .cadre');
+  const cadre = page.locator('.selection .carte-logement .cadre').first();
   await cadre.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await expect(cadre).toHaveClass(/est-revele/);
   expect(await cadre.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
@@ -144,7 +144,10 @@ test('une arche attend que sa photo soit arrivée avant de s’ouvrir', async ({
 test('les photos encore cachées sous leur arche se préchargent comme les autres', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const image = page.locator('.presentation__image img');
-  await expect(page.locator('.presentation__image .cadre')).not.toHaveClass(/est-revele/);
+  const cadre = page.locator('.selection .carte-logement .cadre').first();
+  const image = cadre.locator('img');
+  // La carte arrive bientôt : elle est encore un écran plus bas.
+  await cadre.evaluate((el) => scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight - 500, behavior: 'instant' }));
+  await expect(cadre).not.toHaveClass(/est-revele/);
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 4000 }).toBe(true);
 });

@@ -88,7 +88,7 @@
     .cadre[data-parallaxe] { view-timeline: --cadre block; }
     .cadre[data-parallaxe] img {
       scale: 1.14;
-      animation: parallaxe linear both;
+      animation-name: parallaxe; animation-timing-function: linear; animation-fill-mode: both;
       animation-timeline: --cadre;
     }
   }

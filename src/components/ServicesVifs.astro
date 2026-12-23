@@ -1,0 +1,164 @@
+---
+// Les six services de l'accueil : une liste en grand, une photo qui suit celui qu'on désigne.
+// Survol : aperçu de la photo ; clic, toucher ou clavier : le détail s'ouvre. Sans JavaScript, tout est ouvert.
+import { Picture } from 'astro:assets';
+import { services } from '../data/services';
+import { visuelsServices } from '../data/visuels-services';
+---
+<div class="services-vifs">
+  <div class="services-vifs__entete"><slot /></div>
+  <div class="services-vifs__scene">
+    <div class="services-vifs__arche">
+      {services.map(({ slug }, i) => (
+        <div class="services-vifs__photo" data-photo={slug} data-actif={i === 0 ? '' : undefined}>
+          <Picture
+            src={visuelsServices[slug].src}
+            alt={visuelsServices[slug].alt}
+            widths={[480, 760, 1080]}
+            sizes="(min-width: 960px) 40vw, 92vw"
+            formats={['avif', 'webp']}
+            loading="lazy"
+            decoding="async"
+            style={visuelsServices[slug].position && `object-position: ${visuelsServices[slug].position}`}
+          />
+        </div>
+      ))}
+    </div>
+  </div>
+  <ul class="services-vifs__liste" role="list">
+    {services.map(({ slug, titre, resume }, i) => (
+      <li data-service={slug} data-ouvert={i === 0 ? '' : undefined}>
+        <h3><button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`service-${slug}`}>{titre}</button></h3>
+        <div class="services-vifs__detail" id={`service-${slug}`}>
+          <div>
+            <p>{resume}</p>
+            <a class="lien-fleche" href={`/services#${slug}`}>Voir le détail<span class="sr-only"> : {titre}</span></a>
+          </div>
+        </div>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  for (const bloc of document.querySelectorAll<HTMLElement>('.services-vifs')) {
+    const lignes = [...bloc.querySelectorAll<HTMLElement>('li[data-service]')];
+    const photos = [...bloc.querySelectorAll<HTMLElement>('[data-photo]')];
+    let choisi = lignes[0]?.dataset.service;
+    const montrer = (slug?: string) => {
+      const actuelle = photos.find((photo) => photo.hasAttribute('data-actif'));
+      const suivante = photos.find((photo) => photo.dataset.photo === slug);
+      if (!suivante || suivante === actuelle) return;
+      for (const photo of photos) photo.toggleAttribute('data-avant', photo === actuelle);
+      actuelle?.removeAttribute('data-actif');
+      suivante.setAttribute('data-actif', '');
+    };
+    const telephone = matchMedia('(max-width: 959.98px)');
+    // Le détail d'au-dessus se replie : la page compense, la ligne touchée reste sous le doigt.
+    const tenirEnPlace = (bouton: HTMLElement, haut: number) => {
+      const fin = performance.now() + 620;
+      let lache = false;
+      const lacher = () => (lache = true);
+      for (const geste of ['wheel', 'touchmove', 'keydown']) addEventListener(geste, lacher, { once: true, passive: true });
+      const suivre = () => {
+        if (lache) return;
+        const ecart = bouton.getBoundingClientRect().top - haut;
+        if (Math.abs(ecart) > 0.5) scrollBy({ top: ecart, behavior: 'instant' });
+        if (performance.now() < fin) requestAnimationFrame(suivre);
+      };
+      requestAnimationFrame(suivre);
+    };
+    let attente = 0;
+    for (const ligne of lignes) {
+      const bouton = ligne.querySelector('button')!;
+      bouton.addEventListener('click', () => {
+        const ouvrir = !ligne.hasAttribute('data-ouvert');
+        // Sur téléphone, jamais sous la photo restée en haut de l'écran.
+        const photo = telephone.matches ? bloc.querySelector('.services-vifs__scene')!.getBoundingClientRect().bottom : 0;
+        const haut = Math.max(bouton.getBoundingClientRect().top, photo);
+        for (const autre of lignes) {
+          const ouvert = autre === ligne && ouvrir;
+          autre.toggleAttribute('data-ouvert', ouvert);
+          autre.querySelector('button')!.setAttribute('aria-expanded', String(ouvert));
+        }
+        choisi = ligne.dataset.service;
+        montrer(choisi);
+        tenirEnPlace(bouton, haut);
+      });
+      // Un court délai : la photo ne papillonne pas quand la souris traverse la liste.
+      ligne.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        clearTimeout(attente);
+        attente = window.setTimeout(() => montrer(ligne.dataset.service), 90);
+      });
+    }
+    bloc.querySelector('.services-vifs__liste')?.addEventListener('pointerleave', () => {
+      clearTimeout(attente);
+      attente = window.setTimeout(() => montrer(choisi), 160);
+    });
+  }
+</script>
+
+<style>
+  .services-vifs__arche { position: relative; border-radius: var(--arche); overflow: hidden; background: var(--sable); isolation: isolate; }
+  .services-vifs__photo { position: absolute; inset: 0; visibility: hidden; }
+  .services-vifs__photo :global(:is(picture, img)) { width: 100%; height: 100%; }
+  .services-vifs__photo :global(img) { object-fit: cover; }
+  .services-vifs__photo[data-avant] { visibility: visible; }
+  .services-vifs__photo[data-actif] { visibility: visible; z-index: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* La nouvelle photo monte dans l'arche, comme une porte qui s'ouvre. */
+    .services-vifs__photo[data-avant] ~ [data-actif],
+    .services-vifs__photo[data-actif]:has(~ [data-avant]) { animation: photo-monte 0.75s var(--ease-porte); }
+    .services-vifs__photo[data-avant] ~ [data-actif] :global(img),
+    .services-vifs__photo[data-actif]:has(~ [data-avant]) :global(img) { animation: photo-se-pose 1.2s var(--ease-sortie); }
+  }
+  @keyframes photo-monte { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+  @keyframes photo-se-pose { from { transform: scale(1.12); } }
+
+  .services-vifs__liste { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--sable); }
+  .services-vifs__liste li { border-bottom: 1px solid var(--sable); }
+  .services-vifs__liste h3 { font-size: clamp(1.5rem, 1.05rem + 1.9vw, 2.75rem); line-height: 1.15; }
+  .services-vifs__liste button {
+    all: unset; box-sizing: border-box; display: block; width: 100%; padding: 1.05rem 0; cursor: pointer;
+    color: #6f655a; transition: color 0.3s var(--ease), padding-left 0.5s var(--ease-sortie);
+  }
+  .services-vifs__liste button:focus-visible { outline: 2px solid var(--bronze); outline-offset: -2px; }
+  .services-vifs__liste li[data-ouvert] button { color: var(--encre); padding-left: 1rem; }
+  .services-vifs__detail > div { display: grid; gap: 1rem; justify-items: start; padding: 0 0 1.6rem 1rem; max-width: 35rem; color: var(--encre-douce); }
+  .services-vifs__detail a { color: var(--encre); }
+  :global(.js) .services-vifs__detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.5s var(--ease-sortie); }
+  :global(.js) .services-vifs__detail > div { overflow: hidden; visibility: hidden; padding-block: 0; transition: visibility 0.5s; }
+  :global(.js) .services-vifs__detail > div::after { content: ''; height: 0.6rem; }
+  :global(.js) li[data-ouvert] .services-vifs__detail { grid-template-rows: 1fr; }
+  :global(.js) li[data-ouvert] .services-vifs__detail > div { visibility: visible; }
+  @media (hover: hover) {
+    .services-vifs__liste li:hover button { color: var(--encre); }
+    .services-vifs__liste li:not([data-ouvert]):hover button { padding-left: 0.5rem; }
+  }
+
+  /* Téléphone : la photo reste sous l'en-tête pendant qu'on parcourt la liste, qui passe dessous. */
+  @media (max-width: 959.98px) {
+    .services-vifs { display: flow-root; }
+    .services-vifs__scene {
+      position: sticky; top: var(--header-h); z-index: 2; margin-inline: calc(-1 * var(--gouttiere)); padding: 1rem var(--gouttiere) 0;
+      background: linear-gradient(var(--fond-scene, var(--pierre)) calc(100% - 1px), transparent);
+    }
+    .services-vifs__scene::after {
+      content: ''; position: absolute; inset: 100% 0 auto; height: 1.4rem; pointer-events: none;
+      background: linear-gradient(var(--fond-scene, var(--pierre)), transparent);
+    }
+    .services-vifs__arche { height: min(34svh, 19rem); max-width: 27rem; margin-inline: auto; }
+    .services-vifs__liste { margin-top: 1.5rem; }
+  }
+  @media (min-width: 960px) {
+    .services-vifs {
+      display: grid; grid-template: 'scene entete' auto 'scene liste' 1fr / minmax(0, 0.82fr) minmax(0, 1.18fr);
+      column-gap: clamp(2.5rem, 6vw, 7rem); align-items: start;
+    }
+    .services-vifs__entete { grid-area: entete; }
+    .services-vifs__liste { grid-area: liste; }
+    .services-vifs__scene { grid-area: scene; position: sticky; top: calc(var(--header-h) + 1.5rem); }
+    .services-vifs__arche { aspect-ratio: 4 / 5; max-height: calc(100vh - var(--header-h) - 3rem); width: 100%; }
+  }
+</style>

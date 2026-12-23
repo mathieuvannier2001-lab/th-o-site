@@ -1,7 +1,7 @@
 // Pages locales. Faits vérifiés le 2026-12-23 : Insee (recensement 2023), villes de Lunel et de Nîmes,
 // SNCF, Hérault Tourisme, offices de tourisme de Palavas et d'Uzès, plateformes de taxe de séjour des communes.
 // Aucune promesse de revenus.
-import apCoinRepasSejour from '../assets/logements/appartement/coin-repas-sejour.jpg';
+import apSejourVue from '../assets/logements/appartement/sejour-vue-large.jpg';
 import { ambiance } from './credits';
 import type { Question } from './faq';
 import { site } from './site';
@@ -84,7 +84,7 @@ export const lunel: Ville = {
   description: 'Conciergerie basée à Lunel : Sud Signature gère votre location saisonnière, des annonces au ménage, comme elle le fait déjà dans le centre historique.',
   titre: 'Conciergerie de location saisonnière à Lunel',
   intro: 'Sud Signature a son siège à Lunel et y gère déjà deux logements dans le centre historique. Confiez-nous le vôtre : annonces, réservations, accueil des voyageurs, ménage et linge.',
-  image: { src: apCoinRepasSejour, alt: 'Coin repas et séjour de l’Appartement Travertin, dans le centre historique de Lunel', legende: 'L’Appartement Travertin, à Lunel' },
+  image: { src: apSejourVue, alt: 'Séjour et coin repas de l’Appartement Travertin, dans le centre historique de Lunel', legende: 'L’Appartement Travertin, à Lunel' },
   reperes: {
     titre: 'Pourquoi les voyageurs s’arrêtent à Lunel',
     lead: 'Entre Montpellier, Nîmes et la mer, la ville est à la fois une étape et un point de départ.',

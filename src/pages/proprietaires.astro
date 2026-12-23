@@ -12,7 +12,7 @@ import { benefices } from '../data/services';
 import { etapes } from '../data/etapes';
 import { faqProprietaires } from '../data/faq';
 import { communes } from '../data/site';
-import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
+import sejour from '../assets/logements/appartement/sejour-canape.jpg';
 
 const locales = communes.filter((c) => c.slug);
 ---
@@ -25,7 +25,10 @@ const locales = communes.filter((c) => c.slug);
     intro="Sud Signature prend en charge la location courte et moyenne durée de votre logement, de l’annonce au départ des voyageurs, avec une attention constante portée à votre bien."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Propriétaires' }]}
     image={sejour}
-    alt="Séjour lumineux avec canapé, tables basses et coin repas, dans un appartement accompagné par Sud Signature"
+    position="46% 60%"
+    alt="Séjour lumineux avec canapé clair et table basse, dans un appartement accompagné par Sud Signature"
+    suite="pierre"
+    transition="porte-proprietaire"
   >
     <a class="bouton" href="#etude">Demander une étude personnalisée</a>
     <a class="bouton bouton--clair" href="/services">Voir nos services</a>
@@ -33,14 +36,14 @@ const locales = communes.filter((c) => c.slug);
 
   <section class="section section--pierre" aria-labelledby="benefices-titre">
     <div class="conteneur">
-      <div class="entete-section">
+      <div class="entete-section benefices__entete">
         <h2 id="benefices-titre">Ce que nous prenons en charge</h2>
         <p class="lead">Une gestion complète et suivie, pensée pour mettre votre logement en valeur sans vous en occuper au quotidien.</p>
       </div>
       <ul class="benefices" role="list">
         {benefices.map((benefice) => (
-          <li>
-            <Icone nom={benefice.icone} taille={26} trait={1.25} />
+          <li data-lumiere>
+            <span class="benefices__cle" aria-hidden="true"><Icone nom={benefice.icone} taille={26} trait={1.25} /></span>
             <h3>{benefice.titre}</h3>
             <p>{benefice.texte}</p>
           </li>
@@ -53,10 +56,11 @@ const locales = communes.filter((c) => c.slug);
   </section>
 
   <section class="section" aria-labelledby="methode-titre">
-    <div class="conteneur">
-      <div class="entete-section">
+    <div class="conteneur methode">
+      <div class="entete-section methode__entete">
         <h2 id="methode-titre">Comment nous travaillons</h2>
         <p class="lead">Cinq étapes, du premier échange au suivi de votre location.</p>
+        <a class="bouton bouton--clair" href="#etude">Commencer par l’étude</a>
       </div>
       <Steps etapes={etapes} />
     </div>
@@ -111,14 +115,42 @@ const locales = communes.filter((c) => c.slug);
 </BaseLayout>
 
 <style>
-  .benefices { list-style: none; padding: 0; display: grid; gap: 2rem 2.5rem; }
-  .benefices li { display: grid; gap: 0.55rem; align-content: start; padding-top: 1.4rem; border-top: 1px solid #d6c6aa; }
-  .benefices :global(.icone) { color: var(--bronze); }
-  .benefices h3 { font-size: 1.3rem; }
+  .benefices { list-style: none; padding: 0; display: grid; border-top: 1px solid #d6c6aa; }
+  .benefices li {
+    --halo: 16rem; --clarte: #fffdf6; display: grid; grid-template-columns: 3.25rem 1fr; gap: 0.35rem 1.25rem; align-content: start;
+    padding: 1.6rem 0; border-bottom: 1px solid #d6c6aa;
+  }
+  .benefices li > * { position: relative; }
+  .benefices__cle {
+    grid-row: span 2; display: grid; place-items: center; width: 3.25rem; height: 4rem; padding-top: 0.35rem;
+    border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche); color: var(--bronze);
+    transition: background-color 0.45s var(--ease), color 0.45s var(--ease);
+  }
+  .benefices h3 { font-size: 1.4rem; }
   .benefices p { color: var(--encre-douce); }
-  .benefices__note { margin-top: 2.5rem; }
-  @media (min-width: 700px) { .benefices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1100px) { .benefices { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .benefices__note { margin-top: 2rem; }
+  @media (hover: hover) { .benefices li:hover .benefices__cle { background: var(--encre); color: var(--champagne-clair); } }
+  @media (min-width: 700px) {
+    .benefices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .benefices li { padding: 2rem clamp(1.5rem, 3vw, 3rem) 2rem 0; }
+    .benefices li:nth-child(even) { padding-inline: clamp(1.5rem, 3vw, 3rem) 0; border-left: 1px solid #d6c6aa; }
+  }
+  @media (min-width: 1100px) {
+    .benefices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .benefices li, .benefices li:nth-child(even) {
+      grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; gap: 0.8rem; padding: 2.5rem 1.75rem 3rem; border-left: 1px solid #d6c6aa;
+    }
+    .benefices li:nth-child(4n + 1) { padding-left: 0; border-left: 0; }
+    .benefices li:nth-child(4n) { padding-right: 0; }
+    .benefices__cle { grid-row: auto; margin-bottom: 0.75rem; }
+  }
+
+  .methode__entete { align-content: start; justify-items: start; }
+  .methode__entete .bouton { margin-top: 0.75rem; }
+  @media (min-width: 960px) {
+    .methode { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 5rem; }
+    .methode__entete { position: sticky; top: calc(var(--header-h) + 4rem); align-self: start; margin-bottom: 0; }
+  }
 
   .etude-section__grille { display: grid; gap: 2.5rem 5rem; align-items: start; }
   .etude-section__intro { display: grid; gap: 1.4rem; }

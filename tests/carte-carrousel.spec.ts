@@ -125,12 +125,12 @@ test.describe('carrousel des logements de l’accueil (téléphone)', () => {
   });
 });
 
-test('ordinateur : les logements restent en grille, sans commandes de carrousel', async ({ page }) => {
+test('ordinateur : les logements se suivent en grandes rangées, sans commandes de carrousel', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await expect(page.locator('[data-section="logements"] .selection__commandes')).toBeHidden();
   const cartes = page.locator('.selection .carte-logement');
   const [a, b] = [(await cartes.nth(0).boundingBox())!, (await cartes.nth(1).boundingBox())!];
-  expect(b.x).toBeGreaterThan(a.x + a.width);
+  expect(b.y).toBeGreaterThan(a.y + a.height);
   expect(b.x + b.width).toBeLessThanOrEqual(1280);
 });

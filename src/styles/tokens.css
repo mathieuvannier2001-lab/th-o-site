@@ -6,6 +6,7 @@
   --pierre: #eee6da;       /* fond secondaire, calcaire */
   --sable: #dccbb0;        /* filets, blocs */
   --sable-clair: #e9dcc8;
+  --fondu: #f0e6d7;        /* sable de l'ouverture : la mer et les photos naissent de cette teinte */
   --encre: #221d18;        /* texte, boutons propriétaires */
   --encre-douce: #4a4239;  /* texte secondaire */
   --gris-pierre: #655b51;  /* texte discret (contraste AA jusque sur sable clair : 4,9:1) */
@@ -21,8 +22,8 @@
   /* Typographie */
   --f-titre: 'Marcellus', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   --f-texte: 'Jost Variable', 'Jost', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
-  --t-h1: clamp(2.35rem, 1.55rem + 3.9vw, 4.6rem);
-  --t-h2: clamp(1.9rem, 1.4rem + 2.4vw, 3.15rem);
+  --t-h1: clamp(2.35rem, 1.45rem + 4vw, 5rem);
+  --t-h2: clamp(2rem, 1.35rem + 2.75vw, 3.75rem);
   --t-h3: clamp(1.3rem, 1.15rem + 0.7vw, 1.7rem);
   --t-lead: clamp(1.1rem, 1rem + 0.45vw, 1.32rem);
   --t-corps: 1.0625rem;
@@ -31,8 +32,8 @@
 
   /* Espaces */
   --gouttiere: clamp(1rem, 0.6rem + 2vw, 2.5rem);
-  --section: clamp(4.25rem, 3rem + 5.5vw, 8.5rem);
-  --largeur: 76rem;
+  --section: clamp(4.5rem, 3rem + 6vw, 9.5rem);
+  --largeur: 84rem;
   --mesure: 36rem;
 
   /* Formes */

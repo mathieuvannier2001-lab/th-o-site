@@ -1,5 +1,6 @@
 ---
-// Ouverture des pages intérieures : fil d'Ariane, titre, introduction, image en arche.
+// Ouverture des pages intérieures : fil d'Ariane, titre, introduction ; à droite, une photo en arche
+// traversée par le soleil, dont le bas se dissout dans le sable puis dans la section suivante.
 import ArchImage from './ArchImage.astro';
 import Fil, { type Maillon } from './Fil.astro';
 
@@ -12,11 +13,19 @@ interface Props {
   position?: string;
   /** Légende sous l'image (crédit d'une photo d'ambiance). */
   legende?: string;
+  /** Fond de la section qui suit : l'ouverture s'y fond. */
+  suite?: 'chaux' | 'pierre' | 'sable-clair';
+  /** Nom de transition : la même photo, sur la page d'où l'on vient, se déploie jusqu'ici. */
+  transition?: string;
 }
 const visuel = Astro.slots.has('visuel');
-const { titre, intro, fil, image, alt = '', position, legende } = Astro.props;
+const { titre, intro, fil, image, alt = '', position, legende, suite = 'chaux', transition } = Astro.props;
 ---
-<section class:list={['entete-page', { 'entete-page--image': image || visuel }]} data-section="entete">
+<section
+  class:list={['entete-page', 'ouverture-claire', 'ouverture-claire--page', { 'entete-page--image': image || visuel }]}
+  style={`--suite: var(--${suite})`}
+  data-section="entete"
+>
   <div class="conteneur entete-page__grille">
     <div class="entete-page__texte">
       <Fil maillons={fil} />
@@ -26,26 +35,60 @@ const { titre, intro, fil, image, alt = '', position, legende } = Astro.props;
     </div>
     {image && (
       <figure class="entete-page__image">
-        <ArchImage src={image} alt={alt} sizes="(min-width: 960px) 34vw, 92vw" ratio="4 / 5" priorite position={position} parallaxe />
+        <div class="arche-soleil">
+          <span class="rayon" aria-hidden="true"></span>
+          <span class="arche-soleil__trait" aria-hidden="true"></span>
+          <ArchImage src={image} alt={alt} sizes="(min-width: 960px) 34vw, 92vw" ratio="4 / 5" priorite position={position} nomTransition={transition} parallaxe />
+        </div>
         {legende && <figcaption class="note-maquette">{legende}</figcaption>}
       </figure>
     )}
     {visuel && <div class="entete-page__visuel"><slot name="visuel" /></div>}
+    {!image && !visuel && (
+      <div class="entete-page__fenetre arche-soleil" aria-hidden="true">
+        <span class="rayon"></span>
+        <span class="arche-soleil__trait"></span>
+        <span class="entete-page__jour"></span>
+      </div>
+    )}
   </div>
 </section>
 
 <style>
-  .entete-page { padding-block: clamp(2rem, 1.5rem + 3vw, 4.5rem) clamp(3rem, 2rem + 4vw, 6rem); }
-  .entete-page__grille { display: grid; gap: clamp(2rem, 1rem + 4vw, 4.5rem); align-items: end; }
-  .entete-page__texte { display: grid; gap: 1.25rem; align-content: start; }
+  .entete-page { padding-block: clamp(1.75rem, 1rem + 3vw, 4rem) clamp(2.5rem, 1.5rem + 3vw, 4.5rem); }
+  .entete-page:not(.entete-page--image) { padding-bottom: clamp(4rem, 2.5rem + 5vw, 7rem); }
+  .entete-page__grille { display: grid; gap: clamp(2.25rem, 1rem + 5vw, 6rem); align-items: center; }
+  .entete-page__texte { display: grid; gap: 1.35rem; align-content: start; }
+  .entete-page__texte h1 { max-width: 18ch; }
+  .entete-page:not(.entete-page--image) h1 { max-width: 22ch; }
   .entete-page__texte .lead { max-width: 34rem; }
   .entete-page__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
-  .entete-page__image { display: grid; gap: 0.75rem; --ratio-force: 5 / 4; }
-  .entete-page__visuel { width: 100%; max-width: 26rem; justify-self: center; }
+  .entete-page__image { display: grid; gap: 0.75rem; --ratio-force: 1 / 1.08; }
+  /* Pages sans photo : une arche ouverte sur le jour. */
+  .entete-page__fenetre { display: none; }
+  .entete-page__visuel { width: 100%; max-width: 27rem; justify-self: center; }
   .entete-page__image figcaption { font-size: var(--t-mini); }
+  /* La photo se tient au bord bas de l'ouverture et s'y dissout. */
+  .entete-page--image:has(.entete-page__image) { padding-bottom: 0; }
 
   @media (min-width: 960px) {
-    .entete-page--image .entete-page__grille { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr); }
-    .entete-page__image { --ratio-force: 4 / 5; }
+    .entete-page:not(.entete-page--image) { padding-bottom: 0; }
+    .entete-page:not(.entete-page--image) .entete-page__grille { grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.6fr); align-items: end; }
+    .entete-page:not(.entete-page--image) .entete-page__texte { padding-bottom: clamp(5rem, 8vw, 8rem); }
+    .entete-page__fenetre { display: block; width: 100%; max-width: 17rem; justify-self: end; aspect-ratio: 3 / 4.6; }
+    .entete-page__jour {
+      position: absolute; inset: 0; border-radius: var(--arche);
+      background: linear-gradient(#fffdf6 20%, rgb(255 252 242 / 0.6) 65%, transparent);
+    }
+    .entete-page--image .entete-page__grille { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+    .entete-page__image { --ratio-force: 4 / 5.3; width: 100%; max-width: 31rem; justify-self: end; }
+    .entete-page--image .entete-page__texte { padding-bottom: clamp(3rem, 6vw, 6rem); }
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .entete-page__texte > :global(:not(script)) { animation: entete-vient 0.9s var(--ease-sortie) backwards; }
+    .entete-page__texte > h1 { animation-delay: 0.08s; }
+    .entete-page__texte > .lead { animation-delay: 0.2s; }
+    .entete-page__texte > .entete-page__actions { animation-delay: 0.32s; }
+  }
+  @keyframes entete-vient { from { opacity: 0; translate: 0 1rem; } }
 </style>

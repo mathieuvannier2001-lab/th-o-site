@@ -5,7 +5,7 @@ import { communes, secteurs } from '../data/site';
 <div class="secteurs">
   {secteurs.map(({ ville, titre }) => (
     <div class="secteurs__groupe">
-      <h3>{titre}</h3>
+      <h3 data-secteur={ville}>{titre}</h3>
       <ul role="list">
         {communes.filter((commune) => commune.secteur === ville).map((commune) => (
           <li data-commune={commune.nom}>
@@ -21,6 +21,23 @@ import { communes, secteurs } from '../data/site';
   .secteurs { display: grid; border-top: var(--filet); }
   .secteurs__groupe { display: grid; gap: 0.6rem; padding: 1.25rem 0 1.35rem; border-bottom: var(--filet); }
   .secteurs h3 { font-family: var(--f-texte); font-size: var(--t-petit); font-weight: 500; line-height: 1.4; color: var(--bronze); }
+  /* Bouton posé par la carte voisine (CoastMap) : il l'agrandit sur ce secteur. */
+  .secteurs :global(.secteurs__zoom) {
+    all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.25rem 1rem 0.25rem 0.85rem;
+    margin-left: -0.85rem; border-radius: 999px; cursor: pointer;
+    transition: background-color 0.3s var(--ease), color 0.3s var(--ease), scale 0.15s var(--ease);
+  }
+  .secteurs :global(.secteurs__zoom)::before {
+    content: ''; width: 0.62rem; height: 0.8rem; border: 1px solid currentColor; border-radius: 999px 999px 0 0;
+    background: linear-gradient(currentColor, currentColor) bottom / 100% 0 no-repeat; transition: background-size 0.4s var(--ease-sortie);
+  }
+  .secteurs :global(.secteurs__zoom:active) { scale: 0.97; }
+  .secteurs :global(.secteurs__zoom:focus-visible) { outline: 2px solid var(--bronze); outline-offset: 2px; }
+  .secteurs :global(.secteurs__zoom[aria-pressed='true']) { background: var(--encre); color: var(--chaux); margin-left: 0; }
+  .secteurs :global(.secteurs__zoom[aria-pressed='true'])::before { background-size: 100% 100%; }
+  @media (hover: hover) {
+    .secteurs :global(.secteurs__zoom[aria-pressed='false']:hover)::before { background-size: 100% 60%; }
+  }
   .secteurs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-family: var(--f-titre); font-size: 1.25rem; }
   .secteurs li { cursor: default; }
   /* Commune éclairée avec la carte : le nom prend le bronze et un filet champagne se trace dessous. */

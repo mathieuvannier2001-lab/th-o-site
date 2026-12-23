@@ -5,6 +5,10 @@ import PropertyCard from '../../components/PropertyCard.astro';
 import CtaFinal from '../../components/CtaFinal.astro';
 import { site } from '../../data/site';
 import { logements } from '../../data/logements';
+import studio from '../../assets/logements/studio/ambiance.jpg';
+
+// De 1 voyageur au plus grand de nos logements.
+const tailles = Array.from({ length: Math.max(...logements.map((l) => l.voyageurs)) }, (_, i) => i + 1);
 ---
 <BaseLayout
   title="Location courte durée près de Montpellier | Sud Signature"
@@ -14,12 +18,25 @@ import { logements } from '../../data/logements';
     titre="Nos logements"
     intro="Des logements préparés avec soin, à Lunel, entre Montpellier et Nîmes. Chaque fiche présente le logement en détail et renvoie vers sa réservation sur Airbnb ou Booking.com."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Nos logements' }]}
+    image={studio}
+    position="52% 50%"
+    alt="Studio sous poutres apparentes : lit double, suspensions allumées et serviettes préparées"
+    transition="porte-voyageur"
   />
 
   <section class="catalogue" aria-label="Liste des logements">
     <div class="conteneur">
+      <fieldset class="voyageurs">
+        <legend>Combien êtes-vous ?</legend>
+        <div class="voyageurs__choix">
+          {tailles.map((n) => (
+            <label><input class="sr-only" type="radio" name="voyageurs" value={n} aria-label={n === 1 ? '1 voyageur' : `${n} voyageurs`} /><span aria-hidden="true">{n}</span></label>
+          ))}
+        </div>
+        <p class="voyageurs__reponse" aria-live="polite"></p>
+      </fieldset>
       <div class="catalogue__grille">
-        {logements.map((logement) => <PropertyCard logement={logement} niveau={2} />)}
+        {logements.map((logement) => <PropertyCard logement={logement} niveau={2} rangee />)}
       </div>
     </div>
   </section>
@@ -43,10 +60,48 @@ import { logements } from '../../data/logements';
   </CtaFinal>
 </BaseLayout>
 
+<script>
+  const groupe = document.querySelector<HTMLElement>('.voyageurs');
+  const reponse = groupe?.querySelector<HTMLElement>('.voyageurs__reponse');
+  const cartes = [...document.querySelectorAll<HTMLElement>('.catalogue [data-logement]')];
+  const suivre = () => {
+    const n = Number(groupe?.querySelector<HTMLInputElement>('input:checked')?.value);
+    if (!n || !reponse) return;
+    let convient = 0;
+    for (const carte of cartes) {
+      const assez = Number(carte.dataset.voyageurs) >= n;
+      carte.toggleAttribute('data-trop-petit', !assez);
+      if (assez) convient += 1;
+    }
+    reponse.textContent = `${convient} logement${convient > 1 ? 's' : ''} pour ${n} voyageur${n > 1 ? 's' : ''}`;
+  };
+  groupe?.addEventListener('change', suivre);
+  suivre();
+</script>
+
 <style>
-  .catalogue { padding-bottom: var(--section); }
-  .catalogue__grille { display: grid; gap: 4rem 3rem; }
-  @media (min-width: 760px) { .catalogue__grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .catalogue { padding-block: clamp(2rem, 4vw, 4rem) var(--section); }
+  .catalogue__grille { display: grid; gap: clamp(3.5rem, 8vw, 8rem); }
+  :global(html:not(.js)) .voyageurs { display: none; }
+  .voyageurs {
+    margin: 0 0 clamp(2.5rem, 5vw, 4.5rem); padding: 0; border: 0; min-width: 0;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1rem clamp(1.25rem, 3vw, 2.5rem);
+  }
+  .voyageurs legend { float: left; padding: 0; font-family: var(--f-titre); font-size: var(--t-h3); }
+  .voyageurs__choix { display: flex; gap: 0.6rem; }
+  .voyageurs label { position: relative; cursor: pointer; }
+  .voyageurs label span {
+    display: grid; place-items: center; width: 3.25rem; height: 3.9rem; padding-top: 0.35rem; border: 1px solid var(--champagne); border-radius: var(--arche);
+    font-family: var(--f-titre); font-size: 1.4rem; line-height: 1; transition: background-color 0.35s var(--ease), color 0.35s var(--ease), translate 0.45s var(--ease-sortie);
+  }
+  @media (hover: hover) { .voyageurs label:hover span { translate: 0 -0.25rem; } }
+  .voyageurs input:checked + span { background: var(--encre); border-color: var(--encre); color: var(--chaux); }
+  .voyageurs input:focus-visible + span { outline: 2px solid var(--bronze); outline-offset: 3px; }
+  /* Trop petit pour le groupe : la photo s'efface, le texte reste lisible. */
+  .catalogue__grille :global(.carte-logement__photo) { transition: opacity 0.6s var(--ease); }
+  .catalogue__grille :global([data-trop-petit] .carte-logement__photo) { opacity: 0.28; }
+  .catalogue__grille :global([data-trop-petit] .carte-logement__faits li:first-child) { color: var(--bronze); font-weight: 500; }
+  .voyageurs__reponse { min-height: 1.6em; color: var(--encre-douce); }
   .proprietaires-relais__ligne { display: grid; gap: 1.75rem; align-items: center; }
   .proprietaires-relais__ligne > div { display: grid; gap: 1rem; max-width: 40rem; }
   @media (min-width: 960px) { .proprietaires-relais__ligne { grid-template-columns: 1fr auto; } }

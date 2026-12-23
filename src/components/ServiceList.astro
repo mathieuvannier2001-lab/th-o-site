@@ -1,45 +1,8 @@
 ---
-// Aperçu des services : une arcade, écho aux arceaux de l'aqueduc Saint-Clément.
-import Icone from './Icone.astro';
+// Aperçu des six services en arcade (pages locales).
+import Arcade from './Arcade.astro';
 import { services } from '../data/services';
 interface Props { niveau?: 2 | 3 }
 const { niveau = 3 } = Astro.props;
-const Titre = `h${niveau}` as 'h2' | 'h3';
 ---
-<ul class="arcade" role="list">
-  {services.map((service) => (
-    <li class="arcade__arche">
-      <Icone nom={service.icone} taille={30} trait={1.2} class="arcade__icone" />
-      <Titre class="arcade__titre">{service.titre}</Titre>
-      <p>{service.resume}</p>
-    </li>
-  ))}
-</ul>
-
-<style>
-  .arcade { list-style: none; padding: 0; display: grid; gap: 0.9rem; }
-  .arcade__arche {
-    display: grid; grid-template-columns: 2.75rem 1fr; gap: 0.25rem 1rem; align-items: start;
-    padding: 1.25rem 0; border-top: var(--filet);
-  }
-  .arcade__arche :global(.arcade__icone) { grid-row: span 2; color: var(--bronze); margin-top: 0.15rem; }
-  .arcade__titre { font-size: 1.3rem; }
-  .arcade__arche p { color: var(--encre-douce); font-size: var(--t-petit); grid-column: 2; }
-
-  @media (min-width: 1100px) {
-    .arcade { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
-    .arcade__arche {
-      grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; align-content: start; gap: 0.9rem;
-      min-height: 21rem; padding: 3.75rem 0.7rem 2rem;
-      border: 1px solid var(--sable); border-bottom: 0; border-radius: var(--arche);
-    }
-    .arcade__arche + .arcade__arche { margin-left: -1px; }
-    .arcade__arche :global(.arcade__icone) { grid-row: auto; margin: 0; }
-    .arcade__titre { font-size: 1.1rem; }
-    .arcade__arche p { grid-column: auto; }
-  }
-  @media (min-width: 1280px) {
-    .arcade__arche { padding-inline: 1.1rem; }
-    .arcade__titre { font-size: 1.2rem; }
-  }
-</style>
+<Arcade niveau={niveau} elements={services.map(({ icone, titre, resume }) => ({ icone, titre, texte: resume }))} />

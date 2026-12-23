@@ -37,6 +37,7 @@ const caracteristiques = [
   partage={{ chemin: `/og/${logement.slug}.jpg`, alt: `Sud Signature : ${logement.nom}, à ${logement.ville}` }}
   jsonLd={[donnees]}
 >
+  <section class="ouverture-claire ouverture-claire--page fiche__ouverture" data-section="entete">
   <div class="conteneur fiche__haut">
     <Fil maillons={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Nos logements', href: '/logements' }, { libelle: logement.nom }]} />
     <header class="fiche__entete">
@@ -50,6 +51,7 @@ const caracteristiques = [
   </div>
 
   <Gallery photos={logement.photos} nom={logement.nom} transition={`photo-${logement.slug}`} />
+  </section>
 
   <div class="conteneur fiche__corps">
     <div class="fiche__contenu">
@@ -102,7 +104,7 @@ const caracteristiques = [
       <div class="conteneur">
         <h2 id="autres-titre" class="fiche__autres-titre">Découvrir aussi</h2>
         <div class="fiche__autres">
-          {autres.map((autre) => <PropertyCard logement={autre} sizes="(min-width: 760px) 42vw, 92vw" large={autres.length === 1} />)}
+          {autres.map((autre) => <PropertyCard logement={autre} sizes="(min-width: 760px) 50vw, 92vw" rangee />)}
         </div>
       </div>
     </section>
@@ -112,8 +114,15 @@ const caracteristiques = [
 </BaseLayout>
 
 <style>
+  .fiche__ouverture { padding-bottom: clamp(1.5rem, 3vw, 2.5rem); }
   .fiche__haut { display: grid; gap: 1.5rem; padding-block: clamp(1.75rem, 1rem + 2vw, 3rem) clamp(1.75rem, 1rem + 2vw, 2.75rem); }
   .fiche__entete { display: grid; gap: 0.9rem; }
+  .fiche__entete h1 { font-size: clamp(2.6rem, 1.4rem + 5vw, 6rem); line-height: 1; }
+  @media (min-width: 960px) {
+    .fiche__entete { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem 4rem; align-items: end; }
+    .fiche__entete h1 { grid-row: span 2; }
+    .fiche__lieu { align-self: end; }
+  }
   .fiche__lieu { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--encre-douce); }
   .fiche__lieu :global(.icone) { color: var(--bronze); }
   .fiche__entete .lead { max-width: 36rem; }
@@ -127,7 +136,7 @@ const caracteristiques = [
   .fiche__caracteristiques li { display: flex; align-items: center; gap: 0.65rem; font-weight: 500; }
   .fiche__caracteristiques :global(.icone) { color: var(--bronze); flex: none; }
   .fiche__bloc { display: grid; gap: 1.1rem; }
-  .fiche__bloc h2 { font-size: var(--t-h3); }
+  .fiche__bloc h2 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); }
   .fiche__description { display: grid; gap: 0.9rem; max-width: 40rem; color: var(--encre-douce); }
   .fiche__equipements { list-style: none; padding: 0; display: grid; gap: 0.9rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
   .fiche__equipements li { display: flex; align-items: center; gap: 0.75rem; }

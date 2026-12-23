@@ -2,9 +2,11 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 <BaseLayout title="Page introuvable | Sud Signature" description="Cette page n’existe pas ou a été déplacée. Retrouvez l’accueil, les logements ou la page contact de Sud Signature, conciergerie à Montpellier." horsMoteurs>
-  <section class="introuvable">
+  <section class="introuvable ouverture-claire ouverture-claire--page">
     <div class="conteneur introuvable__contenu">
-      <p class="introuvable__code" aria-hidden="true"></p>
+      <div class="introuvable__arche arche-soleil" aria-hidden="true">
+        <span class="arche-soleil__trait"></span><p class="introuvable__code"></p>
+      </div>
       <h1>Cette page est introuvable.</h1>
       <p class="lead">L’adresse est peut-être incomplète, ou la page a été déplacée.</p>
       <div class="introuvable__actions">
@@ -17,9 +19,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style>
-  .introuvable { padding-block: clamp(4rem, 3rem + 6vw, 9rem); }
+  .introuvable { padding-block: clamp(3rem, 2rem + 3vw, 5rem) clamp(5rem, 4rem + 6vw, 9rem); }
+  .introuvable__arche { display: grid; place-items: center; width: min(62vw, 15rem); aspect-ratio: 3 / 3.6; margin-bottom: 1rem; border-radius: var(--arche); background: linear-gradient(#fffdf6 25%, transparent); }
   .introuvable__contenu { display: grid; justify-items: center; text-align: center; gap: 1.25rem; max-width: 40rem; }
-  .introuvable__code { font-family: var(--f-titre); font-size: clamp(4rem, 3rem + 6vw, 7rem); line-height: 1; color: var(--sable); }
+  .introuvable__code { font-family: var(--f-titre); font-size: clamp(4rem, 3rem + 6vw, 7rem); line-height: 1; color: var(--champagne); }
   /* Chiffre purement décoratif (pas d'exigence de contraste) : contenu généré, hors du texte de la page. */
   .introuvable__code::before { content: '404'; }
   .introuvable__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 0.75rem; }

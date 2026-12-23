@@ -5,6 +5,7 @@ import PageHero from '../components/PageHero.astro';
 import ArchImage from '../components/ArchImage.astro';
 import Icone from '../components/Icone.astro';
 import CtaFinal from '../components/CtaFinal.astro';
+import Arcade from '../components/Arcade.astro';
 import { engagements } from '../data/services';
 import { site } from '../data/site';
 import { ambiance } from '../data/credits';
@@ -60,8 +61,8 @@ const qualite = [
       </div>
       <div class="associes">
         {site.gerants.map((nom) => (
-          <article class="associe">
-            <div class="associe__portrait" aria-hidden="true">{nom[0]}</div>
+          <article class="associe" data-lumiere>
+            <div class="associe__portrait" aria-hidden="true">{nom.split(' ').map((mot) => mot[0]).join('')}</div>
             <div class="associe__texte">
               <h3>{nom}</h3>
               <p class="associe__role">Co-gérant</p>
@@ -72,28 +73,22 @@ const qualite = [
     </div>
   </section>
 
-  <section class="section vision" aria-labelledby="vision-titre">
-    <div class="conteneur vision__grille">
-      <div class="vision__texte">
-        <h2 id="vision-titre">Notre vision de l’hospitalité</h2>
-        <p class="vision__phrase">Nous prenons soin de votre patrimoine comme si c’était le nôtre.</p>
-      </div>
-      <figure class="vision__image">
-        <ArchImage src={ambiance.palavasPlage.src} alt={ambiance.palavasPlage.alt} sizes="(min-width: 960px) 40vw, 92vw" ratio="4 / 3" forme="douce" parallaxe />
-      </figure>
+  <section class="vision" aria-labelledby="vision-titre">
+    <div class="vision__image">
+      <ArchImage src={ambiance.palavasPlage.src} alt={ambiance.palavasPlage.alt} sizes="100vw" ratio="16 / 9" forme="aucune" revele={false} parallaxe />
+    </div>
+    <div class="conteneur vision__texte">
+      <h2 id="vision-titre">Notre vision de l’hospitalité</h2>
+      <p class="vision__phrase encre-au-fil">Nous prenons soin de votre patrimoine comme si c’était le nôtre.</p>
     </div>
   </section>
 
   <section class="section section--sable" aria-labelledby="engagements-titre">
-    <div class="conteneur engagements-grille">
-      <div class="entete-section">
+    <div class="conteneur">
+      <div class="entete-section engagements__entete">
         <h2 id="engagements-titre">Nos engagements</h2>
       </div>
-      <ul class="engagements" role="list">
-        {engagements.map((e) => (
-          <li><Icone nom={e.icone} taille={26} trait={1.2} /><h3>{e.titre}</h3><p>{e.texte}</p></li>
-        ))}
-      </ul>
+      <Arcade elements={engagements} />
       <div class="qualite">
         <h3>Notre approche qualité</h3>
         <ul class="liste-coches" role="list">
@@ -116,30 +111,28 @@ const qualite = [
   .histoire__texte { display: grid; gap: 1.1rem; max-width: 36rem; }
   @media (min-width: 960px) { .histoire__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
 
-  .associes { display: grid; gap: 2.5rem; }
-  .associe { display: grid; grid-template-columns: 7rem 1fr; gap: 1.5rem; align-items: center; }
-  .associe__portrait {
-    display: grid; place-items: center; aspect-ratio: 3 / 4; border-radius: var(--arche);
-    border: 1px solid var(--champagne); background: var(--chaux); color: var(--bronze); font: 400 2.75rem/1 var(--f-titre);
+  /* Deux arches côte à côte, en attendant les portraits : les initiales, et la lumière qui suit la main. */
+  .associes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(0.75rem, 2.5vw, 2rem); max-width: 58rem; margin-inline: auto; }
+  .associe {
+    --halo: 18rem; --clarte: #fffdf6; position: relative; overflow: hidden; display: grid; justify-items: center; align-content: end; text-align: center;
+    gap: clamp(1.5rem, 4vw, 3rem); aspect-ratio: 3 / 4.1; padding: 0 1rem clamp(1.5rem, 4vw, 3rem);
+    border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche); background: linear-gradient(var(--chaux) 30%, transparent);
   }
-  .associe__texte { display: grid; gap: 0.5rem; }
+  .associe > * { position: relative; }
+  .associe__portrait { font: 400 clamp(3.5rem, 1rem + 11vw, 9.5rem)/1 var(--f-titre); color: var(--champagne); letter-spacing: -0.02em; }
+  .associe__texte { display: grid; gap: 0.35rem; }
+  .associe__texte h3 { font-size: clamp(1.25rem, 0.9rem + 1.6vw, 2.1rem); }
   .associe__role { color: var(--gris-pierre); }
-  @media (min-width: 860px) { .associes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; } .associe { grid-template-columns: 9rem 1fr; } }
 
-  .vision__grille { display: grid; gap: 2.5rem 5rem; align-items: center; }
-  .vision__texte { display: grid; gap: 1.25rem; }
-  .vision__phrase { font-family: var(--f-titre); font-size: clamp(1.55rem, 1.2rem + 1.5vw, 2.3rem); line-height: 1.3; color: var(--encre); max-width: 32rem; }
-  .vision__image { display: grid; gap: 0.75rem; }
-  .vision__image figcaption { font-size: var(--t-mini); }
-  @media (min-width: 960px) { .vision__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  /* La plage en pleine largeur, puis la phrase, à l'encre à mesure qu'on la lit. */
+  .vision { position: relative; padding-bottom: var(--section); }
+  .vision__image { --ratio-force: 21 / 9; background: linear-gradient(var(--pierre) 30%, var(--chaux) 60%); }
+  .vision__image :global(.cadre) { -webkit-mask-image: linear-gradient(transparent, #000 22% 72%, transparent); mask-image: linear-gradient(transparent, #000 22% 72%, transparent); }
+  .vision__texte { position: relative; display: grid; gap: 1.75rem; justify-items: center; text-align: center; margin-top: 0.5rem; }
+  .vision__texte h2 { font-size: var(--t-h3); color: var(--bronze); }
+  .vision__phrase { font-family: var(--f-titre); font-size: clamp(2rem, 1rem + 4.4vw, 5.25rem); line-height: 1.1; max-width: 17ch; text-wrap: balance; }
+  @media (max-width: 759.98px) { .vision__image { --ratio-force: 1 / 1; } }
 
-  .engagements-grille { display: grid; gap: 1rem; }
-  .engagements { list-style: none; padding: 0; display: grid; gap: 2rem 2.5rem; }
-  .engagements li { display: grid; gap: 0.55rem; align-content: start; padding-top: 1.4rem; border-top: 1px solid #cdb995; }
-  .engagements :global(.icone) { color: var(--bronze); }
-  .engagements h3 { font-size: 1.3rem; }
-  .engagements p { color: var(--encre-douce); }
-  .qualite { display: grid; gap: 1rem; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid #cdb995; max-width: 40rem; }
-  @media (min-width: 760px) { .engagements { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (min-width: 1100px) { .engagements { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .engagements__entete { justify-items: center; text-align: center; margin-inline: auto; }
+  .qualite { display: grid; gap: 1.25rem; margin: clamp(2rem, 4vw, 3.5rem) auto 0; max-width: 42rem; }
 </style>
