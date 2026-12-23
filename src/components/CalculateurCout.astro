@@ -1,0 +1,146 @@
+---
+// Calculateur : une arche partagée entre la plateforme, la conciergerie et le propriétaire.
+// Masqué sans JavaScript : le tableau comparatif, juste dessous dans la page, donne l'exemple calculé.
+import '../styles/formulaires.css';
+import { exemple } from '../data/guide-cout';
+const decimal = (n: number) => String(n).replace('.', ',');
+---
+<div class="calcul">
+  <form class="calcul__champs" novalidate>
+    <div class="champ">
+      <label for="cout-loyers">Loyers d’un mois</label>
+      <p class="champ__aide" id="cout-loyers-aide">Prix des nuits payé par les voyageurs, sans le ménage ni la taxe de séjour.</p>
+      <div class="champ__saisie">
+        <input id="cout-loyers" name="loyers" type="text" inputmode="decimal" autocomplete="off" value={decimal(exemple.loyers)} aria-describedby="cout-loyers-aide" />
+        <span class="champ__suffixe" aria-hidden="true">€</span>
+      </div>
+    </div>
+    <div class="calcul__paire">
+      <div class="champ">
+        <label for="cout-taux">Commission</label>
+        <div class="champ__saisie">
+          <input id="cout-taux" name="taux" type="text" inputmode="decimal" autocomplete="off" value={decimal(exemple.taux)} aria-describedby="cout-taux-aide" />
+          <span class="champ__suffixe" aria-hidden="true">%</span>
+        </div>
+        <p class="champ__aide" id="cout-taux-aide">20 % est un exemple, pas notre tarif.</p>
+      </div>
+      <div class="champ">
+        <label for="cout-plateforme">Frais de la plateforme</label>
+        <div class="champ__saisie">
+          <input id="cout-plateforme" name="plateforme" type="text" inputmode="decimal" autocomplete="off" value={decimal(exemple.plateforme)} aria-describedby="cout-plateforme-aide" />
+          <span class="champ__suffixe" aria-hidden="true">%</span>
+        </div>
+        <p class="champ__aide" id="cout-plateforme-aide">Airbnb : 15,5 %, soit 18,6 % avec 20 % de TVA.</p>
+      </div>
+    </div>
+    <fieldset class="groupe-choix">
+      <legend>La commission est calculée sur</legend>
+      <div class="calcul__choix">
+        <label class="choix choix--pastille"><input type="radio" name="base" value="brut" checked /> Le prix payé par le voyageur</label>
+        <label class="choix choix--pastille"><input type="radio" name="base" value="net" /> La somme versée par la plateforme</label>
+      </div>
+    </fieldset>
+    <fieldset class="groupe-choix">
+      <legend>Le taux est annoncé</legend>
+      <div class="calcul__choix">
+        <label class="choix choix--pastille"><input type="radio" name="tva" value="comprise" checked /> TVA comprise</label>
+        <label class="choix choix--pastille"><input type="radio" name="tva" value="en-plus" /> TVA en plus</label>
+      </div>
+    </fieldset>
+  </form>
+  <div class="calcul__reponse">
+    <div class="calcul__arche" aria-hidden="true">
+      <span data-part="plateforme"></span>
+      <span data-part="conciergerie"></span>
+      <span data-part="reste"></span>
+    </div>
+    <div role="status" class="calcul__texte">
+      <p class="calcul__verdict"></p>
+      <dl class="calcul__parts" hidden>
+        <div><dt data-couleur="plateforme">Plateforme</dt><dd data-montant="plateforme"></dd></div>
+        <div><dt data-couleur="conciergerie">Conciergerie</dt><dd data-montant="conciergerie"></dd></div>
+        <div><dt data-couleur="reste">Vous</dt><dd data-montant="reste"></dd></div>
+      </dl>
+      <p class="calcul__detail"></p>
+    </div>
+    <p class="calcul__note">Avant impôts, charges du logement et ménage. Ce calcul compare des tarifs, il n’estime pas vos revenus.</p>
+  </div>
+</div>
+
+<script>
+  import { calculer, type Base, type Tva } from '../lib/cout-conciergerie';
+
+  const euros = (n: number) => `${Math.round(n).toLocaleString('fr-FR')}\u00a0€`;
+  const parts = ['plateforme', 'conciergerie', 'reste'] as const;
+
+  for (const outil of document.querySelectorAll<HTMLElement>('.calcul')) {
+    const form = outil.querySelector('form')!;
+    const verdict = outil.querySelector<HTMLElement>('.calcul__verdict')!;
+    const detail = outil.querySelector<HTMLElement>('.calcul__detail')!;
+    const liste = outil.querySelector<HTMLElement>('.calcul__parts')!;
+    const arche = outil.querySelector<HTMLElement>('.calcul__arche')!;
+    const nombre = (nom: string) => {
+      const texte = (form.elements.namedItem(nom) as HTMLInputElement).value.replace(/\s/g, '').replace(',', '.');
+      return texte === '' ? NaN : Number(texte);
+    };
+    const choix = (nom: string) => (form.elements.namedItem(nom) as RadioNodeList).value;
+    const message = (texte: string) => {
+      verdict.textContent = texte;
+      detail.textContent = '';
+      liste.hidden = true;
+      arche.toggleAttribute('data-vide', true);
+    };
+
+    const afficher = () => {
+      const loyers = nombre('loyers');
+      const taux = nombre('taux');
+      const plateforme = nombre('plateforme');
+      if (!(loyers > 0)) return message('Indiquez les loyers d’un mois.');
+      if (!(taux >= 0 && taux <= 60 && plateforme >= 0 && plateforme <= 40)) return message('Vérifiez les pourcentages.');
+      const r = calculer({ loyers, taux, plateforme, base: choix('base') as Base, tva: choix('tva') as Tva });
+      verdict.textContent = `Il vous reste ${euros(r.reste)}.`;
+      detail.textContent = `La conciergerie représente ${r.part.toLocaleString('fr-FR')}\u00a0% des loyers.`;
+      liste.hidden = false;
+      arche.removeAttribute('data-vide');
+      for (const part of parts) {
+        outil.querySelector<HTMLElement>(`[data-montant="${part}"]`)!.textContent = euros(r[part]);
+        arche.querySelector<HTMLElement>(`[data-part="${part}"]`)!.style.flexGrow = String(Math.max(0, r[part] / loyers));
+      }
+    };
+    form.addEventListener('input', afficher);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    afficher(); // le navigateur peut avoir gardé une saisie précédente
+  }
+</script>
+
+<style>
+  .calcul { display: grid; background: #fffdf9; border: 1px solid var(--sable); border-radius: 2.5rem 2.5rem 0 0; overflow: hidden; }
+  :global(html:not(.js)) .calcul { display: none; }
+  .calcul__champs { display: grid; gap: 1.6rem; align-content: start; padding: clamp(1.5rem, 1rem + 2.5vw, 2.75rem); }
+  .calcul__paire, .calcul__choix { display: grid; gap: 1.25rem; }
+  .calcul__choix { gap: 0.6rem; }
+  .calcul__reponse {
+    display: grid; grid-template-columns: clamp(4.25rem, 22%, 9rem) minmax(0, 1fr); gap: 1.5rem clamp(1.25rem, 3vw, 2.5rem); align-content: center;
+    padding: clamp(1.75rem, 1rem + 2.5vw, 2.75rem); background: var(--nuit); color: var(--ivoire);
+  }
+  .calcul__arche {
+    display: flex; flex-direction: column; min-height: 17rem; overflow: hidden;
+    border: 1px solid rgb(198 165 110 / 0.5); border-radius: var(--arche);
+  }
+  .calcul__arche span { flex: 1 1 0; transition: flex-grow 0.6s var(--ease-sortie), opacity 0.3s var(--ease); }
+  .calcul__arche[data-vide] span { opacity: 0; }
+  .calcul [data-part='plateforme'], .calcul [data-couleur='plateforme']::before { background: #6f6558; }
+  .calcul [data-part='conciergerie'], .calcul [data-couleur='conciergerie']::before { background: var(--ivoire); }
+  .calcul [data-part='reste'], .calcul [data-couleur='reste']::before { background: var(--champagne); }
+  .calcul__texte { display: grid; gap: 1.1rem; align-content: center; }
+  .calcul__verdict { font-family: var(--f-titre); font-size: var(--t-h3); line-height: 1.25; }
+  .calcul__parts { margin: 0; }
+  .calcul__parts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.65rem 0; border-top: 1px solid rgb(198 165 110 / 0.35); }
+  .calcul__parts dt { display: flex; align-items: center; gap: 0.6rem; }
+  .calcul__parts dt::before { content: ''; width: 0.65rem; height: 0.85rem; border-radius: var(--arche); }
+  .calcul__parts dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .calcul__detail { color: rgb(245 239 228 / 0.82); }
+  .calcul__note { grid-column: 1 / -1; font-size: var(--t-petit); color: rgb(245 239 228 / 0.7); padding-top: 1.25rem; border-top: 1px solid rgb(198 165 110 / 0.35); }
+  @media (min-width: 560px) { .calcul__paire { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 960px) { .calcul { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+</style>

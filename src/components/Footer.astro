@@ -4,6 +4,7 @@ import medaillon from '../assets/brand/medaillon.png';
 import Icone from './Icone.astro';
 import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site';
 import { guideClassement } from '../data/guide-classement';
+import { guideCout } from '../data/guide-cout';
 ---
 <footer class="site-footer nuit">
   <div class="conteneur site-footer__grille">
@@ -45,7 +46,7 @@ import { guideClassement } from '../data/guide-classement';
       <h2 class="site-footer__titre">Le site</h2>
       <ul class="site-footer__liste">
         {navigation.map((item) => <li><a href={item.href}>{item.libelle}</a></li>)}
-        <li><a href={guideClassement.chemin}>{guideClassement.libelle}</a></li>
+        {[guideCout, guideClassement].map((guide) => <li><a href={guide.chemin}>{guide.libelle}</a></li>)}
       </ul>
     </div>
 

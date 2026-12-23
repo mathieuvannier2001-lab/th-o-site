@@ -28,6 +28,7 @@ export const VILLES = {
 
 /** Guides pratiques pour les propriétaires. */
 export const GUIDE_CLASSEMENT = '/classement-meuble-tourisme';
+export const GUIDE_COUT = '/tarif-conciergerie-airbnb';
 
 /** Pages existantes du site. */
 export const PAGES = [
@@ -40,6 +41,7 @@ export const PAGES = [
   '/contact',
   ...Object.keys(VILLES),
   GUIDE_CLASSEMENT,
+  GUIDE_COUT,
   '/mentions-legales',
   '/confidentialite',
   '/cookies',

@@ -1,0 +1,26 @@
+---
+// Sources d'un guide pratique et date de leur dernière vérification.
+interface Props { sources: { libelle: string; href: string }[]; verifieLe: string }
+const { sources, verifieLe } = Astro.props;
+const verifie = new Date(verifieLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<section class="sources" aria-labelledby="sources-titre">
+  <div class="conteneur sources__grille">
+    <div>
+      <h2 id="sources-titre">Sources</h2>
+      <p>Informations vérifiées le <time datetime={verifieLe}>{verifie}</time>. Ce guide informe, il ne remplace pas un conseil fiscal.</p>
+    </div>
+    <ul>
+      {sources.map((s) => <li><a href={s.href} rel="noopener" target="_blank">{s.libelle}</a></li>)}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .sources { padding-bottom: var(--section); font-size: var(--t-petit); }
+  .sources__grille { display: grid; gap: 1.25rem 5rem; }
+  .sources__grille > div { display: grid; gap: 0.75rem; align-content: start; color: var(--encre-douce); }
+  .sources h2 { font-size: var(--t-h3); color: var(--encre); }
+  .sources ul { padding: 0; list-style: none; display: grid; gap: 0.65rem; }
+  @media (min-width: 960px) { .sources__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
+</style>

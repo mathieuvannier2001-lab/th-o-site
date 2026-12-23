@@ -6,13 +6,14 @@ import SimulateurClassement from '../components/SimulateurClassement.astro';
 import Steps from '../components/Steps.astro';
 import Faq from '../components/Faq.astro';
 import CtaFinal from '../components/CtaFinal.astro';
+import SourcesGuide from '../components/SourcesGuide.astro';
 import { categories, PAR_VOYAGEUR } from '../lib/classement';
 import { article } from '../lib/seo';
 import { controle, demarches, essentiel, exemple, faqClassement, guideClassement as guide, sources } from '../data/guide-classement';
+import '../styles/guide.css';
 import sejour from '../assets/logements/appartement/sejour-canape.jpg';
 
 const euros = (n: number) => `${n.toLocaleString('fr-FR')} €`;
-const verifie = new Date(guide.verifieLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
 <BaseLayout title={guide.title} description={guide.description} jsonLd={[article(guide, Astro.site!)]}>
   <PageHero
@@ -66,12 +67,12 @@ const verifie = new Date(guide.verifieLe).toLocaleDateString('fr-FR', { day: 'nu
   </section>
 
   <section class="section section--sable" aria-labelledby="impots-titre">
-    <div class="conteneur impots">
+    <div class="conteneur guide-duo">
       <div class="entete-section">
         <h2 id="impots-titre">Ce que le classement change pour vos impôts</h2>
         <p class="lead">Il compte surtout si vous déclarez vos locations au micro-BIC, le régime simplifié.</p>
       </div>
-      <div class="impots__contenu">
+      <div class="guide-duo__contenu">
         <div class="tableau">
           <table class="fiscalite">
             <caption>Micro-BIC, recettes perçues en 2026 et déclarées en 2027</caption>
@@ -114,25 +115,16 @@ const verifie = new Date(guide.verifieLe).toLocaleDateString('fr-FR', { day: 'nu
   </section>
 
   <section class="section" aria-labelledby="faq-classement-titre">
-    <div class="conteneur questions">
+    <div class="conteneur guide-duo">
       <div class="entete-section">
         <h2 id="faq-classement-titre">Questions de propriétaires</h2>
+        <p><a class="lien-fleche" href="/tarif-conciergerie-airbnb">Combien coûte une conciergerie ? Le guide des tarifs</a></p>
       </div>
       <Faq questions={faqClassement} />
     </div>
   </section>
 
-  <section class="sources" aria-labelledby="sources-titre">
-    <div class="conteneur sources__grille">
-      <div>
-        <h2 id="sources-titre">Sources</h2>
-        <p>Informations vérifiées le <time datetime={guide.verifieLe}>{verifie}</time>. Ce guide informe, il ne remplace pas un conseil fiscal.</p>
-      </div>
-      <ul>
-        {sources.map((s) => <li><a href={s.href} rel="noopener" target="_blank">{s.libelle}</a></li>)}
-      </ul>
-    </div>
-  </section>
+  <SourcesGuide sources={sources} verifieLe={guide.verifieLe} />
 
   <CtaFinal
     titre="Votre logement peut-il être classé ?"
@@ -146,27 +138,6 @@ const verifie = new Date(guide.verifieLe).toLocaleDateString('fr-FR', { day: 'nu
 <style>
   .outil { margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem); }
   :global(html:not(.js)) .outil { display: none; }
-  .tableau { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  caption { text-align: left; padding-bottom: 0.9rem; font-size: var(--t-petit); color: var(--gris-pierre); }
-  th, td { text-align: left; font-weight: 400; padding: 0.9rem 1rem 0.9rem 0; border-bottom: 1px solid #d6c6aa; vertical-align: baseline; }
-  th:last-child, td:last-child { padding-right: 0; }
-  thead th { font-weight: 500; line-height: 1.35; }
-  tbody th { font-family: var(--f-titre); font-size: 1.15rem; line-height: 1.3; }
-  tbody td { font-variant-numeric: tabular-nums; }
   .fiscalite tbody td { font-family: var(--f-titre); font-size: 1.25rem; white-space: nowrap; }
   .fiscalite tbody th { font-family: var(--f-texte); font-size: 1rem; }
-  .precision { margin-top: 1.25rem; max-width: 46rem; font-size: var(--t-petit); color: var(--encre-douce); }
-  .impots, .questions { display: grid; gap: 1rem 5rem; }
-  .impots .entete-section { align-content: start; }
-  .impots__contenu { display: grid; gap: 1.5rem; }
-  .impots__contenu > p { color: var(--encre-douce); }
-  .sources { padding-bottom: var(--section); font-size: var(--t-petit); }
-  .sources__grille { display: grid; gap: 1.25rem 5rem; }
-  .sources__grille > div { display: grid; gap: 0.75rem; align-content: start; color: var(--encre-douce); }
-  .sources h2 { font-size: var(--t-h3); color: var(--encre); }
-  .sources ul { padding: 0; list-style: none; display: grid; gap: 0.65rem; }
-  @media (min-width: 960px) {
-    .impots, .questions, .sources__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
-  }
 </style>

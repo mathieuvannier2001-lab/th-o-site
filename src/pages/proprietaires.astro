@@ -91,6 +91,7 @@ const locales = communes.filter((c) => c.slug);
             <Fragment>{i > 0 && (i === locales.length - 1 ? ' ou ' : ', ')}<a href={`/${c.slug}`}>{c.nom}</a></Fragment>
           ))}.
         </p>
+        <p><a class="lien-fleche" href="/tarif-conciergerie-airbnb">Combien coûte une conciergerie ? Le guide des tarifs</a></p>
         <p><a class="lien-fleche" href="/classement-meuble-tourisme">Lire le guide du classement en meublé de tourisme</a></p>
       </div>
       <Faq questions={faqProprietaires} />
