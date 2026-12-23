@@ -29,8 +29,9 @@ const style = [`--ratio: ${ratio}`, nomTransition && `view-transition-name: ${no
   .filter(Boolean)
   .join('; ');
 
-const largeurs = [320, 480, 640, 960, 1280, 1600, 2000].filter((w) => w <= src.width);
-if (!largeurs.includes(Math.min(src.width, 2000))) largeurs.push(Math.min(src.width, 2000));
+// 1280 px couvre le plus grand affichage du site (92 % d’un téléphone à 3x, 40 % d’un grand écran à 2x).
+const largeurs = [320, 480, 640, 960, 1280].filter((w) => w <= src.width);
+if (src.width < 1280 && !largeurs.includes(src.width)) largeurs.push(src.width);
 ---
 <div
   class:list={['cadre', `cadre--${forme}`, classe]}

@@ -9,7 +9,7 @@
     "build": "astro build",
     "preview": "astro preview --port 4321",
     "test": "playwright test",
-    "photos": "bash scripts/prepare-photos.sh"
+    "photos": "node scripts/prepare-photos.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.8",
