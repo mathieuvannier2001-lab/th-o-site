@@ -34,7 +34,7 @@ const caracteristiques = [
   title={`${logement.nom} à ${logement.ville} | Sud Signature`}
   description={`${logement.accroche} À ${logement.ville}, à réserver sur Airbnb ou Booking.com.`}
   classeCorps="avec-barre"
-  image={`/og/${logement.slug}.jpg`}
+  partage={{ chemin: `/og/${logement.slug}.jpg`, alt: `Sud Signature : ${logement.nom}, à ${logement.ville}` }}
   jsonLd={[donnees]}
 >
   <div class="conteneur fiche__haut">

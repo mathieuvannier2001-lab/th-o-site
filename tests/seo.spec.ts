@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { test, expect, PAGES, SLUGS, VILLES } from './fixtures';
+import { test, expect, GUIDE_CLASSEMENT, GUIDE_COUT, PAGES, SLUGS, VILLES } from './fixtures';
 
 const TOUTES = [...PAGES, '/404'];
 
@@ -119,6 +119,30 @@ for (const slug of SLUGS) {
     expect(await dimensions(request, image)).toEqual({ width: 1200, height: 630 });
   });
 }
+
+test('chaque page à partager a sa propre image, décrite, légère et en 1200 × 630', async ({ page, request }) => {
+  const discretes = ['/mentions-legales', '/confidentialite', '/cookies', '/merci'];
+  const vues = new Map<string, string>();
+  for (const chemin of PAGES.filter((p) => !discretes.includes(p))) {
+    await page.goto(chemin);
+    const image = new URL((await page.locator('meta[property="og:image"]').getAttribute('content'))!).pathname;
+    expect(vues.get(image), `${chemin} : image déjà prise`).toBeUndefined();
+    vues.set(image, chemin);
+    expect(await dimensions(request, image), chemin).toEqual({ width: 1200, height: 630 });
+    // WhatsApp ignore les aperçus trop lourds.
+    expect((await (await request.get(image)).body()).length, chemin).toBeLessThan(300_000);
+    const alt = await page.locator('meta[property="og:image:alt"]').getAttribute('content');
+    expect(alt!.length, chemin).toBeGreaterThan(15);
+  }
+});
+
+test('guides : l’image des données structurées est celle du partage', async ({ page }) => {
+  for (const chemin of [GUIDE_CLASSEMENT, GUIDE_COUT]) {
+    await page.goto(chemin);
+    const guide = (await donneesStructurees(page)).find((d) => d['@type'] === 'Article');
+    expect(guide!.image).toBe(await page.locator('meta[property="og:image"]').getAttribute('content'));
+  }
+});
 
 test('image de partage par défaut en 1200 × 630', async ({ request }) => {
   expect(await dimensions(request, '/og-image.jpg')).toEqual({ width: 1200, height: 630 });

@@ -1,5 +1,6 @@
 // Référencement : chemins canoniques et données structurées schema.org (JSON-LD).
 // Seules les informations confirmées par Théo y figurent.
+import { partageDe } from '../data/partage';
 import { getImage } from 'astro:assets';
 import medaillon from '../assets/brand/medaillon.png';
 import { communes, site } from '../data/site';
@@ -84,7 +85,7 @@ export function article(guide: { chemin: string; titre: string; description: str
     datePublished: '2026-12-23',
     dateModified: guide.verifieLe,
     mainEntityOfPage: new URL(guide.chemin, base).href,
-    image: new URL('/og-image.jpg', base).href,
+    image: new URL(partageDe(guide.chemin).chemin, base).href,
     author: auteur,
     publisher: auteur,
   };

@@ -10,6 +10,7 @@ import Footer from '../components/Footer.astro';
 import WhatsAppButton from '../components/WhatsAppButton.astro';
 import AccessGate from '../components/AccessGate.astro';
 import AccessGateScript from '../components/AccessGateScript.astro';
+import { partageDe } from '../data/partage';
 import { site } from '../data/site';
 import { lancement } from '../lib/mode';
 import { cheminCanonique } from '../lib/seo';
@@ -21,17 +22,18 @@ interface Props {
   description: string;
   /** Données structurées JSON-LD propres à la page. */
   jsonLd?: Record<string, unknown>[];
-  /** Image de partage (chemin public). */
-  image?: string;
+  /** Image de partage propre à la page, si elle n'est pas dans src/data/partage.ts. */
+  partage?: { chemin: string; alt: string };
   /** Classe du <body>, pour les pages à barre fixe en bas d'écran. */
   classeCorps?: string;
   /** Page hors des moteurs de recherche, même sur le site public (merci, 404). */
   horsMoteurs?: boolean;
 }
-const { title, description, jsonLd = [], image = '/og-image.jpg', classeCorps, horsMoteurs = false } = Astro.props;
+const { title, description, jsonLd = [], partage, classeCorps, horsMoteurs = false } = Astro.props;
 const chemin = cheminCanonique(Astro.url);
 const canonique = new URL(chemin, Astro.site).href;
-const imagePartage = new URL(image, Astro.site).href;
+const apercu = partage ?? partageDe(chemin);
+const imagePartage = new URL(apercu.chemin, Astro.site).href;
 ---
 <!doctype html>
 <html lang="fr">
@@ -87,6 +89,7 @@ const imagePartage = new URL(image, Astro.site).href;
     <meta property="og:image" content={imagePartage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={apercu.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     {jsonLd.map((donnees) => <script type="application/ld+json" set:html={JSON.stringify(donnees)} />)}
   </head>
