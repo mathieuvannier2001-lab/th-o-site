@@ -22,7 +22,7 @@ const polices = {
 const logotype = await readFile(fichier('public/brand/sud-signature-logotype-clair.svg'), 'utf8');
 
 // Pas de coupure avant une ponctuation double, ni après « à » ou « La ».
-const echapper = (texte) => texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ ([:;?!])/g, '\u00a0$1').replace(/(^| )(à|La) /g, '$1$2\u00a0');
+const echapper = (texte) => texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/ ([:;?!])/g, '\u00a0$1').replace(/(?<=^|\s)(à|La) /g, '$1\u00a0');
 
 /** Carte 1200 × 630 : logotype et texte à gauche, photo dans une arche à droite. */
 function carte({ photo, position = 'center', titre, sousTitre, signature }) {
