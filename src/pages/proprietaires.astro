@@ -10,7 +10,10 @@ import { site } from '../data/site';
 import { benefices } from '../data/services';
 import { etapes } from '../data/etapes';
 import { faqProprietaires } from '../data/faq';
+import { communes } from '../data/site';
 import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
+
+const locales = communes.filter((c) => c.slug);
 ---
 <BaseLayout
   title="Gestion de location saisonnière Montpellier | Sud Signature"
@@ -83,6 +86,11 @@ import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
     <div class="conteneur faq-grille">
       <div class="entete-section">
         <h2 id="faq-titre">Questions fréquentes</h2>
+        <p class="lead">
+          Votre commune a peut-être sa page : {locales.map((c, i) => (
+            <Fragment>{i > 0 && (i === locales.length - 1 ? ' ou ' : ', ')}<a href={`/${c.slug}`}>{c.nom}</a></Fragment>
+          ))}.
+        </p>
       </div>
       <Faq questions={faqProprietaires} />
     </div>

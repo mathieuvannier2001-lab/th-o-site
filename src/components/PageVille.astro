@@ -1,0 +1,81 @@
+---
+// Page locale : même ossature pour chaque commune, contenu propre à chacune (src/data/villes.ts).
+// Emplacements : « repere » après les repères, « suite » après les services.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from './PageHero.astro';
+import Reperes from './Reperes.astro';
+import ServiceList from './ServiceList.astro';
+import Secteurs from './Secteurs.astro';
+import CoastMap from './CoastMap.astro';
+import Faq from './Faq.astro';
+import CtaFinal from './CtaFinal.astro';
+import { serviceLocal } from '../lib/seo';
+import type { Ville } from '../data/villes';
+
+interface Props { ville: Ville }
+const { ville } = Astro.props;
+const carte = `carte-${ville.slug}`;
+---
+<BaseLayout title={ville.title} description={ville.description} jsonLd={[serviceLocal(ville, Astro.site!)]}>
+  <PageHero
+    titre={ville.titre}
+    intro={ville.intro}
+    fil={[{ libelle: 'Accueil', href: '/' }, { libelle: `Conciergerie ${ville.nom}` }]}
+    image={ville.image?.src}
+    alt={ville.image?.alt}
+    position={ville.image?.position}
+    legende={ville.image?.legende}
+  >
+    <a class="bouton" href="/proprietaires#etude">Demander une étude personnalisée</a>
+    {!ville.image && <CoastMap slot="visuel" id={carte} accent={ville.slug} />}
+  </PageHero>
+
+  <Reperes id="reperes-titre" {...ville.reperes} fond="pierre" />
+  <slot name="repere" />
+
+  <section class="section" aria-labelledby="services-ville-titre">
+    <div class="conteneur">
+      <div class="entete-section">
+        <h2 id="services-ville-titre">{ville.services.titre}</h2>
+        <p class="lead">{ville.services.lead}</p>
+      </div>
+      <ServiceList />
+      <p class="suite"><a class="lien-fleche" href="/services">Découvrir le détail de nos services</a></p>
+    </div>
+  </section>
+  <slot name="suite" />
+
+  <section class="section section--sable" aria-labelledby="zone-ville-titre">
+    <div class="conteneur ville__zone">
+      <div class="entete-section">
+        <h2 id="zone-ville-titre">{ville.zone.titre}</h2>
+        <p class="lead">{ville.zone.lead}</p>
+      </div>
+      {ville.image ? <CoastMap id={carte} accent={ville.slug} /> : <Secteurs />}
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="faq-ville-titre">
+    <div class="conteneur ville__faq">
+      <div class="entete-section">
+        <h2 id="faq-ville-titre">{ville.faq.titre}</h2>
+      </div>
+      <Faq questions={ville.faq.questions} />
+    </div>
+  </section>
+
+  <CtaFinal titre={ville.cta.titre} texte={ville.cta.texte}>
+    <a class="bouton bouton--champagne" href="/proprietaires#etude">Demander une étude personnalisée</a>
+    <a class="bouton bouton--ligne-nuit" href="/contact">Nous écrire</a>
+  </CtaFinal>
+</BaseLayout>
+
+<style>
+  .ville__zone { display: grid; gap: 2rem 5rem; align-items: center; }
+  .ville__zone :global(.carte) { max-width: 28rem; width: 100%; justify-self: center; }
+  .ville__faq { display: grid; gap: 1rem 5rem; }
+  @media (min-width: 960px) {
+    .ville__zone { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .ville__faq { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  }
+</style>

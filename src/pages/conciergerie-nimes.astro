@@ -1,0 +1,22 @@
+---
+import PageVille from '../components/PageVille.astro';
+import Reperes from '../components/Reperes.astro';
+import { nimes } from '../data/villes';
+
+const annee = [
+  { nom: 'Mai ou juin', texte: 'La Feria de Pentecôte, l’une des plus grandes fêtes populaires de France.' },
+  { nom: 'L’été', texte: 'Les concerts du Festival de Nîmes dans les arènes, et les vacanciers en route vers la mer ou le pont du Gard.' },
+  { nom: 'Septembre', texte: 'La Feria des Vendanges, une fois les grandes vacances terminées.' },
+  { nom: 'Toute l’année', texte: 'La Maison Carrée, inscrite au patrimoine mondial de l’Unesco depuis 2023, le musée de la Romanité et les déplacements professionnels.' },
+];
+---
+<PageVille ville={nimes}>
+  <Reperes
+    slot="suite"
+    id="annee-titre"
+    titre="Une année à Nîmes, côté calendrier"
+    lead="Prix, durée minimale, dates bloquées : nous préparons votre calendrier autour de ces rendez-vous."
+    items={annee}
+    fond="pierre"
+  />
+</PageVille>

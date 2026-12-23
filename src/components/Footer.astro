@@ -50,7 +50,7 @@ import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site
     <div>
       <h2 class="site-footer__titre">Zone d’intervention</h2>
       <ul class="site-footer__liste">
-        {communes.filter((c) => c.nom === c.secteur).map((c) => (
+        {communes.filter((c) => c.slug || c.nom === c.secteur).map((c) => (
           <li>{c.slug ? <a href={`/${c.slug}`}>{c.nom}</a> : c.nom}</li>
         ))}
       </ul>

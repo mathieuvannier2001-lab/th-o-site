@@ -1,0 +1,28 @@
+---
+import PageVille from '../components/PageVille.astro';
+import PropertyCard from '../components/PropertyCard.astro';
+import Testimonials from '../components/Testimonials.astro';
+import { lunel } from '../data/villes';
+import { logements } from '../data/logements';
+---
+<PageVille ville={lunel}>
+  <Fragment slot="repere">
+    <section class="section" aria-labelledby="logements-lunel-titre">
+      <div class="conteneur">
+        <div class="entete-section">
+          <h2 id="logements-lunel-titre">Deux logements que nous gérons à Lunel</h2>
+          <p class="lead">Le meilleur moyen de juger notre travail : voir comment nous présentons les logements de votre ville.</p>
+        </div>
+        <div class="lunel__logements">
+          {logements.map((logement) => <PropertyCard logement={logement} />)}
+        </div>
+      </div>
+    </section>
+    <Testimonials />
+  </Fragment>
+</PageVille>
+
+<style>
+  .lunel__logements { display: grid; gap: 3rem 2.5rem; }
+  @media (min-width: 760px) { .lunel__logements { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

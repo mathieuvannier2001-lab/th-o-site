@@ -5,6 +5,7 @@ import medaillon from '../assets/brand/medaillon.png';
 import { communes, site } from '../data/site';
 import { services } from '../data/services';
 import type { Logement } from '../data/logements';
+import type { Ville } from '../data/villes';
 
 /** Étape du fil d'Ariane ; la dernière désigne la page courante. */
 export type Maillon = { libelle: string; href?: string };
@@ -46,6 +47,27 @@ export async function entrepriseLocale(base: URL) {
         '@type': 'Offer',
         itemOffered: { '@type': 'Service', name: service.titre, description: service.resume },
       })),
+    },
+  };
+}
+
+/** Service de conciergerie dans une commune, rattaché à la fiche de l'entreprise. */
+export function serviceLocal(ville: Ville, base: URL) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: ville.titre,
+    serviceType: 'Conciergerie de location saisonnière',
+    description: ville.description,
+    url: new URL(`/${ville.slug}`, base).href,
+    areaServed: { '@type': 'City', name: ville.nom },
+    provider: {
+      '@type': 'LocalBusiness',
+      '@id': new URL('/#entreprise', base).href,
+      name: site.raisonSociale,
+      telephone: site.telephone.international,
+      url: new URL('/', base).href,
+      address: { ...adresse(site.adresse.ville), streetAddress: site.adresse.rue, postalCode: site.adresse.codePostal },
     },
   };
 }

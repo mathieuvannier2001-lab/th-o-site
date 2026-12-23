@@ -18,6 +18,14 @@ export { expect };
 /** Logements présentés sur le site. */
 export const SLUGS = ['appartement-travertin', 'studio-atelier'];
 
+/** Pages locales : une commune, une page. */
+export const VILLES = {
+  '/conciergerie-montpellier': 'Montpellier',
+  '/conciergerie-lunel': 'Lunel',
+  '/conciergerie-la-grande-motte': 'La Grande-Motte',
+  '/conciergerie-nimes': 'Nîmes',
+};
+
 /** Pages existantes du site. */
 export const PAGES = [
   '/',
@@ -27,7 +35,7 @@ export const PAGES = [
   '/services',
   '/a-propos',
   '/contact',
-  '/conciergerie-montpellier',
+  ...Object.keys(VILLES),
   '/mentions-legales',
   '/confidentialite',
   '/cookies',

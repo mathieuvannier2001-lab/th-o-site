@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { test, expect, PAGES, SLUGS } from './fixtures';
+import { test, expect, PAGES, SLUGS, VILLES } from './fixtures';
 
 const TOUTES = [...PAGES, '/404'];
 
@@ -38,6 +38,9 @@ test('les titres reprennent les expressions locales du cahier des charges', asyn
   const attendus: Record<string, RegExp> = {
     '/': /^Conciergerie à Montpellier/,
     '/conciergerie-montpellier': /^Conciergerie Airbnb à Montpellier/,
+    '/conciergerie-lunel': /^Conciergerie à Lunel/,
+    '/conciergerie-la-grande-motte': /^Conciergerie à La Grande-Motte/,
+    '/conciergerie-nimes': /^Conciergerie Airbnb à Nîmes/,
     '/proprietaires': /^Gestion de location saisonnière Montpellier/,
     '/logements': /^Location courte durée près de Montpellier/,
   };
@@ -63,6 +66,17 @@ test('accueil et contact : fiche LocalBusiness avec le siège à Lunel et la zon
     expect(entreprise!.address.streetAddress).toBe('47 cours Gabriel Péri');
     expect(entreprise!.address.postalCode).toBe('34400');
     expect(entreprise!.hasOfferCatalog.itemListElement).toHaveLength(6);
+  }
+});
+
+test('pages locales : un service de conciergerie rattaché à l’entreprise et à sa commune', async ({ page }) => {
+  for (const [chemin, ville] of Object.entries(VILLES)) {
+    await page.goto(chemin);
+    const service = (await donneesStructurees(page)).find((d) => d['@type'] === 'Service');
+    expect(service, chemin).toBeTruthy();
+    expect(service!.areaServed.name).toBe(ville);
+    expect(service!.provider['@id']).toMatch(/\/#entreprise$/);
+    expect(service!.provider.name).toBe('Conciergerie Sud Signature');
   }
 });
 

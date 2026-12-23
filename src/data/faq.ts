@@ -24,21 +24,6 @@ export const faqProprietaires: Question[] = [
   },
   {
     question: 'Quelles démarches avant de louer mon logement ?',
-    reponse: 'La location de meublés de tourisme est encadrée : déclaration, numéro d’enregistrement obligatoire dans toutes les communes depuis mai 2026, règles différentes pour une résidence principale ou secondaire. Lors de l’étude, nous faisons le point avec vous sur les démarches qui concernent votre logement.',
-  },
-];
-
-export const faqMontpellier: Question[] = [
-  {
-    question: 'Intervenez-vous dans tout Montpellier ?',
-    reponse: 'Oui, et dans les communes alentour, ainsi qu’autour de Nîmes et d’Alès. Indiquez la ville et le type de votre logement dans le formulaire d’étude : nous vous confirmons si nous pouvons l’accompagner.',
-  },
-  {
-    question: 'Qui loue un logement en courte durée à Montpellier ?',
-    reponse: 'Montpellier accueille des voyageurs toute l’année : séjours professionnels et congrès, familles en visite, étudiants et vacanciers qui profitent de la ville comme des plages voisines.',
-  },
-  {
-    question: 'Quelles démarches pour louer un meublé de tourisme à Montpellier ?',
-    reponse: 'Les règles dépendent de votre situation (résidence principale ou secondaire) et de la réglementation locale en vigueur. Lors de l’étude, nous faisons le point avec vous sur les démarches à effectuer auprès de la Ville.',
+    reponse: 'La location de meublés de tourisme est encadrée : déclaration en mairie, numéro d’enregistrement à afficher sur les annonces lorsque la commune en délivre un, règles différentes pour une résidence principale ou secondaire. Lors de l’étude, nous faisons le point avec vous sur les démarches qui concernent votre logement.',
   },
 ];

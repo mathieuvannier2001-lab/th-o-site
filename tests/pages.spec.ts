@@ -1,4 +1,4 @@
-import { test, expect, PAGES } from './fixtures';
+import { test, expect, PAGES, VILLES } from './fixtures';
 
 test('accueil : accroche, sous-texte et deux portes d’entrée', async ({ page }) => {
   await page.goto('/');
@@ -132,10 +132,47 @@ test('contact : coordonnées, adresse du siège et communes desservies', async (
   await expect(main.getByText('Palavas-les-Flots').first()).toBeVisible();
 });
 
-test('page locale Montpellier', async ({ page }) => {
-  await page.goto('/conciergerie-montpellier');
-  await expect(page.locator('h1')).toContainText('Montpellier');
-  await expect(page.locator('h1')).toContainText(/[Cc]onciergerie/);
+test('pages locales : titre, étude et commune mise en avant sur la carte', async ({ page }) => {
+  for (const [chemin, ville] of Object.entries(VILLES)) {
+    await page.goto(chemin);
+    await expect(page.locator('h1')).toHaveText(new RegExp(`^Conciergerie .*${ville}$`));
+    await expect(page.locator('main').getByRole('link', { name: /Demander une étude/ }).first()).toHaveAttribute('href', '/proprietaires#etude');
+    await expect(page.locator('main .carte .carte__commune--accent')).toHaveAttribute('data-commune', ville);
+    await expect(page.locator('main')).not.toContainText(/garanti|€ par mois|revenus de \d/i);
+  }
+});
+
+test('pages locales : chacune a son propre contenu', async ({ page }) => {
+  const vus = new Map<string, string>();
+  for (const chemin of Object.keys(VILLES)) {
+    await page.goto(chemin);
+    const textes = await page.locator('main .reperes dd, main .faq p, main .entete-page .lead').allTextContents();
+    expect(textes.length, chemin).toBeGreaterThanOrEqual(7);
+    for (const texte of textes) {
+      expect(vus.get(texte), `${chemin} : « ${texte} »`).toBeUndefined();
+      vus.set(texte, chemin);
+    }
+  }
+});
+
+test('page Lunel : les deux logements, les avis et le siège', async ({ page }) => {
+  await page.goto('/conciergerie-lunel');
+  await expect(page.locator('main article.carte-logement')).toHaveCount(2);
+  await expect(page.locator('main .avis__carte')).toHaveCount(4);
+  await expect(page.locator('main')).toContainText('47 cours Gabriel Péri');
+});
+
+test('chaque commune qui a sa page y mène depuis la zone et le pied de page', async ({ page }) => {
+  await page.goto('/');
+  for (const [chemin, ville] of Object.entries(VILLES)) {
+    await expect(page.locator('[data-section="zone"] .secteurs').getByRole('link', { name: ville, exact: true })).toHaveAttribute('href', chemin);
+    await expect(page.locator('footer.site-footer').getByRole('link', { name: ville, exact: true })).toHaveAttribute('href', chemin);
+  }
+});
+
+test('le numéro d’enregistrement n’est pas annoncé comme déjà obligatoire partout', async ({ page }) => {
+  await page.goto('/proprietaires');
+  await expect(page.locator('main .faq')).not.toContainText('toutes les communes depuis mai 2026');
 });
 
 test('une adresse inconnue renvoie la page 404', async ({ page }) => {

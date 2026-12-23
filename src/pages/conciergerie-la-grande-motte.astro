@@ -1,0 +1,43 @@
+---
+import PageVille from '../components/PageVille.astro';
+import Icone from '../components/Icone.astro';
+import { grandeMotte } from '../data/villes';
+
+const entreDeuxSejours = [
+  { icone: 'calendrier', titre: 'Vos dates d’abord', texte: 'Vous indiquez les semaines que vous gardez. Nous louons les autres.' },
+  { icone: 'linge', titre: 'Rien à préparer à distance', texte: 'Arrivées, départs, ménage et linge : tout est coordonné sur place.' },
+  { icone: 'tarifs', titre: 'Des prix qui suivent la saison', texte: 'Un week-end de novembre ne se loue pas au prix du 15 août : les tarifs sont adaptés avec vous.' },
+] as const;
+---
+<PageVille ville={grandeMotte}>
+  <section slot="repere" class="section" aria-labelledby="secondaire-titre">
+    <div class="conteneur secondaire">
+      <div class="entete-section">
+        <h2 id="secondaire-titre">Ici, trois logements sur quatre sont des résidences secondaires</h2>
+        <p class="lead">Le vôtre aussi, peut-être : un appartement que vous aimez retrouver, mais qui reste fermé une grande partie de l’année.</p>
+        <p class="note-maquette">Source : Insee, recensement 2023, résidences secondaires et logements occasionnels (73,9 %).</p>
+      </div>
+      <ul class="secondaire__liste" role="list">
+        {entreDeuxSejours.map((point) => (
+          <li>
+            <Icone nom={point.icone} taille={28} trait={1.2} />
+            <div>
+              <h3>{point.titre}</h3>
+              <p>{point.texte}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</PageVille>
+
+<style>
+  .secondaire { display: grid; gap: 1rem 5rem; }
+  .secondaire__liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2rem; align-content: center; }
+  .secondaire__liste li { display: grid; grid-template-columns: 2.75rem 1fr; gap: 1rem; }
+  .secondaire__liste :global(svg) { color: var(--bronze); margin-top: 0.15rem; }
+  .secondaire__liste h3 { font-size: 1.35rem; }
+  .secondaire__liste p { margin-top: 0.35rem; color: var(--encre-douce); }
+  @media (min-width: 960px) { .secondaire { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); } }
+</style>
