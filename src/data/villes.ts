@@ -267,7 +267,7 @@ export const uzes: Ville = {
       { nom: 'Le Duché', texte: 'Le château des ducs d’Uzès, qui se visite. En 1565, la ville est devenue le premier duché de France.' },
       { nom: 'La tour Fenestrelle', texte: 'Le clocher rond de la cathédrale, seul de son genre connu en France pour l’époque romane.' },
       { nom: 'La vallée de l’Eure', texte: 'En contrebas du parc du Duché, une promenade au vert à deux pas des rues anciennes.' },
-      { nom: 'Le pont du Gard', texte: 'À une demi-heure environ en bus : un but d’excursion tout trouvé.' },
+      { nom: 'Le pont du Gard', texte: 'Relié à Uzès par les bus régionaux liO : un but d’excursion tout trouvé.' },
     ],
   },
   services: { titre: 'Ce que nous pouvons gérer pour vous à Uzès', lead: 'Une maison demande plus qu’un studio. Nous définissons ensemble la liste des tâches, puis qui fait quoi.' },
