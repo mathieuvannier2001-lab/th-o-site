@@ -1,0 +1,111 @@
+---
+// Simulateur de surface : cinq arches qui s'allument selon la catégorie permise.
+// Masqué sans JavaScript : le tableau des surfaces, juste dessous dans la page, donne la même information.
+import '../styles/formulaires.css';
+import { categories } from '../lib/classement';
+---
+<div class="simulateur">
+  <form class="simulateur__champs" novalidate>
+    <div class="champ">
+      <label for="sim-surface">Surface du logement</label>
+      <p class="champ__aide" id="sim-surface-aide">Cuisine comprise, sans la salle de bains ni les toilettes. Ne comptez pas les zones de moins de 1,80 m de hauteur.</p>
+      <div class="champ__saisie">
+        <input id="sim-surface" name="surface" type="text" inputmode="decimal" autocomplete="off" aria-describedby="sim-surface-aide" />
+        <span class="champ__suffixe" aria-hidden="true">m²</span>
+      </div>
+    </div>
+    <div class="champ">
+      <label for="sim-pieces">Nombre de pièces</label>
+      <p class="champ__aide" id="sim-pieces-aide">Séjour et chambres de 7 m² ou plus.</p>
+      <select id="sim-pieces" name="pieces" aria-describedby="sim-pieces-aide">
+        <option value="1">1 pièce (studio)</option>
+        {[2, 3, 4, 5, 6].map((n) => <option value={n}>{n} pièces</option>)}
+      </select>
+    </div>
+    <div class="champ">
+      <label for="sim-voyageurs">Nombre de voyageurs</label>
+      <input id="sim-voyageurs" name="voyageurs" type="number" inputmode="numeric" min="1" max="24" step="1" value="2" />
+    </div>
+  </form>
+  <div class="simulateur__reponse">
+    <div class="simulateur__arches" aria-hidden="true">
+      {categories.map((c) => <span>{c.etoiles}</span>)}
+    </div>
+    <div role="status" class="simulateur__texte">
+      <p class="simulateur__verdict">Indiquez votre surface.</p>
+      <p class="simulateur__detail"></p>
+    </div>
+    <p class="simulateur__note">
+      Estimation sur la seule surface. L’équipement, les services et l’état du logement comptent aussi. Seul l’organisme qui visite le logement propose une catégorie.
+    </p>
+  </div>
+</div>
+
+<script>
+  import { categories, estimer } from '../lib/classement';
+
+  const nombre = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  const etoiles = (n: number) => `${n}\u00a0étoile${n > 1 ? 's' : ''}`;
+
+  for (const outil of document.querySelectorAll<HTMLElement>('.simulateur')) {
+    const form = outil.querySelector('form')!;
+    const verdict = outil.querySelector<HTMLElement>('.simulateur__verdict')!;
+    const detail = outil.querySelector<HTMLElement>('.simulateur__detail')!;
+    const arches = [...outil.querySelectorAll('.simulateur__arches span')];
+    const valeur = (nom: string) => parseFloat((form.elements.namedItem(nom) as HTMLInputElement).value.replace(',', '.'));
+
+    const afficher = (titre: string, texte: string, atteintes = 0) => {
+      verdict.textContent = titre;
+      detail.textContent = texte;
+      arches.forEach((arche, i) => arche.toggleAttribute('data-atteinte', i < atteintes));
+    };
+
+    const calculer = () => {
+      const surface = valeur('surface');
+      const pieces = valeur('pieces');
+      const voyageurs = Math.floor(valeur('voyageurs'));
+      if (!(surface > 0)) return afficher('Indiquez votre surface.', '');
+      if (!(voyageurs > 0)) return afficher('Indiquez le nombre de voyageurs.', '');
+      const r = estimer({ surface, pieces, voyageurs });
+      if (r.tropDeVoyageurs) {
+        return afficher('Trop de voyageurs pour ce logement.', 'La grille admet quatre voyageurs au plus par pièce, et trois à 5 étoiles.');
+      }
+      const phrases: string[] = [];
+      const categorie = categories.find((c) => c.etoiles === r.etoiles);
+      if (categorie && r.etoiles >= 4 && pieces > 1) phrases.push(`Chaque chambre doit alors faire au moins ${categorie.piece}\u00a0m².`);
+      if (r.suivante) {
+        phrases.push(`Pour viser ${etoiles(r.suivante.etoiles)}, il faut ${nombre(r.suivante.surface)}\u00a0m², soit ${nombre(r.suivante.manque)}\u00a0m² de plus.`);
+      } else if (r.etoiles === 4) {
+        phrases.push('La catégorie 5 étoiles limite l’accueil à trois voyageurs par pièce.');
+      }
+      afficher(r.etoiles ? `La surface permet jusqu’à ${etoiles(r.etoiles)}.` : 'La surface est insuffisante pour un classement.', phrases.join(' '), r.etoiles);
+    };
+    form.addEventListener('input', calculer);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    calculer(); // le navigateur peut avoir gardé une saisie précédente
+  }
+</script>
+
+<style>
+  .simulateur { display: grid; background: #fffdf9; border: 1px solid var(--sable); border-radius: 2.5rem 2.5rem 0 0; overflow: hidden; }
+  :global(html:not(.js)) .simulateur { display: none; }
+  .simulateur__champs { display: grid; gap: 1.5rem; align-content: start; padding: clamp(1.5rem, 1rem + 2.5vw, 2.75rem); }
+  .simulateur__reponse {
+    display: grid; gap: 1.5rem; align-content: center; padding: clamp(1.75rem, 1rem + 2.5vw, 2.75rem);
+    background: var(--nuit); color: var(--ivoire);
+  }
+  .simulateur__arches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(0.4rem, 1.2vw, 0.8rem); max-width: 26rem; }
+  .simulateur__arches span {
+    display: grid; place-items: center; aspect-ratio: 3 / 4; padding-top: 0.4rem;
+    border: 1px solid rgb(198 165 110 / 0.5); border-radius: var(--arche);
+    font-family: var(--f-titre); font-size: clamp(1.2rem, 1rem + 1vw, 1.7rem); color: var(--champagne);
+    background: linear-gradient(var(--champagne), var(--champagne)) bottom / 100% 0% no-repeat;
+    transition: background-size 0.6s var(--ease-sortie), color 0.3s var(--ease);
+  }
+  .simulateur__arches span[data-atteinte] { background-size: 100% 100%; color: var(--nuit); }
+  .simulateur__texte { display: grid; gap: 0.6rem; min-height: 8.5rem; align-content: start; }
+  .simulateur__verdict { font-family: var(--f-titre); font-size: var(--t-h3); line-height: 1.25; }
+  .simulateur__detail { color: rgb(245 239 228 / 0.82); }
+  .simulateur__note { font-size: var(--t-petit); color: rgb(245 239 228 / 0.7); padding-top: 1.25rem; border-top: 1px solid rgb(198 165 110 / 0.35); }
+  @media (min-width: 900px) { .simulateur { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+</style>

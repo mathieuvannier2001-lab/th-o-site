@@ -1,0 +1,172 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHero from '../components/PageHero.astro';
+import Reperes from '../components/Reperes.astro';
+import SimulateurClassement from '../components/SimulateurClassement.astro';
+import Steps from '../components/Steps.astro';
+import Faq from '../components/Faq.astro';
+import CtaFinal from '../components/CtaFinal.astro';
+import { categories, PAR_VOYAGEUR } from '../lib/classement';
+import { article } from '../lib/seo';
+import { controle, demarches, essentiel, exemple, faqClassement, guideClassement as guide, sources } from '../data/guide-classement';
+import sejour from '../assets/logements/appartement/sejour-canape.jpg';
+
+const euros = (n: number) => `${n.toLocaleString('fr-FR')} €`;
+const verifie = new Date(guide.verifieLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<BaseLayout title={guide.title} description={guide.description} jsonLd={[article(guide, Astro.site!)]}>
+  <PageHero
+    titre={guide.titre}
+    intro={guide.intro}
+    fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Propriétaires', href: '/proprietaires' }, { libelle: guide.libelle }]}
+    image={sejour}
+    alt="Séjour d’un appartement à Lunel, avec canapé clair, coussins et tableaux"
+  >
+    <a class="bouton" href="#simulateur">Estimer mes étoiles</a>
+    <a class="bouton bouton--clair" href="#demarches">Voir les démarches</a>
+  </PageHero>
+
+  <Reperes
+    id="essentiel-titre"
+    titre="L’essentiel"
+    lead="La démarche est courante ici : 1 504 meublés ont été nouvellement classés dans l’Hérault en 2025."
+    items={essentiel}
+    fond="pierre"
+  />
+
+  <section class="section" id="simulateur" aria-labelledby="simulateur-titre">
+    <div class="conteneur">
+      <div class="entete-section">
+        <h2 id="simulateur-titre">Combien d’étoiles votre surface permet-elle ?</h2>
+        <p class="lead">On ajoute facilement un équipement, pas des mètres carrés. Commencez donc par la surface.</p>
+      </div>
+      <div class="outil"><SimulateurClassement /></div>
+      <div class="tableau">
+        <table class="surfaces">
+          <caption>Surfaces minimales de la grille officielle, hors sanitaires</caption>
+          <thead>
+            <tr><th scope="col">Catégorie</th><th scope="col">Studio pour deux</th><th scope="col">Par pièce en plus</th></tr>
+          </thead>
+          <tbody>
+            {categories.map((c) => (
+              <tr>
+                <th scope="row">{c.etoiles} {c.etoiles > 1 ? 'étoiles' : 'étoile'}</th>
+                <td>{c.base} m²</td>
+                <td>{c.piece} m²</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="precision">
+        Au-delà de deux voyageurs par pièce, ajoutez {PAR_VOYAGEUR} m² par personne. Les pièces en plus se comptent en moyenne de 1 à 3 étoiles, une par une à 4 et 5 étoiles.
+        De 3 à 5 étoiles, une tolérance de 10 % existe sur la surface du studio : elle n’est pas comptée ici.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--sable" aria-labelledby="impots-titre">
+    <div class="conteneur impots">
+      <div class="entete-section">
+        <h2 id="impots-titre">Ce que le classement change pour vos impôts</h2>
+        <p class="lead">Il compte surtout si vous déclarez vos locations au micro-BIC, le régime simplifié.</p>
+      </div>
+      <div class="impots__contenu">
+        <div class="tableau">
+          <table class="fiscalite">
+            <caption>Micro-BIC, recettes perçues en 2026 et déclarées en 2027</caption>
+            <thead>
+              <tr><td></td><th scope="col">Non classé</th><th scope="col">Classé</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Abattement</th><td>30 %</td><td>50 %</td></tr>
+              <tr><th scope="row">Recettes au plus</th><td>15 000 €</td><td>83 600 €</td></tr>
+              <tr><th scope="row">Part imposable pour {euros(exemple.recettes)} de recettes</th><td>{euros(exemple.nonClasse)}</td><td>{euros(exemple.classe)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Au-delà du plafond, vous passez au régime réel : vous déduisez vos charges, et le classement n’entre plus dans le calcul.
+          Des prélèvements sociaux s’ajoutent à l’impôt, et des cotisations sociales peuvent être dues à partir de 23 000 € de recettes.
+        </p>
+        <p>
+          Ces règles changent régulièrement avec la loi de finances. Avant de décider, faites confirmer votre cas par votre comptable ou par l’administration fiscale.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <Reperes
+    id="controle-titre"
+    titre="Ce que l’organisme contrôle"
+    lead="Chaque catégorie a ses critères obligatoires, plus des points au choix. Voici où regarder avant la visite."
+    items={controle}
+  />
+
+  <section class="section section--pierre" id="demarches" aria-labelledby="demarches-titre">
+    <div class="conteneur">
+      <div class="entete-section">
+        <h2 id="demarches-titre">Les démarches, dans l’ordre</h2>
+        <p class="lead">Vous pouvez les faire vous-même ou les confier à un mandataire.</p>
+      </div>
+      <Steps etapes={demarches} />
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="faq-classement-titre">
+    <div class="conteneur questions">
+      <div class="entete-section">
+        <h2 id="faq-classement-titre">Questions de propriétaires</h2>
+      </div>
+      <Faq questions={faqClassement} />
+    </div>
+  </section>
+
+  <section class="sources" aria-labelledby="sources-titre">
+    <div class="conteneur sources__grille">
+      <div>
+        <h2 id="sources-titre">Sources</h2>
+        <p>Informations vérifiées le <time datetime={guide.verifieLe}>{verifie}</time>. Ce guide informe, il ne remplace pas un conseil fiscal.</p>
+      </div>
+      <ul>
+        {sources.map((s) => <li><a href={s.href} rel="noopener" target="_blank">{s.libelle}</a></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <CtaFinal
+    titre="Votre logement peut-il être classé ?"
+    texte="Nous venons le voir, nous vous disons ce qu’il manque et nous vous accompagnons dans les démarches."
+  >
+    <a class="bouton bouton--champagne" href="/proprietaires#etude">Demander une étude personnalisée</a>
+    <a class="bouton bouton--ligne-nuit" href="/contact">Nous écrire</a>
+  </CtaFinal>
+</BaseLayout>
+
+<style>
+  .outil { margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem); }
+  :global(html:not(.js)) .outil { display: none; }
+  .tableau { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: left; padding-bottom: 0.9rem; font-size: var(--t-petit); color: var(--gris-pierre); }
+  th, td { text-align: left; font-weight: 400; padding: 0.9rem 1rem 0.9rem 0; border-bottom: 1px solid #d6c6aa; vertical-align: baseline; }
+  th:last-child, td:last-child { padding-right: 0; }
+  thead th { font-weight: 500; line-height: 1.35; }
+  tbody th { font-family: var(--f-titre); font-size: 1.15rem; line-height: 1.3; }
+  tbody td { font-variant-numeric: tabular-nums; }
+  .fiscalite tbody td { font-family: var(--f-titre); font-size: 1.25rem; white-space: nowrap; }
+  .fiscalite tbody th { font-family: var(--f-texte); font-size: 1rem; }
+  .precision { margin-top: 1.25rem; max-width: 46rem; font-size: var(--t-petit); color: var(--encre-douce); }
+  .impots, .questions { display: grid; gap: 1rem 5rem; }
+  .impots .entete-section { align-content: start; }
+  .impots__contenu { display: grid; gap: 1.5rem; }
+  .impots__contenu > p { color: var(--encre-douce); }
+  .sources { padding-bottom: var(--section); font-size: var(--t-petit); }
+  .sources__grille { display: grid; gap: 1.25rem 5rem; }
+  .sources__grille > div { display: grid; gap: 0.75rem; align-content: start; color: var(--encre-douce); }
+  .sources h2 { font-size: var(--t-h3); color: var(--encre); }
+  .sources ul { padding: 0; list-style: none; display: grid; gap: 0.65rem; }
+  @media (min-width: 960px) {
+    .impots, .questions, .sources__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  }
+</style>

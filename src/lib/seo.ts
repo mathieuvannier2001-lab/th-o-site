@@ -72,6 +72,24 @@ export function serviceLocal(ville: Ville, base: URL) {
   };
 }
 
+/** Guide pratique, signé par l'entreprise et daté de sa dernière vérification. */
+export function article(guide: { chemin: string; titre: string; description: string; verifieLe: string }, base: URL) {
+  const auteur = { '@type': 'Organization', '@id': new URL('/#entreprise', base).href, name: site.raisonSociale, url: new URL('/', base).href };
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: guide.titre,
+    description: guide.description,
+    inLanguage: 'fr',
+    datePublished: '2026-12-23',
+    dateModified: guide.verifieLe,
+    mainEntityOfPage: new URL(guide.chemin, base).href,
+    image: new URL('/og-image.jpg', base).href,
+    author: auteur,
+    publisher: auteur,
+  };
+}
+
 /** Fil d'Ariane des pages intérieures, fidèle à celui affiché. */
 export function filAriane(maillons: Maillon[], base: URL, chemin: string) {
   return {

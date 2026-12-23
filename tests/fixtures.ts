@@ -26,6 +26,9 @@ export const VILLES = {
   '/conciergerie-nimes': 'Nîmes',
 };
 
+/** Guides pratiques pour les propriétaires. */
+export const GUIDE_CLASSEMENT = '/classement-meuble-tourisme';
+
 /** Pages existantes du site. */
 export const PAGES = [
   '/',
@@ -36,6 +39,7 @@ export const PAGES = [
   '/a-propos',
   '/contact',
   ...Object.keys(VILLES),
+  GUIDE_CLASSEMENT,
   '/mentions-legales',
   '/confidentialite',
   '/cookies',

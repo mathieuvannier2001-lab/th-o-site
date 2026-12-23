@@ -53,6 +53,7 @@ const visuels: Record<string, { src: ImageMetadata; alt: string; credit?: string
             <ul class="liste-coches" role="list">
               {service.details.map((detail) => <li><Icone nom="coche" taille={18} /> {detail}</li>)}
             </ul>
+            {service.slug === 'conseil' && <p><a class="lien-fleche" href="/classement-meuble-tourisme">Lire le guide du classement en meublé de tourisme</a></p>}
           </div>
         </div>
       </section>

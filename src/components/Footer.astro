@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import medaillon from '../assets/brand/medaillon.png';
 import Icone from './Icone.astro';
 import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site';
+import { guideClassement } from '../data/guide-classement';
 ---
 <footer class="site-footer nuit">
   <div class="conteneur site-footer__grille">
@@ -44,6 +45,7 @@ import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site
       <h2 class="site-footer__titre">Le site</h2>
       <ul class="site-footer__liste">
         {navigation.map((item) => <li><a href={item.href}>{item.libelle}</a></li>)}
+        <li><a href={guideClassement.chemin}>{guideClassement.libelle}</a></li>
       </ul>
     </div>
 
