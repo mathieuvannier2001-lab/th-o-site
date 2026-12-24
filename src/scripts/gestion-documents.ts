@@ -12,6 +12,8 @@ const eur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' 
 /** « 1 234,56 € », toujours avec les centimes. */
 export const argent = (c: number) => eur.format(c / 100).replace('-', '−');
 export const pourcent = (n: number) => `${(n * 100).toFixed(1).replace('.', ',')} %`;
+/** Commission, gardée en centièmes de pour cent : « 20 % », « 22,5 % ». */
+export const enPourcent = (n: number) => `${String(n / 100).replace('.', ',')} %`;
 export const nomMois = (m: string) => ecrire(`${m}-01`, { month: 'long', year: 'numeric' });
 export const majuscule = (t: string) => t[0].toUpperCase() + t.slice(1);
 /** « 1er janvier », « 3 janv. » */
@@ -36,25 +38,25 @@ const tableau = (entetes: string[], lignes: [...(string | number)[]][], pied: (s
   </table>`;
 };
 const client = (c: Comptes, f: { logement: string }) => {
-  const l = c.base.logements.find((x) => x.id === f.logement)!;
-  return html`<strong>${l.proprietaire.nom}</strong>, propriétaire<br>${l.nom}<br>Adresse de facturation à compléter`;
+  const nom = c.proprietaires(f.logement).map((p) => p.nom).join(' et ');
+  return html`<strong>${nom || 'Nom à compléter'}</strong>, propriétaire<br>${c.nom(f.logement)}${c.base.marque.prefixe && html`<br>Adresse de facturation à compléter`}`;
 };
 const provisoire = (f: Feuille) => (f.enCours ? html`<p><strong>Provisoire :</strong> le mois n’est pas terminé.</p>` : f.valide ? null : html`<p><strong>À relire :</strong> ce mois n’est pas encore validé.</p>`);
 
 export function facture(c: Comptes, s: Societe, f: Feuille): Document {
-  const l = c.base.logements.find((x) => x.id === f.logement)!;
   const { commission, menage, avances, tva, ttc } = f.facture;
   const numero = numeroFacture(c, f);
   const achats = f.pieces.filter((p) => p.refacturee);
-  const taux = `${Math.round(l.tarifs.commission * 100)} %`;
+  const taux = enPourcent(f.tarif.commission ?? 0);
+  const nom = `${c.base.marque.facture} ${numero}`;
   return {
-    titre: `Facture ${numero}`, fichier: numero.replace(c.base.marque.prefixe, `${c.base.marque.prefixe}facture-`),
-    contenu: feuille(c, s, `Facture ${numero}`, client(c, f), html`
+    titre: nom, fichier: numero.replace(c.base.marque.prefixe, `${c.base.marque.prefixe}facture-`),
+    contenu: feuille(c, s, nom, client(c, f), html`
       <p>Émise le ${leJour(dateFacture(c, f))}, pour les prestations de ${nomMois(f.mois)}.</p>
       ${provisoire(f)}
       ${tableau(['Prestation', 'Détail', c.etat.tva ? 'Montant HT' : 'Montant'], [
         ['Commission de gestion', `${taux} de ${argent(f.revenus)} de revenus`, commission.ht],
-        ['Ménage et linge', `${f.menages} × ${argent(l.tarifs.menage)}${c.etat.tva ? ' TTC' : ''}`, menage.ht],
+        ['Ménage et linge', `${f.menagesFactures} × ${argent(f.tarif.menage ?? 0)}${c.etat.tva ? ' TTC' : ''}`, menage.ht],
         ...achats.map((a): [string, string, number] => [a.libelle, `Acheté pour votre compte le ${leJour(a.date)}, au prix payé`, a.ttc]),
       ], [
         ...(c.etat.tva ? [['TVA à 20 %', 'Sur la commission et le ménage', tva]] : []),

@@ -1,66 +1,100 @@
 // Comptes de l'équipe : ce que Sud Signature facture, ce que chaque séjour coûte, ce qu'il reste.
+// Le même calcul sert à l'exemple de la maquette et au vrai espace : seules les données changent.
 // Tous les montants sont en centimes entiers. Rien n'est arrondi en route : un total se répartit au centime près
 // (`repartir`), et la somme des séjours redonne toujours le total du logement (tests/gestion.spec.ts).
-import { ajouter, lundiDe, nuits as compterNuits } from './calendrier';
-import type { Bilan } from './bilan';
+import { nuits as compterNuits } from './calendrier';
+import type { Plateforme, SejourLu } from './sejours';
 
-export type Plateforme = 'Airbnb' | 'Booking.com';
-export type Qui = 'Prestataire' | 'Théo' | 'Kevin';
-export const EQUIPE: Qui[] = ['Prestataire', 'Théo', 'Kevin'];
+export type { Plateforme };
 
-export type LogementGere = {
-  id: string; nom: string;
-  planning: [semaine: number, jour: number, nuits: number, plateforme: Plateforme][];
-  /** Sept mois terminés, du plus ancien au plus récent (le premier ne sert qu'aux comparaisons). */
-  bilans: Bilan[];
-  /** Ce qui est facturé au propriétaire : part des revenus, et prix d'un ménage linge compris. */
-  tarifs: { commission: number; menage: number };
-  /** Ce que coûte un ménage (prestataire, linge, route) et un accueil (produits offerts). */
-  couts: { prestataire: number; linge: number; accueil: number; route: number };
-  dureeMenage: number; prixNuit: number; achats: string[];
-  proprietaire: { nom: string; email: string; acces: string };
-};
-export type Commun = { libelle: string; fournisseur: string; compte: string; compteLib: string; ttc: number; tva: boolean };
-export type Accord = { id: string; logement: string; objet: string; montant: number };
+/** Ce qui ne change pas d'un jour à l'autre : la marque portée par les documents, et les logements du site. */
 export type Base = {
-  marque: { nature: string; prefixe: string; mention: string };
-  logements: LogementGere[]; communs: Commun[]; accords: Accord[];
+  marque: { nature: string; prefixe: string; mention: string; facture: string };
+  logements: { id: string; nom: string; arrivee: string; depart: string }[];
 };
 
-export type Depense = { id: string; logement: string; date: string; libelle: string; ttc: number; tva: boolean; refacturee: boolean; ticket?: string };
-export type Temps = { id: string; logement: string; date: string; quoi: 'accueil' | 'entretien'; minutes: number; qui: Qui };
+/** Réglage valable à partir d'un mois. Le premier vaut aussi pour les mois d'avant. */
+type Date_ = { depuis: string };
+/** Ce qui est facturé (commission en centièmes de %, ménage linge compris), puis ce que coûte un ménage. null : à régler. */
+export type Tarif = Date_ & Record<'commission' | 'menage' | 'prestataire' | 'linge' | 'accueil' | 'route', number | null>;
+export type LogementRegle = { dureeMenage: number; dureeAccueil: number; consignes: string; tarifs: Tarif[] };
+/** `associe` : son temps ne coûte rien. `menage` : payé à l'heure s'il a un taux, sinon au prix du logement. */
+export type Personne = { nom: string; role: 'associe' | 'menage'; taux: (Date_ & { heure: number | null })[]; parti?: true };
+export type Commun = { libelle: string; fournisseur: string; compte: string; compteLib: string; ttc: number; tva: boolean; depuis?: string; jusqua?: string };
+export type Proprietaire = { nom: string; email: string; telephone: string; logements: string[] };
+
+/** Qui l'a noté, et quand. */
+export type Trace = { le?: string; par?: string };
+/** `minutes` : durée de chacun. `aucun` : pas de ménage après ce séjour. */
+export type Menage = Trace & { qui: string[]; minutes: number; aucun?: true };
+/** Ménage en dehors des séjours. */
+export type MenageHors = Menage & { logement: string; date: string; libelle: string; facture: boolean };
+export type Depense = Trace & { logement: string; date: string; libelle: string; ttc: number; tva: boolean; refacturee: boolean; ticket?: string; fichier?: string };
+export type Temps = Trace & { logement: string; date: string; quoi: 'accueil' | 'entretien'; detail: string; minutes: number; qui: string };
+export type Tache = Trace & { logement: string; texte: string; fait?: true };
+export type Accord = Trace & { logement: string; objet: string; montant: number; reponse?: Trace & { oui: boolean } };
+export type Demande = Trace & { logement: string; du: string; au: string; note: string; etat: 'attente' | 'faite' | 'refusee' };
+export type Piece_ = Trace & { logement: string; nom: string; type: string; taille: number };
+
 export type Etat = {
   tva: boolean;
-  menages: Record<string, { qui: Qui; minutes: number }>;
+  /** Premier mois suivi, AAAA-MM. */
+  debut: string;
+  logements: Record<string, LogementRegle>;
+  equipe: Record<string, Personne>;
+  communs: Record<string, Commun>;
+  proprietaires: Record<string, Proprietaire>;
+  sejours: Record<string, SejourLu>;
+  /** Dates fermées prises pour un séjour, écartées à la main. */
+  ecartes: Record<string, true>;
+  menages: Record<string, Menage>;
+  hors: Record<string, MenageHors>;
+  /** Ménages commencés, pas encore terminés. */
+  chronos: Record<string, { qui: string; debut: string }>;
   montants: Record<string, number>;
-  depenses: Depense[]; temps: Temps[];
+  depenses: Record<string, Depense>;
+  temps: Record<string, Temps>;
+  taches: Record<string, Tache>;
   /** Mois relus et montrés au propriétaire : « logement|AAAA-MM ». */
-  valides: string[];
+  valides: Record<string, Trace>;
+  accords: Record<string, Accord>;
+  demandes: Record<string, Demande>;
+  documents: Record<string, Piece_>;
+  /** Dernier relevé des calendriers, par logement. */
+  releves: Record<string, { le: string; muets: string[] }>;
 };
 
+export const etatVide = (debut: string): Etat => ({
+  tva: false, debut, logements: {}, equipe: {}, communs: {}, proprietaires: {}, sejours: {}, ecartes: {}, menages: {}, hors: {}, chronos: {},
+  montants: {}, depenses: {}, temps: {}, taches: {}, valides: {}, accords: {}, demandes: {}, documents: {}, releves: {},
+});
+
 export type Sejour = {
-  id: string; logement: string; arrivee: string; depart: string; nuits: number; plateforme: Plateforme;
-  montant: number | null; qui: Qui | null; minutes: number;
+  id: string; logement: string; arrivee: string; depart: string; nuits: number; plateforme: Plateforme; lien?: string; manuel?: true;
+  montant: number | null; fait: Menage | null;
   commission: number; menage: number; cout: number; marge: number;
 };
-/** Ce qui n'appartient à aucun séjour : grand ménage, achat gardé à notre charge. */
+/** Ce qui n'appartient à aucun séjour : ménage à part, achat gardé à notre charge. */
 export type Autre = { libelle: string; date: string; ca: number; cout: number; marge: number };
 export type Piece = {
   date: string; logement: string | null; fournisseur: string; libelle: string; type: string; compte: string; compteLib: string;
-  ttc: number; ht: number; tva: number; refacturee: boolean; ticket?: string;
+  ttc: number; ht: number; tva: number; refacturee: boolean; ticket?: string; fichier?: string;
 };
 type Montant = { ttc: number; ht: number };
 export type Feuille = {
   logement: string; mois: string; enCours: boolean; valide: boolean; complet: boolean;
-  sejours: Sejour[]; autres: Autre[]; pieces: Piece[];
-  nuits: number; menages: number;
+  /** Commission et prix du ménage réglés : le mois peut être montré au propriétaire. */
+  pret: boolean;
+  tarif: Tarif;
+  sejours: Sejour[]; hors: (MenageHors & { id: string })[]; autres: Autre[]; pieces: Piece[];
+  nuits: number; menages: number; menagesFactures: number;
   facture: { commission: Montant; menage: Montant; avances: number; tva: number; ttc: number };
   minutes: { menage: number; accueil: number; entretien: number; equipe: number };
   revenus: number; ca: number; couts: number; marge: number;
 };
 
 const TVA = 0.2;
-const DUREE_ACCUEIL = 30;
+const MOIS_MAX = 36;
 const somme = (n: number[]) => n.reduce((a, b) => a + b, 0);
 
 /** Partage un total en parts proportionnelles, au centime : les centimes restants vont aux plus gros restes. */
@@ -78,163 +112,152 @@ export const horsTaxe = (ttc: number, soumis: boolean) => (soumis ? Math.round(t
 export const cleMois = (logement: string, mois: string) => `${logement}|${mois}`;
 export const finDeMois = (mois: string) => new Date(Date.UTC(Number(mois.slice(0, 4)), Number(mois.slice(5)), 0)).toISOString().slice(0, 10);
 export const moisVoisin = (mois: string, n: number) => new Date(Date.UTC(Number(mois.slice(0, 4)), Number(mois.slice(5)) - 1 + n, 1)).toISOString().slice(0, 7);
+/** Réglage en vigueur un mois donné ; avant le premier, c'est lui qui vaut. */
+export const enVigueur = <T extends Date_>(liste: T[] | undefined, mois: string): T | undefined =>
+  liste?.filter((r) => r.depuis <= mois).sort((a, b) => (a.depuis < b.depuis ? 1 : -1))[0] ?? [...(liste ?? [])].sort((a, b) => (a.depuis < b.depuis ? -1 : 1))[0];
+export const TARIF_VIDE: Omit<Tarif, 'depuis'> = { commission: null, menage: null, prestataire: null, linge: null, accueil: null, route: null };
+export const REGLE_VIDE: LogementRegle = { dureeMenage: 90, dureeAccueil: 0, consignes: '', tarifs: [] };
 
-/** Séjours d'un mois terminé, étalés sur le mois, dont les nuits et les montants redonnent exactement le bilan. */
-function sejoursPasses(l: LogementGere, mois: string, b: Bilan): Sejour[] {
-  const jours = Number(finDeMois(mois).slice(8));
-  const rangs = Array.from({ length: b.sejours }, (_, i) => i);
-  const durees = repartir(b.nuits - b.sejours, rangs.map((i) => [3, 1, 2, 4, 2][i % 5])).map((n) => n + 1);
-  const pauses = repartir(Math.max(0, jours - 1 - b.nuits), rangs.map(() => 1));
-  const aBooking = Math.max(1, Math.round((b.sejours * b.revenus[1]) / (b.revenus[0] + b.revenus[1])));
-  const booking = new Set(Array.from({ length: aBooking }, (_, i) => Math.floor(((i + 0.5) * b.sejours) / aBooking)));
-  const montants = rangs.map(() => 0);
-  (['Airbnb', 'Booking.com'] as const).forEach((p, k) => {
-    const siens = rangs.filter((i) => booking.has(i) === (p === 'Booking.com'));
-    repartir(b.revenus[k] * 100, siens.map((i) => durees[i] * [100, 107, 96, 112, 103][i % 5])).forEach((m, j) => (montants[siens[j]] = m));
-  });
-  const minutes = repartir(b.temps[0], Array.from({ length: b.menages[0] + b.menages[1] }, () => 1));
-  let jour = `${mois}-01`;
-  return rangs.map((i) => {
-    const arrivee = ajouter(jour, pauses[i]);
-    const depart = (jour = ajouter(arrivee, durees[i]));
-    const qui: Qui = i % 4 === 3 ? (i % 8 === 3 ? 'Kevin' : 'Théo') : 'Prestataire';
-    return {
-      id: `${l.id}|${arrivee}`, logement: l.id, arrivee, depart, nuits: durees[i], plateforme: booking.has(i) ? 'Booking.com' : 'Airbnb',
-      montant: montants[i], qui, minutes: minutes[i], commission: 0, menage: 0, cout: 0, marge: 0,
-    };
-  });
-}
-
-/** Séjours lus dans les calendriers, du plus ancien au plus récent. */
-export function planning(l: LogementGere, aujourdhui: string): Sejour[] {
-  const lundi = lundiDe(aujourdhui);
-  return l.planning.map(([semaine, jour, n, plateforme]) => {
-    const arrivee = ajouter(lundi, semaine * 7 + jour);
-    return {
-      id: `${l.id}|${arrivee}`, logement: l.id, arrivee, depart: ajouter(arrivee, n), nuits: n, plateforme,
-      montant: null, qui: null, minutes: 0, commission: 0, menage: 0, cout: 0, marge: 0,
-    };
-  }).sort((a, b) => (a.arrivee < b.arrivee ? -1 : 1));
-}
-const termines = (l: LogementGere, aujourdhui: string) =>
-  planning(l, aujourdhui).filter((s) => s.depart.slice(0, 7) === aujourdhui.slice(0, 7) && s.depart <= aujourdhui);
-
-/** Point de départ de l'exemple : le dernier départ de chaque logement reste à confirmer, un mois reste à valider. */
-export function etatInitial(base: Base, aujourdhui: string): Etat {
-  const etat: Etat = { tva: false, menages: {}, montants: {}, depenses: [], temps: [], valides: [] };
-  const mois = aujourdhui.slice(0, 7);
-  base.logements.forEach((l, k) => {
-    termines(l, aujourdhui).slice(0, -1).forEach((s, i) => {
-      etat.menages[s.id] = { qui: i % 2 ? 'Théo' : 'Prestataire', minutes: l.dureeMenage };
-      etat.montants[s.id] = Math.round((s.nuits * l.prixNuit * [100, 104, 97][i % 3]) / 100);
-    });
-    for (let n = 6; n >= 1; n--) if (n > 1 || k === 0) etat.valides.push(cleMois(l.id, moisVoisin(mois, -n)));
-  });
-  return etat;
-}
+/** Séjours retenus d'un logement (ou de tous), du plus ancien au plus récent. */
+export const sejoursRetenus = (etat: Etat, logement?: string) => Object.entries(etat.sejours)
+  .filter(([id, s]) => !etat.ecartes[id] && (!logement || s.logement === logement))
+  .map(([id, s]) => ({ id, ...s, nuits: compterNuits(s.arrivee, s.depart) }))
+  .sort((a, b) => (a.arrivee === b.arrivee ? (a.id < b.id ? -1 : 1) : a.arrivee < b.arrivee ? -1 : 1));
 
 export function monterComptes(base: Base, etat: Etat, aujourdhui: string) {
   const courant = aujourdhui.slice(0, 7);
-  const mois = Array.from({ length: 7 }, (_, i) => moisVoisin(courant, i - 6));
+  const mois: string[] = [];
+  for (let m = courant; mois.length < MOIS_MAX && (m >= etat.debut || !mois.length); m = moisVoisin(m, -1)) mois.unshift(m);
   const feuilles = new Map<string, Feuille>();
+  const nomDe = (qui: string) => etat.equipe[qui]?.nom ?? 'Ancien membre';
+  const paye = (qui: string) => etat.equipe[qui]?.role === 'menage';
 
-  for (const l of base.logements) mois.forEach((m, i) => {
-    const enCours = i === 6;
-    const bilan = enCours ? null : l.bilans[i + 1];
-    const sejours = bilan
-      ? sejoursPasses(l, m, bilan).map((s) => ({ ...s, montant: etat.montants[s.id] ?? s.montant }))
-      : termines(l, aujourdhui).map((s) => ({ ...s, montant: etat.montants[s.id] ?? null, qui: etat.menages[s.id]?.qui ?? null, minutes: etat.menages[s.id]?.minutes ?? 0 }));
-    const minutesGrand = bilan ? somme(repartir(bilan.temps[0], Array(bilan.menages[0] + bilan.menages[1]).fill(1)).slice(bilan.menages[0])) : 0;
-    const grands: { qui: Qui }[] = Array.from({ length: bilan?.menages[1] ?? 0 }, () => ({ qui: 'Prestataire' }));
+  for (const l of base.logements) for (const m of mois) {
+    const regle = etat.logements[l.id] ?? REGLE_VIDE;
+    const tarif: Tarif = enVigueur(regle.tarifs, m) ?? { depuis: m, ...TARIF_VIDE };
+    const sejours: Sejour[] = sejoursRetenus(etat, l.id).filter((s) => s.depart.startsWith(m) && s.depart <= aujourdhui)
+      .map((s) => ({ ...s, montant: etat.montants[s.id] ?? null, fait: etat.menages[s.id] ?? null, commission: 0, menage: 0, cout: 0, marge: 0 }));
+    const hors = Object.entries(etat.hors).filter(([, h]) => h.logement === l.id && h.date.startsWith(m)).map(([id, h]) => ({ id, ...h })).sort((a, b) => (a.date < b.date ? -1 : 1));
 
-    // Une ligne par ménage : ceux des séjours d'abord, les grands ménages ensuite.
-    const faits = [...sejours.map((s) => s.qui), ...grands.map((g) => g.qui)];
-    const un = (test: (q: Qui, i: number) => boolean) => faits.map((q, j) => (q && test(q, j) ? 1 : 0));
-    const [tous, payes, accueils] = [un(() => true), un((q) => q === 'Prestataire'), un((_, j) => j < sejours.length)];
-    const menages = somme(tous);
+    // Une ligne par ménage : ceux des séjours d'abord, les autres ensuite.
+    const faits: (Menage | null)[] = [...sejours.map((s) => (s.fait?.aucun ? null : s.fait)), ...hors];
+    const un = (test: (j: number) => boolean) => faits.map((f, j) => (f && test(j) ? 1 : 0));
+    const [tous, factures, accueils] = [un(() => true), un((j) => j < sejours.length || hors[j - sejours.length].facture), un((j) => j < sejours.length)];
 
     const fin = finDeMois(m) < aujourdhui ? finDeMois(m) : aujourdhui;
     const pieces: Piece[] = [];
     const cout = faits.map(() => 0);
-    const facturer = (type: string, fournisseur: string, compte: string, compteLib: string, prix: number, soumis: boolean, lignes: number[]) => {
-      const ttc = prix * somme(lignes);
+
+    // Prestataires : à l'heure quand la personne a un taux, sinon au prix du logement, une seule fois par ménage.
+    const parPersonne = new Map<string, { ttc: number; menages: number }>();
+    faits.forEach((f, j) => {
+      let forfait = false;
+      for (const qui of f?.qui.filter(paye) ?? []) {
+        const heure = enVigueur(etat.equipe[qui].taux, m)?.heure ?? null;
+        const prix = heure !== null ? Math.round((heure * f!.minutes) / 60) : forfait ? 0 : (tarif.prestataire ?? 0);
+        if (heure === null) forfait = true;
+        cout[j] += prix;
+        const avant = parPersonne.get(qui) ?? { ttc: 0, menages: 0 };
+        parPersonne.set(qui, { ttc: avant.ttc + prix, menages: avant.menages + 1 });
+      }
+    });
+    for (const [qui, { ttc, menages }] of parPersonne) if (ttc) pieces.push({
+      date: fin, logement: l.id, fournisseur: nomDe(qui), libelle: `${nomDe(qui)}, ${menages} ménage${menages > 1 ? 's' : ''}`, type: 'Prestataire de ménage',
+      compte: '611000', compteLib: 'Sous-traitance générale', ttc, ht: ttc, tva: 0, refacturee: false,
+    });
+    const facturer = (type: string, fournisseur: string, compte: string, compteLib: string, prix: number | null, soumis: boolean, lignes: number[]) => {
+      const ttc = (prix ?? 0) * somme(lignes);
       if (!ttc) return;
       const ht = horsTaxe(ttc, etat.tva && soumis);
       repartir(ht, lignes).forEach((n, j) => (cout[j] += n));
-      pieces.push({ date: fin, logement: l.id, fournisseur, libelle: `${type}, ${somme(lignes)} × ${(prix / 100).toFixed(2).replace('.', ',')} €`, type, compte, compteLib, ttc, ht, tva: ttc - ht, refacturee: false });
+      pieces.push({ date: fin, logement: l.id, fournisseur, libelle: `${type}, ${somme(lignes)} × ${((prix ?? 0) / 100).toFixed(2).replace('.', ',')} €`, type, compte, compteLib, ttc, ht, tva: ttc - ht, refacturee: false });
     };
-    facturer('Prestataire de ménage', 'Prestataire de ménage', '611000', 'Sous-traitance générale', l.couts.prestataire, false, payes);
-    facturer('Blanchisserie', 'Blanchisserie', '611000', 'Sous-traitance générale', l.couts.linge, true, tous);
-    facturer('Produits d’accueil', 'Fournisseur de produits', '606300', 'Fournitures d’entretien et de petit équipement', l.couts.accueil, true, accueils);
-    facturer('Déplacements', 'Associés, frais de route', '625100', 'Voyages et déplacements', l.couts.route, false, tous);
+    facturer('Blanchisserie', 'Blanchisserie', '611000', 'Sous-traitance générale', tarif.linge, true, tous);
+    facturer('Produits d’accueil', 'Fournisseur de produits', '606300', 'Fournitures d’entretien et de petit équipement', tarif.accueil, true, accueils);
+    facturer('Déplacements', 'Associés, frais de route', '625100', 'Voyages et déplacements', tarif.route, false, tous);
 
     // Achats : avancés pour le propriétaire (refacturés au même prix, sans effet sur la marge) ou à notre charge.
     const autres: Autre[] = [];
-    if (bilan?.depenses[2]) {
-      const ttc = bilan.depenses[2] * 100;
-      pieces.push({ date: `${m}-15`, logement: l.id, fournisseur: 'Magasin', libelle: l.achats[i % l.achats.length], type: 'Achat avancé', compte: '467000', compteLib: 'Autres comptes débiteurs ou créditeurs', ttc, ht: ttc, tva: 0, refacturee: true });
-    }
-    for (const d of etat.depenses.filter((d) => d.logement === l.id && d.date.startsWith(m))) {
+    for (const d of Object.values(etat.depenses).filter((d) => d.logement === l.id && d.date.startsWith(m)).sort((a, b) => (a.date < b.date ? -1 : 1))) {
       const ht = d.refacturee ? d.ttc : horsTaxe(d.ttc, etat.tva && d.tva);
       pieces.push({
         date: d.date, logement: l.id, fournisseur: 'Magasin', libelle: d.libelle, type: d.refacturee ? 'Achat avancé' : 'Achat à notre charge',
         compte: d.refacturee ? '467000' : '606300', compteLib: d.refacturee ? 'Autres comptes débiteurs ou créditeurs' : 'Fournitures d’entretien et de petit équipement',
-        ttc: d.ttc, ht, tva: d.ttc - ht, refacturee: d.refacturee, ticket: d.ticket,
+        ttc: d.ttc, ht, tva: d.ttc - ht, refacturee: d.refacturee, ticket: d.ticket, fichier: d.fichier,
       });
       if (!d.refacturee) autres.push({ libelle: d.libelle, date: d.date, ca: 0, cout: ht, marge: -ht });
     }
 
     const revenus = somme(sejours.map((s) => s.montant ?? 0));
-    const commissionTtc = Math.round(revenus * l.tarifs.commission);
+    const commissionTtc = Math.round((revenus * (tarif.commission ?? 0)) / 10_000);
     const commission = { ttc: commissionTtc, ht: horsTaxe(commissionTtc, etat.tva) };
-    const menageTtc = menages * l.tarifs.menage;
+    const menageTtc = somme(factures) * (tarif.menage ?? 0);
     const menage = { ttc: menageTtc, ht: horsTaxe(menageTtc, etat.tva) };
     const avances = somme(pieces.filter((p) => p.refacturee).map((p) => p.ttc));
     const partsCommission = repartir(commission.ht, sejours.map((s) => s.montant ?? 0));
-    const partsMenage = repartir(menage.ht, tous);
+    const partsMenage = repartir(menage.ht, factures);
     sejours.forEach((s, j) => Object.assign(s, { commission: partsCommission[j], menage: partsMenage[j], cout: cout[j], marge: partsCommission[j] + partsMenage[j] - cout[j] }));
-    grands.forEach((_, g) => {
-      const j = sejours.length + g;
-      autres.push({ libelle: 'Grand ménage', date: `${m}-20`, ca: partsMenage[j], cout: cout[j], marge: partsMenage[j] - cout[j] });
+    const aPart = hors.map((h, k) => {
+      const j = sejours.length + k;
+      return { libelle: h.libelle, date: h.date, ca: partsMenage[j], cout: cout[j], marge: partsMenage[j] - cout[j] };
     });
 
-    const notes = etat.temps.filter((t) => t.logement === l.id && t.date.startsWith(m));
+    const notes = Object.values(etat.temps).filter((t) => t.logement === l.id && t.date.startsWith(m));
     const note = (quoi: Temps['quoi']) => somme(notes.filter((t) => t.quoi === quoi).map((t) => t.minutes));
-    const accueil = (bilan ? bilan.temps[1] : DUREE_ACCUEIL * somme(accueils)) + note('accueil');
-    const entretien = (bilan?.temps[2] ?? 0) + note('entretien');
-    const parNous = somme(sejours.filter((s) => s.qui && s.qui !== 'Prestataire').map((s) => s.minutes));
-    const parAutres = somme(notes.filter((t) => t.qui === 'Prestataire').map((t) => t.minutes));
+    const accueil = regle.dureeAccueil * somme(accueils) + note('accueil');
+    const entretien = note('entretien');
+    const travail = (garde: (qui: string) => boolean) => somme(faits.map((f) => (f ? f.minutes * f.qui.filter(garde).length : 0)));
+    const parAutres = somme(notes.filter((t) => paye(t.qui)).map((t) => t.minutes));
 
     const ca = commission.ht + menage.ht;
-    const couts = somme(cout) + somme(autres.filter((a) => !a.ca).map((a) => a.cout));
+    const couts = somme(cout) + somme(autres.map((a) => a.cout));
     feuilles.set(cleMois(l.id, m), {
-      logement: l.id, mois: m, enCours, valide: etat.valides.includes(cleMois(l.id, m)), complet: sejours.every((s) => s.montant !== null && s.qui),
-      sejours, autres, pieces, nuits: somme(sejours.map((s) => s.nuits)), menages,
+      logement: l.id, mois: m, enCours: m === courant, valide: cleMois(l.id, m) in etat.valides, complet: sejours.every((s) => s.montant !== null && s.fait),
+      pret: tarif.commission !== null && tarif.menage !== null, tarif,
+      sejours, hors, autres: [...autres, ...aPart], pieces, nuits: somme(sejours.map((s) => s.nuits)), menages: somme(tous), menagesFactures: somme(factures),
       facture: { commission, menage, avances, tva: commission.ttc - commission.ht + menage.ttc - menage.ht, ttc: commission.ttc + menage.ttc + avances },
-      minutes: { menage: somme(sejours.map((s) => s.minutes)) + minutesGrand, accueil, entretien, equipe: accueil + entretien - parAutres + parNous },
+      minutes: { menage: travail(() => true), accueil, entretien, equipe: accueil + entretien - parAutres + travail((q) => !paye(q)) },
       revenus, ca, couts, marge: ca - couts,
     });
-  });
+  }
 
-  const communs: Piece[] = base.communs.map((c) => {
+  const communsDe = (m: string): Piece[] => Object.values(etat.communs).filter((c) => (!c.depuis || c.depuis <= m) && (!c.jusqua || c.jusqua >= m)).map((c) => {
     const ht = horsTaxe(c.ttc, etat.tva && c.tva);
-    return { date: '', logement: null, fournisseur: c.fournisseur, libelle: c.libelle, type: c.libelle, compte: c.compte, compteLib: c.compteLib, ttc: c.ttc, ht, tva: c.ttc - ht, refacturee: false };
+    return { date: `${m}-01`, logement: null, fournisseur: c.fournisseur, libelle: c.libelle, type: c.libelle, compte: c.compte, compteLib: c.compteLib, ttc: c.ttc, ht, tva: c.ttc - ht, refacturee: false };
   });
+  const toutes = () => [...feuilles.values()];
+  const retenus = sejoursRetenus(etat);
 
   return {
-    base, etat, mois, aujourdhui,
+    base, etat, mois, aujourdhui, courant,
+    /** Dernier mois terminé, ou le mois en cours quand il n'y en a pas encore. */
+    dernier: mois.at(-2) ?? courant,
+    termines: mois.slice(0, -1),
     feuille: (logement: string, m: string) => feuilles.get(cleMois(logement, m))!,
     feuilles: (ms: string[]) => ms.flatMap((m) => base.logements.map((l) => feuilles.get(cleMois(l.id, m))!)),
-    communsDe: (m: string): Piece[] => communs.map((p) => ({ ...p, date: `${m}-01` })),
-    nom: (logement: string) => base.logements.find((l) => l.id === logement)!.nom,
-    /** Départs passés dont le ménage n'est pas encore noté. */
-    aConfirmer: () => base.logements.flatMap((l) => feuilles.get(cleMois(l.id, courant))!.sejours.filter((s) => !s.qui)).sort((a, b) => (a.depart < b.depart ? -1 : 1)),
-    /** Mois terminés que le propriétaire ne voit pas encore. */
-    aValider: () => mois.slice(0, 6).flatMap((m) => base.logements.map((l) => feuilles.get(cleMois(l.id, m))!)).filter((f) => !f.valide),
-    /** Arrivées et départs des n prochains jours. */
-    prochains: (n: number) => base.logements.flatMap((l) => planning(l, aujourdhui).flatMap((s) => [
+    communsDe, nomDe, paye,
+    nom: (logement: string) => base.logements.find((l) => l.id === logement)?.nom ?? 'Logement',
+    regle: (logement: string) => etat.logements[logement] ?? REGLE_VIDE,
+    proprietaires: (logement: string) => Object.values(etat.proprietaires).filter((p) => p.logements.includes(logement)),
+    /** Départs passés ou du jour dont le ménage n'est pas encore noté. */
+    aConfirmer: () => toutes().filter((f) => !f.valide).flatMap((f) => f.sejours.filter((s) => !s.fait)).sort((a, b) => (a.depart < b.depart ? -1 : 1)),
+    /** Mois terminés, avec de l'activité, que le propriétaire ne voit pas encore. */
+    aValider: () => toutes().filter((f) => !f.enCours && !f.valide && (f.sejours.length || f.pieces.length)).sort((a, b) => (a.mois < b.mois ? -1 : a.mois > b.mois ? 1 : 0)),
+    /** Arrivées et départs, d'aujourd'hui aux n prochains jours. */
+    prochains: (n: number) => retenus.flatMap((s) => [
       { jour: s.arrivee, sens: 'Arrivée' as const, sejour: s }, { jour: s.depart, sens: 'Départ' as const, sejour: s },
-    ])).filter((e) => e.jour > aujourdhui && compterNuits(aujourdhui, e.jour) <= n).sort((a, b) => (a.jour === b.jour ? (a.sens < b.sens ? 1 : -1) : a.jour < b.jour ? -1 : 1)),
+    ]).filter((e) => e.jour >= aujourdhui && compterNuits(aujourdhui, e.jour) <= n).sort((a, b) => (a.jour === b.jour ? (a.sens < b.sens ? 1 : -1) : a.jour < b.jour ? -1 : 1)),
+    /** Prochaine arrivée dans le même logement après un départ. */
+    arriveeApres: (s: { logement: string; depart: string; id: string }) => retenus.find((x) => x.logement === s.logement && x.id !== s.id && x.arrivee >= s.depart)?.arrivee ?? null,
+    /** Heures de ménage d'un ou plusieurs mois, par personne : minutes, nombre de ménages, et ce qui est dû à l'heure. */
+    heures: (ms: string[]) => {
+      const lignes = toutes().filter((f) => ms.includes(f.mois)).flatMap((f) => [...f.sejours.map((s) => s.fait), ...f.hors].filter((x) => x && !x.aucun).map((x) => ({ x: x!, m: f.mois })));
+      return [...new Set(lignes.flatMap(({ x }) => x.qui))].map((qui) => {
+        const siennes = lignes.filter(({ x }) => x.qui.includes(qui));
+        const dus = siennes.map(({ x, m }) => { const h = paye(qui) ? enVigueur(etat.equipe[qui]?.taux, m)?.heure ?? null : null; return h === null ? null : Math.round((h * x.minutes) / 60); });
+        return { qui, nom: nomDe(qui), menages: siennes.length, minutes: somme(siennes.map(({ x }) => x.minutes)), du: dus.some((d) => d !== null) ? somme(dus.map((d) => d ?? 0)) : null };
+      }).sort((a, b) => b.minutes - a.minutes);
+    },
   };
 }
 export type Comptes = ReturnType<typeof monterComptes>;

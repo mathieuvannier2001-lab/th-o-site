@@ -22,7 +22,7 @@ const heures = (minutes: number) => (minutes / 60).toFixed(2).replace('.', ',');
 export const numeroFacture = (c: Comptes, f: Feuille) =>
   `${c.base.marque.prefixe}${f.mois.replace('-', '')}-${String(c.base.logements.findIndex((l) => l.id === f.logement) + 1).padStart(2, '0')}`;
 export const dateFacture = (c: Comptes, f: Feuille) => (finDeMois(f.mois) < c.aujourdhui ? finDeMois(f.mois) : c.aujourdhui);
-const proprietaire = (c: Comptes, logement: string) => c.base.logements.find((l) => l.id === logement)!.proprietaire.nom;
+const proprietaire = (c: Comptes, logement: string) => c.proprietaires(logement).map((p) => p.nom).join(' et ') || 'Propriétaire à compléter';
 const pieces = (c: Comptes, m: string): Piece[] => [...c.communsDe(m), ...c.feuilles([m]).flatMap((f) => f.pieces)].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
 export const journalVentes = (c: Comptes, mois: string[]): Ligne[] => c.feuilles(mois).map((f) => ({
@@ -38,12 +38,12 @@ export const journalAchats = (c: Comptes, mois: string[]): Ligne[] => mois.flatM
 
 export const suiviTemps = (c: Comptes, mois: string[]): Ligne[] => c.feuilles(mois).flatMap((f) => {
   const ligne = (date: string, quoi: string, qui: string, minutes: number): Ligne => ({ Date: jour(date), Logement: c.nom(f.logement), Travail: quoi, 'Fait par': qui, Minutes: String(minutes), Heures: heures(minutes), Nature: c.base.marque.nature });
-  const grand = f.minutes.menage - f.sejours.reduce((n, s) => n + s.minutes, 0);
+  const auto = f.minutes.accueil - Object.values(c.etat.temps).filter((t) => t.logement === f.logement && t.date.startsWith(f.mois) && t.quoi === 'accueil').reduce((n, t) => n + t.minutes, 0);
   return [
-    ...f.sejours.filter((s) => s.qui).map((s) => ligne(s.depart, 'Ménage et linge', s.qui!, s.minutes)),
-    ...(grand ? [ligne(`${f.mois}-20`, 'Grand ménage', 'Prestataire', grand)] : []),
-    ...(f.minutes.accueil ? [ligne(dateFacture(c, f), 'Accueil et messages, total du mois', 'Équipe', f.minutes.accueil)] : []),
-    ...(f.minutes.entretien ? [ligne(dateFacture(c, f), 'Entretien, total du mois', 'Équipe', f.minutes.entretien)] : []),
+    ...f.sejours.filter((s) => s.fait && !s.fait.aucun).flatMap((s) => s.fait!.qui.map((q) => ligne(s.depart, 'Ménage et linge', c.nomDe(q), s.fait!.minutes))),
+    ...f.hors.flatMap((h) => h.qui.map((q) => ligne(h.date, h.libelle, c.nomDe(q), h.minutes))),
+    ...Object.values(c.etat.temps).filter((t) => t.logement === f.logement && t.date.startsWith(f.mois)).map((t) => ligne(t.date, t.detail || (t.quoi === 'accueil' ? 'Accueil et messages' : 'Entretien'), c.nomDe(t.qui), t.minutes)),
+    ...(auto ? [ligne(dateFacture(c, f), 'Accueil et messages, total du mois', 'Équipe', auto)] : []),
   ];
 });
 

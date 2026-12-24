@@ -5,17 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { exemples } from '../src/data/exemple';
-import { baseGestion } from '../src/data/exemple-gestion';
+import { baseGestion, etatExemple } from '../src/data/exemple-gestion';
 import { dossierDuMois, ecritures, enCsv, journalAchats, journalVentes, suiviTemps, syntheseMarges, COLONNES_FEC } from '../src/lib/gestion-exports';
-import { etatInitial, monterComptes, repartir, sommer, type Etat } from '../src/lib/gestion';
+import { etatVide, monterComptes, repartir, sommer, type Etat } from '../src/lib/gestion';
 import { zipper } from '../src/lib/zip';
 
 const JOUR = '2027-01-13';
 const LOGEMENTS = [{ slug: 'appartement-travertin', nom: 'Appartement Travertin' }, { slug: 'studio-atelier', nom: 'Studio Atelier' }];
-const comptes = (etat: Partial<Etat> = {}, jour = JOUR) => {
-  const base = baseGestion(LOGEMENTS);
-  return monterComptes(base, { ...etatInitial(base, jour), ...etat }, jour);
-};
+const comptes = (etat: Partial<Etat> = {}, jour = JOUR) => monterComptes(baseGestion(LOGEMENTS), { ...etatExemple(jour), ...etat }, jour);
 const somme = (n: number[]) => n.reduce((a, b) => a + b, 0);
 
 test('répartir : au centime, sans rien perdre', () => {
@@ -96,10 +93,10 @@ test('noter un ménage, un montant ou une dépense change le mois en cours, et l
   expect(attente.length).toBeGreaterThan(0);
   const s = attente[0];
   const f0 = avant.feuille(s.logement, '2027-01');
-  const etat = etatInitial(avant.base, JOUR);
-  etat.menages[s.id] = { qui: 'Kevin', minutes: 75 };
+  const etat = etatExemple(JOUR);
+  etat.menages[s.id] = { qui: ['kevin'], minutes: 75 };
   etat.montants[s.id] = 20005;
-  etat.depenses.push({ id: 'd1', logement: s.logement, date: '2027-01-12', libelle: 'Joint', ttc: 1290, tva: true, refacturee: false });
+  etat.depenses.d1 = { logement: s.logement, date: '2027-01-12', libelle: 'Joint', ttc: 1290, tva: true, refacturee: false };
   const apres = comptes(etat);
   const f1 = apres.feuille(s.logement, '2027-01');
   expect(apres.aConfirmer()).toHaveLength(attente.length - 1);
@@ -108,7 +105,7 @@ test('noter un ménage, un montant ou une dépense change le mois en cours, et l
   expect(f1.couts).toBe(f0.couts + 750 + 320 + 600 + 1290); // Kevin ne coûte pas de prestataire
   expect(sommer(apres, ['2026-12'])).toEqual(sommer(avant, ['2026-12']));
   // Une avance refacturée ne change pas la marge.
-  etat.depenses.push({ id: 'd2', logement: s.logement, date: '2027-01-12', libelle: 'Lampe', ttc: 3490, tva: true, refacturee: true });
+  etat.depenses.d2 = { logement: s.logement, date: '2027-01-12', libelle: 'Lampe', ttc: 3490, tva: true, refacturee: true };
   const avance = comptes(etat).feuille(s.logement, '2027-01');
   expect(avance.marge).toBe(f1.marge);
   expect(avance.facture.avances).toBe(f1.facture.avances + 3490);
@@ -167,4 +164,81 @@ test('dossier du mois : une archive que l’on peut ouvrir, avec tous les fichie
   expect(sortie).toContain('No errors detected');
   for (const f of fichiers) { expect(f.nom).toMatch(/^EXEMPLE-/); expect(sortie).toContain(f.nom); }
   expect(execFileSync('unzip', ['-p', chemin, fichiers[0].nom], { encoding: 'utf8' })).toBe(fichiers[0].texte);
+});
+
+// Le vrai espace : on part de rien, et rien ne doit être inventé.
+const base = baseGestion(LOGEMENTS);
+const T = 'appartement-travertin';
+const vrai = (faire: (e: Etat) => void, jour = '2027-02-20', debut = '2026-12') => {
+  const e = etatVide(debut);
+  e.equipe = { theo: { nom: 'Théo', role: 'associe', taux: [] }, kevin: { nom: 'Kevin', role: 'associe', taux: [] }, nadia: { nom: 'Nadia', role: 'menage', taux: [{ depuis: '2026-12', heure: 1500 }] }, lou: { nom: 'Lou', role: 'menage', taux: [] } };
+  e.sejours = {
+    a: { logement: T, arrivee: '2027-01-05', depart: '2027-01-08', plateforme: 'Airbnb' },
+    b: { logement: T, arrivee: '2027-01-08', depart: '2027-01-10', plateforme: 'Booking.com' },
+    c: { logement: T, arrivee: '2027-02-19', depart: '2027-02-22', plateforme: 'Autre' },
+  };
+  faire(e);
+  return monterComptes(base, e, jour);
+};
+
+test('espace neuf : aucun chiffre inventé, et ce qui manque se sait', () => {
+  const c = monterComptes(base, etatVide('2026-12'), '2026-12-24');
+  expect(c.mois).toEqual(['2026-12']);
+  expect(c.dernier).toBe('2026-12');
+  expect([c.aConfirmer(), c.aValider(), c.prochains(10)]).toEqual([[], [], []]);
+  expect(sommer(c, c.mois)).toMatchObject({ revenus: 0, ca: 0, couts: 0, resultat: 0, minutes: 0, taux: 0, parHeure: 0 });
+  expect(c.feuille(T, '2026-12').pret).toBe(false);
+});
+
+test('tarif daté : chaque mois garde le sien, le premier vaut aussi pour avant', () => {
+  const tarif = (depuis: string, commission: number, menage: number) => ({ depuis, commission, menage, prestataire: null, linge: null, accueil: null, route: null });
+  const c = vrai((e) => {
+    e.logements[T] = { dureeMenage: 90, dureeAccueil: 0, consignes: '', tarifs: [tarif('2027-02', 2550, 6000), tarif('2027-01', 2000, 5000)] };
+    e.montants = { a: 30000, b: 20001 };
+    e.menages = { a: { qui: ['theo'], minutes: 90 }, b: { qui: ['theo'], minutes: 60 } };
+  });
+  expect(c.feuille(T, '2026-12').tarif.commission).toBe(2000);
+  expect(c.feuille(T, '2027-01').facture).toMatchObject({ commission: { ttc: 10000 }, menage: { ttc: 10000 } });
+  expect(c.feuille(T, '2027-02').tarif).toMatchObject({ commission: 2550, menage: 6000 });
+});
+
+test('ménage à deux, à l’heure ou au forfait : heures et coûts justes', () => {
+  const regle = { dureeMenage: 90, dureeAccueil: 0, consignes: '', tarifs: [{ depuis: '2026-12', commission: 2000, menage: 5000, prestataire: 2800, linge: null, accueil: null, route: null }] };
+  const c = vrai((e) => { e.logements[T] = regle; e.menages = { a: { qui: ['theo', 'nadia'], minutes: 100 }, b: { qui: ['lou'], minutes: 60 } }; });
+  const f = c.feuille(T, '2027-01');
+  expect(f.couts).toBe(2500 + 2800); // Nadia : 1 h 40 à 15 € ; Lou, sans taux : le prix du logement
+  expect(f.minutes.menage).toBe(260);
+  expect(f.minutes.equipe).toBe(100);
+  expect(c.heures(['2027-01'])).toEqual([
+    { qui: 'theo', nom: 'Théo', menages: 1, minutes: 100, du: null }, { qui: 'nadia', nom: 'Nadia', menages: 1, minutes: 100, du: 2500 }, { qui: 'lou', nom: 'Lou', menages: 1, minutes: 60, du: null },
+  ]);
+  expect(f.pieces.map((p) => [p.fournisseur, p.ttc])).toEqual([['Nadia', 2500], ['Lou', 2800]]);
+});
+
+test('pas de ménage après un séjour : confirmé, ni facturé ni compté', () => {
+  const c = vrai((e) => { e.menages = { a: { qui: [], minutes: 0, aucun: true } }; });
+  expect(c.aConfirmer().map((s) => s.id)).toEqual(['b']);
+  expect(c.feuille(T, '2027-01').menages).toBe(0);
+});
+
+test('ménage à part : compté dans les heures, facturé seulement si on le dit', () => {
+  const hors = (facture: boolean) => vrai((e) => {
+    e.logements[T] = { dureeMenage: 90, dureeAccueil: 0, consignes: '', tarifs: [{ depuis: '2026-12', commission: 2000, menage: 5000, prestataire: null, linge: 700, accueil: null, route: null }] };
+    e.hors.h = { logement: T, date: '2027-01-20', libelle: 'Grand ménage', facture, qui: ['kevin'], minutes: 180 };
+  }).feuille(T, '2027-01');
+  expect([hors(true).facture.menage.ttc, hors(false).facture.menage.ttc]).toEqual([5000, 0]);
+  expect([hors(false).menages, hors(false).minutes.menage, hors(false).marge]).toEqual([1, 180, -700]);
+});
+
+test('dates écartées : ni séjour, ni ménage à noter ; les ménages en retard restent visibles', () => {
+  const c = vrai((e) => { e.ecartes = { b: true }; });
+  expect(c.aConfirmer().map((s) => s.id)).toEqual(['a']);
+  expect(c.feuille(T, '2027-01').nuits).toBe(3);
+  expect(c.aValider().map((f) => `${f.logement} ${f.mois}`)).toEqual([`${T} 2027-01`]);
+});
+
+test('arrivée le jour même du départ : on le voit', () => {
+  const c = vrai(() => {});
+  expect(c.arriveeApres({ id: 'a', logement: T, depart: '2027-01-08' })).toBe('2027-01-08');
+  expect(c.arriveeApres({ id: 'c', logement: T, depart: '2027-02-22' })).toBeNull();
 });
