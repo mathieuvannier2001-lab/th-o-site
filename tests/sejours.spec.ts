@@ -51,6 +51,14 @@ test('Booking.com peut coller une copie d’Airbnb à sa propre réservation : s
   expect(resume(s)).toEqual(['2027-01-15 2027-01-18 Airbnb', '2027-01-18 2027-01-20 Booking.com']);
 });
 
+test('dates gardées par le propriétaire : fermées sur Booking.com, elles ne deviennent pas un séjour', () => {
+  const f = flux([], [booking('mienne', '2027-01-20', '2027-01-25'), booking('b1', '2027-01-25', '2027-01-27')]);
+  const avant = lire(f);
+  expect(resume(avant)).toHaveLength(2);
+  // Notées avant d'avoir été confirmées, elles s'en vont au relevé suivant.
+  expect(resume(rapprocher(L, avant, f, JOUR, new Set(), [{ du: '2027-01-20', au: '2027-01-25' }]))).toEqual(['2027-01-25 2027-01-27 Booking.com']);
+});
+
 test('un départ et une arrivée le même jour font deux séjours', () => {
   expect(resume(lire(flux([airbnb('a', '2027-01-15', '2027-01-18'), airbnb('b', '2027-01-18', '2027-01-20')])))).toHaveLength(2);
 });

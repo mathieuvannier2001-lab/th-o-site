@@ -194,7 +194,7 @@ export function monterCalendrier({ racine, periodes, mot = () => 'occupé', natu
     definir(nouvelles: Periode[], message?: string) {
       occupe = nouvelles;
       vider();
-      dessiner(true);
+      dessiner(Boolean(message) || zone.contains(document.activeElement));
       annoncer();
       if (message) statut.textContent = message;
     },

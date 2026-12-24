@@ -27,9 +27,10 @@ function retirer(p: Periode, prises: Periode[]): Periode[] {
 
 /**
  * Séjours à jour d'un logement. `flux` ne contient que les calendriers lus sans erreur : une plateforme absente ne fait
- * rien disparaître. `gardes` : séjours qui portent une saisie, jamais retirés.
+ * rien disparaître. `gardes` : séjours qui portent une saisie, jamais retirés. `proprietaire` : dates qu'il s'est gardées ;
+ * fermées sur Booking.com, elles y ressemblent à une réservation, mais n'en sont pas une.
  */
-export function rapprocher(logement: string, connus: Record<string, SejourLu>, flux: Flux[], aujourdhui: string, gardes: Set<string>): Record<string, SejourLu> {
+export function rapprocher(logement: string, connus: Record<string, SejourLu>, flux: Flux[], aujourdhui: string, gardes: Set<string>, proprietaire: Periode[] = []): Record<string, SejourLu> {
   const suite: Record<string, SejourLu> = {};
   const siens = Object.entries(connus).filter(([id, s]) => s.logement === logement || (suite[id] = s, false));
   const pris = new Set<string>();
@@ -66,7 +67,7 @@ export function rapprocher(logement: string, connus: Record<string, SejourLu>, f
     : siens.filter(([, s]) => s.plateforme === 'Airbnb').map(([, s]) => periode(s));
   booking?.forEach((e) => {
     if (nuits(e.du, e.au) > LONGUE) return;
-    retirer(e, chezAirbnb).forEach((r) => poser('Booking.com', { ...e, ...r }));
+    retirer(e, [...chezAirbnb, ...proprietaire]).forEach((r) => poser('Booking.com', { ...e, ...r }));
   });
 
   // Ce qu'aucun calendrier ne dit plus : une réservation à venir est annulée, le reste a eu lieu.

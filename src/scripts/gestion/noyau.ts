@@ -55,6 +55,7 @@ export function recevoir(vue: Vue) {
   for (const e of attente) try { etat = appliquer(etat, e.actions, contexteDe(vue)).etat; } catch { /* sera refusée, et dite, à l'envoi */ }
   app.vue = { ...vue, etat };
   app.c = monterComptes(vue.base, etat, vue.aujourdhui);
+  $$('[data-prenom]').forEach((el) => { el.textContent = ` ${vue.nom}`; });
   rendre();
 }
 

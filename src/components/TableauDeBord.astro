@@ -1,37 +1,39 @@
 ---
 // Tableau de bord d'un logement : une plaque de verre posée sur la lumière. Quatre cartes choisissent ce que montre
-// le graphique (une seule mesure à la fois), six arches choisissent le mois. Données d'exemple : maquette seulement.
+// le graphique (une seule mesure à la fois), six arches choisissent le mois. Sans `bilans`, c'est le vrai espace : la page
+// reçoit ses chiffres du serveur (src/scripts/proprietaire.ts) et rien n'est écrit dans le HTML.
 import Icone from './Icone.astro';
 import type { NomIcone } from './icones';
 import type { EspaceExemple } from '../data/exemple';
 import { dire, direCourt, euros, reste, total, type Mesure } from '../lib/bilan';
-interface Props { nom: string; bilans: EspaceExemple['bilans']; chiffres?: boolean }
+interface Props { nom: string; bilans?: EspaceExemple['bilans']; chiffres?: boolean }
 const { nom, bilans, chiffres = false } = Astro.props;
-const [premier, ...visibles] = bilans;
+const rien = { nuits: 0, sejours: 0, revenus: [0, 0], depenses: [0, 0, 0], menages: [0, 0], temps: [0, 0, 0] };
+const [premier, ...visibles] = bilans ?? Array.from({ length: 7 }, () => rien);
 const dernier = visibles.length - 1;
 const choisi = visibles[dernier];
 const depart: Mesure = 'revenus';
 const cartes: { cle: Mesure; nom: string; icone: NomIcone; legende: string; parts: string[] }[] = [
-  { cle: 'revenus', nom: 'Revenus', icone: 'revenus', legende: 'Revenus, en euros', parts: ['Airbnb', 'Booking.com'] },
+  { cle: 'revenus', nom: 'Revenus', icone: 'revenus', legende: 'Revenus, en euros', parts: ['Airbnb', 'Booking.com', ...(bilans ? [] : ['Autres réservations'])] },
   { cle: 'depenses', nom: 'Dépenses', icone: 'depenses', legende: 'Dépenses, en euros', parts: ['Conciergerie', 'Ménage et linge', 'Entretien et petits achats'] },
   { cle: 'menages', nom: 'Ménages', icone: 'menage', legende: 'Ménages', parts: ['Après un départ', 'Grand ménage'] },
   { cle: 'temps', nom: 'Temps passé', icone: 'horloge', legende: 'Temps passé, en heures', parts: ['Ménage et linge', 'Accueil et messages', 'Entretien'] },
 ];
 /** L'arche la plus pleine s'arrête sous le cintre. */
 const PLEIN = 0.88;
-const plafond = Math.max(...visibles.map((b) => total(b[depart])));
+const plafond = Math.max(...visibles.map((b) => total(b[depart]))) || 1;
 ---
-<div class="tableau" data-bilans={JSON.stringify([premier, ...visibles])} data-plein={PLEIN} style={`--mois: ${dernier}`}>
+<div class="tableau" data-bilans={bilans && JSON.stringify([premier, ...visibles])} data-plein={PLEIN} style={`--mois: ${dernier}`}>
   <div class="tableau__scene">
     <span class="tableau__lueur" aria-hidden="true"></span>
     <span class="tableau__voute" aria-hidden="true"></span>
     <div class="tableau__verre">
       <div class="tableau__bilan">
         <p class="tableau__logement">{nom}</p>
-        <p><span class="exemple">Exemple, chiffres fictifs</span></p>
+        {bilans && <p><span class="exemple">Exemple, chiffres fictifs</span></p>}
         <p class="tableau__reste"><strong data-reste>{euros(reste(choisi))}</strong> <span data-reste-mois>restent après dépenses</span></p>
         <p class="tableau__nuits" data-nuits></p>
-        <div class="tableau__partage" aria-hidden="true"><span data-partage style={`--part: ${total(choisi.depenses) / total(choisi.revenus)}`}></span></div>
+        <div class="tableau__partage" aria-hidden="true"><span data-partage style={`--part: ${total(choisi.depenses) / (total(choisi.revenus) || 1)}`}></span></div>
         <ul class="tableau__cles" role="list" aria-hidden="true"><li>Dépenses</li><li>Pour vous</li></ul>
       </div>
 
@@ -67,7 +69,7 @@ const plafond = Math.max(...visibles.map((b) => total(b[depart])));
             <li>
               <span data-part-nom>{cartes[0].parts[i]}</span>
               <span data-part-valeur>{dire[depart](choisi[depart][i] ?? 0)}</span>
-              <span class="tableau__jauge" aria-hidden="true"><span style={`--part: ${(choisi[depart][i] ?? 0) / total(choisi[depart])}`}></span></span>
+              <span class="tableau__jauge" aria-hidden="true"><span style={`--part: ${(choisi[depart][i] ?? 0) / (total(choisi[depart]) || 1)}`}></span></span>
             </li>
           ))}
         </ul>
@@ -95,7 +97,7 @@ const plafond = Math.max(...visibles.map((b) => total(b[depart])));
       </div>
     </details>
   )}
-  <p class="tableau__note">Chiffres fictifs, pour l’exemple : ni nos tarifs, ni une promesse de revenus.</p>
+  <p class="tableau__note">{bilans ? 'Chiffres fictifs, pour l’exemple : ni nos tarifs, ni une promesse de revenus.' : 'Arrondis à l’euro ici ; vos relevés donnent les centimes.'}</p>
 </div>
 
 <script>
@@ -169,6 +171,8 @@ const plafond = Math.max(...visibles.map((b) => total(b[depart])));
   .tableau__legende { font-size: var(--t-petit); color: var(--encre-douce); }
   .tableau__arches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(0.35rem, 1.3vw, 1.1rem); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .tableau__arches button { display: grid; justify-items: center; min-width: 0; padding: 0; background: none; border: 0; cursor: pointer; }
+  .tableau__arches button:disabled { cursor: default; }
+  .tableau__arches button:disabled .tableau__arche { border-style: dashed; border-color: #cdb88f; background: none; }
   .tableau__arche {
     position: relative; overflow: hidden; width: 100%; height: clamp(8.5rem, 7rem + 6vw, 13rem); margin-bottom: 0.55rem; isolation: isolate;
     border: 1px solid rgb(198 165 110 / 0.6); border-bottom-color: var(--bronze); border-radius: var(--arche); background: rgb(255 255 255 / 0.42);
@@ -187,7 +191,7 @@ const plafond = Math.max(...visibles.map((b) => total(b[depart])));
   .tableau__arches button[aria-pressed='true'] .tableau__mois { color: var(--encre); font-weight: 500; border-color: var(--champagne); }
   @media (hover: hover) {
     .tableau__cartes button:not([aria-pressed='true']):hover { background: rgb(255 255 255 / 0.68); border-color: var(--bronze); }
-    .tableau__arches button:hover .tableau__arche { border-color: var(--encre); }
+    .tableau__arches button:enabled:hover .tableau__arche { border-color: var(--encre); }
   }
 
   .tableau__detail h3 { font-size: 1.15rem; }

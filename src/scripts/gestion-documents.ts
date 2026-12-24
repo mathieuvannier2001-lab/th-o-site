@@ -2,7 +2,7 @@
 import { duree } from '../lib/bilan';
 import { sommer, type Comptes, type Feuille } from '../lib/gestion';
 import { dateFacture, moisDeLAnnee, numeroFacture } from '../lib/gestion-exports';
-import { ecrire } from './calendrier';
+import { compter, ecrire } from './calendrier';
 import { html, type Morceau } from './gabarit';
 
 export type Societe = { nom: string; adresse: string; capital: string; immatriculation: string };
@@ -15,6 +15,8 @@ export const pourcent = (n: number) => `${(n * 100).toFixed(1).replace('.', ',')
 /** Commission, gardée en centièmes de pour cent : « 20 % », « 22,5 % ». */
 export const enPourcent = (n: number) => `${String(n / 100).replace('.', ',')} %`;
 export const nomMois = (m: string) => ecrire(`${m}-01`, { month: 'long', year: 'numeric' });
+/** « de janvier 2027 », « d’avril 2027 » */
+export const deMois = (m: string) => `${/^[aeiou]/.test(nomMois(m)) ? 'd’' : 'de '}${nomMois(m)}`;
 export const majuscule = (t: string) => t[0].toUpperCase() + t.slice(1);
 /** « 1er janvier », « 3 janv. » */
 export const leJour = (d: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }) => ecrire(d, options).replace(/(^|\s)1(?=\s)/, '$11er');
@@ -52,7 +54,7 @@ export function facture(c: Comptes, s: Societe, f: Feuille): Document {
   return {
     titre: nom, fichier: numero.replace(c.base.marque.prefixe, `${c.base.marque.prefixe}facture-`),
     contenu: feuille(c, s, nom, client(c, f), html`
-      <p>Émise le ${leJour(dateFacture(c, f))}, pour les prestations de ${nomMois(f.mois)}.</p>
+      <p>Émise le ${leJour(dateFacture(c, f))}, pour les prestations ${deMois(f.mois)}.</p>
       ${provisoire(f)}
       ${tableau(['Prestation', 'Détail', c.etat.tva ? 'Montant HT' : 'Montant'], [
         ['Commission de gestion', `${taux} de ${argent(f.revenus)} de revenus`, commission.ht],
@@ -70,13 +72,13 @@ export function facture(c: Comptes, s: Societe, f: Feuille): Document {
 export function releve(c: Comptes, s: Societe, f: Feuille): Document {
   const de = (p: string) => f.sejours.filter((x) => x.plateforme === p).reduce((n, x) => n + (x.montant ?? 0), 0);
   return {
-    titre: `Relevé de ${nomMois(f.mois)}`, fichier: `${c.base.marque.prefixe}releve-${f.logement}-${f.mois}`,
-    contenu: feuille(c, s, `Relevé de ${nomMois(f.mois)}`, client(c, f), html`
+    titre: `Relevé ${deMois(f.mois)}`, fichier: `${c.base.marque.prefixe}releve-${f.logement}-${f.mois}`,
+    contenu: feuille(c, s, `Relevé ${deMois(f.mois)}`, client(c, f), html`
       ${provisoire(f)}
-      <p>${f.nuits} nuits en ${f.sejours.length} séjours, ${f.menages} ménages, ${duree(f.minutes.menage + f.minutes.accueil + f.minutes.entretien)} de travail pour votre logement.</p>
+      <p>${compter(f.nuits, 'nuit')} en ${compter(f.sejours.length, 'séjour')}, ${compter(f.menages, 'ménage')}, ${duree(f.minutes.menage + f.minutes.accueil + f.minutes.entretien)} de travail pour votre logement.</p>
       ${tableau(['Séjour', 'Nuits', 'Plateforme', 'Versé'], f.sejours.map((x) => [`Du ${leJour(x.arrivee, { day: 'numeric', month: 'short' })} au ${leJour(x.depart, { day: 'numeric', month: 'short' })}`, String(x.nuits), x.plateforme, x.montant ?? 'à saisir']))}
       ${tableau(['Résumé du mois', 'Montant'], [
-        ['Versé par Airbnb', de('Airbnb')], ['Versé par Booking.com', de('Booking.com')], ['Total versé', f.revenus],
+        ['Versé par Airbnb', de('Airbnb')], ['Versé par Booking.com', de('Booking.com')], ...(de('Autre') ? [['Autres réservations', de('Autre')] as [string, number]] : []), ['Total versé', f.revenus],
         ['Commission de gestion', -f.facture.commission.ttc], ['Ménage et linge', -f.facture.menage.ttc], ['Achats avancés pour vous', -f.facture.avances],
       ], [['Il vous reste', f.revenus - f.facture.ttc]])}
       <p>Les revenus sont versés directement par Airbnb et Booking.com sur votre compte : Sud Signature ne les encaisse pas.</p>`),
@@ -88,8 +90,8 @@ export function synthese(c: Comptes, s: Societe, mois: string): Document {
   const t = colonnes.at(-1)!;
   const ligne = (nom: string, lire: (x: (typeof colonnes)[number]) => number | string): (string | number)[] => [nom, ...colonnes.map(lire)];
   return {
-    titre: `Marges de ${nomMois(mois)}`, fichier: `${c.base.marque.prefixe}marges-${mois}`,
-    contenu: feuille(c, s, `Marges de ${nomMois(mois)}`, html`Document interne,<br>réservé à Théo et Kevin`, html`
+    titre: `Marges ${deMois(mois)}`, fichier: `${c.base.marque.prefixe}marges-${mois}`,
+    contenu: feuille(c, s, `Marges ${deMois(mois)}`, html`Document interne,<br>réservé à Théo et Kevin`, html`
       ${mois === c.aujourdhui.slice(0, 7) && html`<p><strong>Provisoire :</strong> le mois n’est pas terminé.</p>`}
       ${tableau(['Montants hors taxes', ...c.base.logements.map((l) => l.nom), 'Ensemble'], [
         ligne('Commission de gestion', (x) => x.commission), ligne('Ménage et linge facturés', (x) => x.menage), ligne('Facturé', (x) => x.ca),
@@ -101,17 +103,18 @@ export function synthese(c: Comptes, s: Societe, mois: string): Document {
   };
 }
 
-export function recapitulatif(c: Comptes, s: Societe, logement: string, mois: string): Document {
-  const fs = moisDeLAnnee(c, mois).map((m) => c.feuille(logement, m));
+/** `valides` : seulement les mois validés, pour ce que le propriétaire ouvre lui-même. */
+export function recapitulatif(c: Comptes, s: Societe, logement: string, mois: string, valides = false): Document {
+  const fs = moisDeLAnnee(c, mois).map((m) => c.feuille(logement, m)).filter((f) => !valides || f.valide);
   const annee = mois.slice(0, 4);
   const t = (lire: (f: Feuille) => number) => fs.reduce((n, f) => n + lire(f), 0);
   const colonnes: ((f: Feuille) => number)[] = [(f) => f.revenus, (f) => f.facture.commission.ttc, (f) => f.facture.menage.ttc, (f) => f.facture.avances, (f) => f.revenus - f.facture.ttc];
   return {
     titre: `Année ${annee}`, fichier: `${c.base.marque.prefixe}annee-${annee}-${logement}`,
     contenu: feuille(c, s, `Récapitulatif ${annee}`, client(c, { logement }), html`
-      <p>De ${nomMois(fs[0].mois)} à ${nomMois(fs.at(-1)!.mois)} : ${t((f) => f.nuits)} nuits en ${t((f) => f.sejours.length)} séjours.</p>
+      <p>${fs.length > 1 ? `De ${nomMois(fs[0].mois)} à ${nomMois(fs.at(-1)!.mois)}`.replace(/^De (?=[aeiou])/, 'D’') : majuscule(nomMois(fs[0].mois))} : ${compter(t((f) => f.nuits), 'nuit')} en ${compter(t((f) => f.sejours.length), 'séjour')}.</p>
       ${tableau(['Mois', 'Revenus de location', 'Commission', 'Ménage et linge', 'Achats', 'Reste'],
         fs.map((f) => [majuscule(ecrire(`${f.mois}-01`, { month: 'long' })), ...colonnes.map((lire) => lire(f))]), [['Total', ...colonnes.map(t)]])}
-      <p>Pour préparer la déclaration du propriétaire, avec les relevés annuels d’Airbnb et de Booking.com.</p>`),
+      <p>Pour préparer la déclaration des revenus de location, avec les relevés annuels d’Airbnb et de Booking.com.</p>`),
   };
 }

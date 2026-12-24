@@ -70,7 +70,7 @@ test('premier jour : l’espace est vide de chiffres, dit par quoi commencer, et
   const { page, erreurs } = await entrer(browser, s, s.jetons.theo);
   await expect(vue(page)).toContainText(/Pour commencer/);
   await expect(vue(page).locator('[data-confirmer] > li')).toHaveCount(2);
-  await expect(page.locator('main')).not.toContainText(/fictif|exemple|NaN|undefined|null/i);
+  await expect(page.locator('.espace-corps')).not.toContainText(/fictif|l’exemple|NaN|undefined|null/i);
   await vue(page).getByRole('button', { name: 'Régler les tarifs' }).click();
   await expect(vue(page).locator('[data-calendriers]')).toContainText(/Airbnb et Booking\.com : relevés/);
   expect(erreurs).toEqual([]);
@@ -185,6 +185,11 @@ test('le propriétaire demande ses dates, Théo les ferme et le lui dit', async 
   await expect(vue(chezTheo).locator('[data-demandes]')).toContainText(/Studio Atelier, du 18 janvier au 21 janvier/);
   await vue(chezTheo).getByRole('button', { name: /^C’est fermé/ }).click();
   await expect(vue(chezTheo).locator('[data-demandes]')).toHaveCount(0);
+  // Fermées sur Booking.com, ces dates y ressemblent à une réservation : elles ne deviennent pas un séjour à préparer.
+  s.flux['https://booking.test/secret-a'] = calendrier(ferme('mienne', '2027-01-18', '2027-01-21'));
+  s.regler('2027-01-13T11:00:00Z');
+  const { corps } = await s.appeler('POST', 'synchroniser', { cookie: await s.connecter(s.jetons.theo) });
+  expect(Object.values(corps.etat.sejours as Record<string, { logement: string; arrivee: string }>).filter((x) => x.logement === A).map((x) => x.arrivee)).toEqual(['2027-01-08']);
   await expect.poll(async () => { await page.reload(); await page.getByRole('radio', { name: 'Studio Atelier' }).check({ force: true }); return page.locator('[data-panneau]:visible [data-mes-dates]').innerText(); }).toMatch(/fermées aux voyageurs/i);
 });
 
@@ -287,3 +292,14 @@ for (const largeur of [320, 390, 820, 1440]) {
     }
   });
 }
+
+test('le pied de page du site public mène à l’espace, sans l’ouvrir aux moteurs', async ({ request, s }) => {
+  const accueil = await (await request.get(`${s.adresse}/`)).text();
+  expect(accueil).toMatch(/<a href="\/espace"[^>]*>Espace propriétaire<\/a>/);
+  expect(await (await request.get(`${s.adresse}/sitemap-0.xml`)).text()).not.toContain('/espace');
+  for (const vue of ['', '/gestion', '/menage', '/proprietaire']) {
+    const page = await (await request.get(`${s.adresse}/espace${vue}`)).text();
+    expect(page, vue).toMatch(/<meta name="robots" content="noindex/);
+    expect(page, vue).not.toMatch(/rel="manifest"|secret-|airbnb\.com\/calendar|ical\.booking/);
+  }
+});

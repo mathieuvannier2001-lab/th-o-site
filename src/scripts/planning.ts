@@ -19,6 +19,19 @@ export function situer(venues: Venue[], aujourdhui: string): string {
 /** Phrase affichée quand on touche une nuit prise. */
 export const expliquer = (p: Venue, siennes = 'Vos dates, fermées aux voyageurs.') => `${phraseSejour(p.du, p.au)} ${p.plateforme ? reservee(p) : siennes}`;
 
+/** Changer de logement change tout l'espace. */
+export function choisirLogement() {
+  const choix = [...document.querySelectorAll<HTMLInputElement>('input[name="logement"]')];
+  const montrer = () => {
+    const logement = choix.find((c) => c.checked)?.value ?? choix[0].value;
+    for (const el of document.querySelectorAll<HTMLElement>('[data-panneau], [data-situation], [data-photo], [data-attend]')) {
+      el.hidden = (el.dataset.panneau ?? el.dataset.situation ?? el.dataset.photo ?? el.dataset.attend) !== logement;
+    }
+  };
+  for (const c of choix) c.addEventListener('change', montrer);
+  montrer();
+}
+
 export function listerVenues(ou: Element, venues: Venue[], aujourdhui: string) {
   const evenements = venues.flatMap((p) => [{ sens: 'depart', jour: p.au, p }, { sens: 'arrivee', jour: p.du, p }])
     .filter((e) => e.jour >= aujourdhui)

@@ -97,7 +97,8 @@ const imagePartage = new URL(apercu.chemin, Astro.site).href;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    {/* Sur l'écran d'accueil, un espace privé doit s'ouvrir dans le navigateur, où la connexion est déjà faite. */}
+    {!horsMoteurs && <link rel="manifest" href="/site.webmanifest" />}
     <meta name="theme-color" content="#f8f4ee" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />

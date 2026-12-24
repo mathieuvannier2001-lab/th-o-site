@@ -1,0 +1,48 @@
+---
+// Vrai espace propriétaire. La page a la forme de tous les logements du site ; le script retire ceux qui ne sont pas à
+// cette personne et remplit les siens avec ce que le serveur lui donne (src/scripts/proprietaire.ts, src/serveur/voir.ts).
+import Annonce from './Annonce.astro';
+import CtaFinal from './CtaFinal.astro';
+import EspaceEntete from './EspaceEntete.astro';
+import EspaceLogement from './EspaceLogement.astro';
+import Icone from './Icone.astro';
+import Papier from './Papier.astro';
+import type { Logement } from '../data/logements';
+import { site } from '../data/site';
+interface Props { logements: Logement[] }
+const { logements } = Astro.props;
+const donnees = { whatsapp: site.whatsapp.lien.split('?')[0], societe: { nom: site.raisonSociale, adresse: site.adresse.affichage, capital: site.societe.capital, immatriculation: site.societe.immatriculation } };
+---
+<div data-espace="proprietaire">
+  <script is:inline type="application/json" data-donnees set:html={JSON.stringify(donnees).replaceAll('<', '\\u003c')}></script>
+  <template data-icones>{(['menage', 'cle', 'lampe', 'depenses', 'etude'] as const).map((nom) => <span data-nom={nom}><Icone nom={nom} taille={22} trait={1.3} /></span>)}</template>
+  <div class="conteneur proprietaire__attente">
+    <noscript><p>Cet espace a besoin de JavaScript.</p></noscript>
+    <p class="espace-chargement" data-chargement role="status">Ouverture de votre espace…</p>
+    <p class="espace-attente" data-attente role="status" hidden></p>
+  </div>
+  <div class="espace-corps">
+    <EspaceEntete logements={logements} />
+    {logements.map((l, i) => <EspaceLogement logement={l} actif={i === 0} />)}
+    <CtaFinal titre="Une question sur votre logement ?" texte="Théo et Kevin vous répondent directement, par message ou de vive voix.">
+      <a class="bouton bouton--champagne" href={site.whatsapp.lien} target="_blank" rel="noopener">Écrire à Théo</a>
+      <a class="bouton bouton--ligne-nuit" href={site.associes[1].lien}>Appeler Kevin</a>
+    </CtaFinal>
+    <div class="conteneur proprietaire__sortie"><button type="button" data-sortir>Se déconnecter de cet appareil</button></div>
+  </div>
+  <div class="conteneur"><Annonce /></div>
+  <Papier />
+</div>
+
+<script>
+  import '../scripts/proprietaire';
+</script>
+
+<style>
+  .proprietaire__attente:not(:has(> p:not([hidden]))) { display: none; }
+  .proprietaire__attente { padding-block: 1.5rem; }
+  .proprietaire__attente :global(.espace-attente) { margin: 0; }
+  :global([data-pret]) > .proprietaire__attente:has(> .espace-attente[hidden]) { display: none; }
+  .proprietaire__sortie { padding-block: 1.5rem; }
+  .proprietaire__sortie button { min-height: 2.75rem; padding: 0; background: none; border: 0; color: var(--encre-douce); font: inherit; font-size: var(--t-petit); text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.3em; cursor: pointer; }
+</style>

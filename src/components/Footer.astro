@@ -48,7 +48,7 @@ import { lancement } from '../lib/mode';
       <ul class="site-footer__liste">
         {navigation.map((item) => <li><a href={item.href}>{item.libelle}</a></li>)}
         {[guideCout, guideClassement].map((guide) => <li><a href={guide.chemin}>{guide.libelle}</a></li>)}
-        {!lancement && <li><a href="/proprietaires/mon-espace">Espace propriétaire</a></li>}
+        <li><a href={lancement ? '/espace' : '/proprietaires/mon-espace'}>Espace propriétaire</a></li>
       </ul>
     </div>
 

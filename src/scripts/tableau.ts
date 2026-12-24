@@ -28,8 +28,9 @@ function rouler(el: HTMLElement, vers: number, ecrireNombre: (n: number) => stri
   etat.image = requestAnimationFrame(pas);
 }
 
-for (const tableau of document.querySelectorAll<HTMLElement>('.tableau')) {
-  const [avantPremier, ...bilans] = JSON.parse(tableau.dataset.bilans!) as Bilan[];
+/** `tous` : sept mois, le premier ne sert qu'à comparer. null : mois sans chiffres (pas encore validé, ou avant le début du suivi). */
+export function monterTableau(tableau: HTMLElement, tous: (Bilan | null)[]) {
+  const [avantPremier, ...bilans] = tous;
   const plein = Number(tableau.dataset.plein);
   const un = <E extends HTMLElement = HTMLElement>(selecteur: string) => tableau.querySelector<E>(selecteur)!;
   const cartes = [...tableau.querySelectorAll<HTMLButtonElement>('.tableau__cartes button')];
@@ -43,9 +44,15 @@ for (const tableau of document.querySelectorAll<HTMLElement>('.tableau')) {
   arches.forEach((arche, i) => {
     arche.querySelector('[data-mois]')!.textContent = ecrire(debuts[i], { month: 'short' });
   });
-  tableau.querySelectorAll('[data-ligne-mois]').forEach((th, i) => { th.textContent = majuscule(nomDe(i)); });
+  tableau.querySelectorAll('[data-ligne-mois]').forEach((th, i) => {
+    th.textContent = majuscule(nomDe(i));
+    const b = bilans[i];
+    const cellules = b ? [euros(total(b.revenus)), euros(total(b.depenses)), euros(reste(b)), String(b.nuits), String(total(b.menages)), dire.temps(total(b.temps))] : [];
+    th.parentElement!.querySelectorAll('td').forEach((td, j) => { td.textContent = cellules[j] ?? '–'; });
+  });
 
-  let mois = bilans.length - 1;
+  let mois = bilans.findLastIndex((b) => b !== null);
+  if (mois < 0) return;
   let mesure: Mesure = 'revenus';
   const curseur = un('.tableau__cartes');
   const placer = () => {
@@ -56,13 +63,13 @@ for (const tableau of document.querySelectorAll<HTMLElement>('.tableau')) {
   };
 
   const montrer = () => {
-    const [bilan, avant] = [bilans[mois], bilans[mois - 1] ?? avantPremier];
+    const [bilan, avant] = [bilans[mois]!, mois ? bilans[mois - 1] : avantPremier];
     const [nom, nomAvant] = [nomDe(mois), nomDe(mois - 1)];
     const [annee, rang] = debuts[mois].split('-').map(Number);
     const jours = new Date(Date.UTC(annee, rang, 0)).getUTCDate();
     tableau.style.setProperty('--mois', String(mois));
     rouler(un('[data-reste]'), reste(bilan), euros);
-    un('[data-partage]').style.setProperty('--part', String(total(bilan.depenses) / total(bilan.revenus)));
+    un('[data-partage]').style.setProperty('--part', String(total(bilan.depenses) / (total(bilan.revenus) || 1)));
     un('[data-reste-mois]').textContent = `restent en ${nom}, après dépenses`;
     un('[data-nuits]').textContent = `${majuscule(nom)}\u00a0: ${compter(bilan.nuits, 'nuit')} réservées sur ${jours}, en ${compter(bilan.sejours, 'séjour')}.`;
 
@@ -70,33 +77,35 @@ for (const tableau of document.querySelectorAll<HTMLElement>('.tableau')) {
       const cle = carte.dataset.mesure as Mesure;
       carte.setAttribute('aria-pressed', String(cle === mesure));
       rouler(carte.querySelector('[data-valeur]')!, total(bilan[cle]), dire[cle]);
-      carte.querySelector('[data-ecart]')!.textContent = comparer(cle, total(bilan[cle]), total(avant[cle]), nomAvant);
+      carte.querySelector('[data-ecart]')!.textContent = avant ? comparer(cle, total(bilan[cle]), total(avant[cle]), nomAvant) : '';
     }
     placer();
 
     const carte = cartes.find((c) => c.dataset.mesure === mesure)!;
     const titre = carte.querySelector('.tableau__nom')!.textContent!.trim();
     un('[data-legende-graphe]').textContent = carte.dataset.legende!;
-    const plafond = Math.max(...bilans.map((b) => total(b[mesure])));
+    const plafond = Math.max(...bilans.map((b) => (b ? total(b[mesure]) : 0))) || 1;
     arches.forEach((arche, i) => {
-      const n = total(bilans[i][mesure]);
+      const b = bilans[i];
+      const n = b ? total(b[mesure]) : 0;
+      arche.disabled = !b;
       arche.setAttribute('aria-pressed', String(i === mois));
       arche.querySelector<HTMLElement>('[data-niveau]')!.style.setProperty('--niveau', String((n / plafond) * plein));
-      arche.querySelector('[data-court]')!.textContent = direCourt(mesure, n);
-      arche.querySelector('[data-nom-mois]')!.textContent = `${majuscule(nomDe(i))}, ${titre.toLowerCase()}\u00a0: ${dire[mesure](n)}`;
+      arche.querySelector('[data-court]')!.textContent = b ? direCourt(mesure, n) : '–';
+      arche.querySelector('[data-nom-mois]')!.textContent = `${majuscule(nomDe(i))}, ${b ? `${titre.toLowerCase()}\u00a0: ${dire[mesure](n)}` : 'pas de chiffres'}`;
     });
 
     un('[data-titre-detail]').textContent = `${titre} en ${nom}`;
-    const noms = JSON.parse(carte.dataset.noms!) as string[];
+    const noms = (JSON.parse(carte.dataset.noms!) as string[]).slice(0, bilan[mesure].length);
     const somme = total(bilan[mesure]);
     lignes.forEach((ligne, i) => {
       ligne.toggleAttribute('data-vide', i >= noms.length);
       if (i >= noms.length) return;
       ligne.querySelector('[data-part-nom]')!.textContent = noms[i];
       ligne.querySelector('[data-part-valeur]')!.textContent = dire[mesure](bilan[mesure][i]);
-      ligne.querySelector<HTMLElement>('.tableau__jauge span')!.style.setProperty('--part', String(bilan[mesure][i] / somme));
+      ligne.querySelector<HTMLElement>('.tableau__jauge span')!.style.setProperty('--part', String(bilan[mesure][i] / (somme || 1)));
     });
-    return `${majuscule(nom)}, ${titre.toLowerCase()}\u00a0: ${dire[mesure](somme)}. ${comparer(mesure, somme, total(avant[mesure]), nomAvant)}.`;
+    return `${majuscule(nom)}, ${titre.toLowerCase()}\u00a0: ${dire[mesure](somme)}.${avant ? ` ${comparer(mesure, somme, total(avant[mesure]), nomAvant)}.` : ''}`;
   };
   const choisir = (change: { mois?: number; mesure?: Mesure }) => {
     const [ancienMois, ancienneMesure] = [mois, mesure];
@@ -113,7 +122,7 @@ for (const tableau of document.querySelectorAll<HTMLElement>('.tableau')) {
     if (!e.buttons) return;
     const sous = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLButtonElement>('.tableau__arches button');
     const i = sous ? arches.indexOf(sous) : -1;
-    if (i >= 0) choisir({ mois: i });
+    if (i >= 0 && bilans[i]) choisir({ mois: i });
   }, { passive: true });
 
   montrer();
@@ -127,3 +136,4 @@ for (const tableau of document.querySelectorAll<HTMLElement>('.tableau')) {
   }, { threshold: 0.3 });
   veille.observe(rangee);
 }
+for (const tableau of document.querySelectorAll<HTMLElement>('.tableau[data-bilans]')) monterTableau(tableau, JSON.parse(tableau.dataset.bilans!) as Bilan[]);

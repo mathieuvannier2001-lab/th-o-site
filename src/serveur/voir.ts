@@ -24,7 +24,10 @@ const garder = <T>(boite: Record<string, T>, test: (v: T, cle: string) => boolea
   Object.fromEntries(Object.entries(boite).filter(([k, v]) => test(v, k)).map(([k, v]) => [k, changer(v, k)]));
 
 export function baseDe(c: Contexte): Base {
-  return c.role === 'proprietaire' ? { ...c.base, logements: c.base.logements.filter((l) => c.logements.includes(l.id)) } : c.base;
+  return c.role === 'proprietaire' ? {
+    ...c.base, marque: { ...c.base.marque, nature: 'Relevé', mention: 'Document d’information. Ne remplace pas une facture.' },
+    logements: c.base.logements.filter((l) => c.logements.includes(l.id)),
+  } : c.base;
 }
 
 export function voir(etat: Etat, c: Contexte): Etat {

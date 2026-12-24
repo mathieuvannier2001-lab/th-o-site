@@ -26,7 +26,8 @@ export async function synchroniser() {
     for (const { id, flux, muets, relie } of lus) {
       if (!relie) continue;
       const gardes = new Set([etat.menages, etat.montants, etat.chronos, etat.ecartes].flatMap(Object.keys));
-      const suite = rapprocher(id, etat.sejours, flux, aujourdhui, gardes);
+      const siennes = Object.values(etat.demandes).filter((d) => d.logement === id && d.etat === 'faite');
+      const suite = rapprocher(id, etat.sejours, flux, aujourdhui, gardes, siennes);
       const nom = baseReelle.logements.find((l) => l.id === id)!.nom;
       for (const [cle, s] of Object.entries(suite)) {
         const connu = etat.sejours[cle];

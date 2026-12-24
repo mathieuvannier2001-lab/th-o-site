@@ -1,0 +1,47 @@
+---
+// Espace de la personne au ménage : ce qu'il y a à noter, ce qui arrive, ses heures. Aucun montant, aucun nom de voyageur.
+// Même saisie que chez Théo et Kevin (src/scripts/gestion/menages.ts), réduite à ses propres heures.
+import Annonce from './Annonce.astro';
+---
+<div class="conteneur gestion" data-espace="menage">
+  <header id="ouverture" class="gestion__tete">
+    <h1>Bonjour<span data-prenom></span>.</h1>
+    <p class="gestion__intro">Un ménage fini ? Touchez le temps passé : c’est noté, et Théo et Kevin le voient.</p>
+  </header>
+  <noscript><p class="gestion__vide">Cet espace a besoin de JavaScript.</p></noscript>
+  <p class="espace-chargement" data-chargement role="status">Ouverture de l’espace…</p>
+  <p class="espace-attente" data-attente role="status" hidden></p>
+
+  <div class="espace-corps menage-corps">
+    <section aria-labelledby="men-noter"><h2 id="men-noter">À noter</h2><div data-zone="confirmer"></div></section>
+    <section aria-labelledby="men-venir"><h2 id="men-venir">Prochains ménages</h2><div data-zone="prochains"></div></section>
+    <section aria-labelledby="men-heures"><h2 id="men-heures">Vos heures</h2><div data-zone="mes-heures"></div><div data-zone="mes-menages"></div></section>
+    <section aria-labelledby="men-prevoir">
+      <h2 id="men-prevoir">À prévoir</h2>
+      <div data-zone="taches"></div>
+      <button class="bouton bouton--clair" type="button" data-signaler aria-expanded="false" aria-controls="men-form">Signaler quelque chose</button>
+      <form class="ajout" id="men-form" data-form="tache" aria-label="Signaler quelque chose" hidden>
+        <div class="champ"><label for="tac-texte">Chose à prévoir</label><input id="tac-texte" name="texte" type="text" required maxlength="200" autocomplete="off" placeholder="Ampoule grillée, café à racheter…" aria-describedby="tac-texte-erreur" data-manquant="Écrivez ce qu’il faut prévoir." /><p class="champ__erreur" id="tac-texte-erreur" hidden></p></div>
+        <div class="champ"><label for="tac-logement">Logement</label><select id="tac-logement" name="logement" data-logements></select></div>
+        <button class="bouton" type="submit">Envoyer à Théo et Kevin</button>
+      </form>
+    </section>
+    <section aria-labelledby="men-agenda"><h2 id="men-agenda">Dans votre agenda</h2><div data-zone="agenda"></div></section>
+    <button class="gestion__geste" type="button" data-sortir>Se déconnecter de cet appareil</button>
+  </div>
+  <Annonce />
+</div>
+
+<script>
+  import '../scripts/menage';
+</script>
+
+<style is:global>
+  @import '../styles/gestion.css';
+  .menage-corps { max-width: 44rem; }
+  .menage-corps > * { margin-top: 3rem; }
+  .menage-corps > :first-child { margin-top: 0; }
+  .menage-corps > section > h2 { margin-bottom: 1rem; }
+  .menage-corps section > * + div:not(:empty) { margin-top: 1.25rem; }
+  .menage-corps [data-signaler] { margin-top: 1.25rem; }
+</style>

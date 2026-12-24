@@ -1,8 +1,8 @@
 ---
 // Espace propriétaire d'exemple, pour validation : maquette privée seulement, absent du site public.
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ArchImage from '../../components/ArchImage.astro';
 import CtaFinal from '../../components/CtaFinal.astro';
+import EspaceEntete from '../../components/EspaceEntete.astro';
 import EspaceLogement from '../../components/EspaceLogement.astro';
 import Fil from '../../components/Fil.astro';
 import { exemples, prenomExemple } from '../../data/exemple';
@@ -26,33 +26,10 @@ const fonctionnement = [
   description="Exemple d’espace propriétaire : revenus, dépenses, ménages, planning, carnet du logement et documents réunis au même endroit."
   horsMoteurs
 >
-  <section id="ouverture" class="ouverture-claire ouverture-claire--page espace__ouverture">
-    <div class="conteneur espace__entete">
-      <div class="espace__texte">
-        <Fil maillons={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Propriétaires', href: '/proprietaires' }, { libelle: 'Mon espace' }]} />
-        <h1>Bonjour {prenomExemple}.</h1>
-        {logements.map((l, i) => <p class="lead" data-situation={l.slug} aria-live="polite" hidden={i > 0}></p>)}
-        {logements.filter((l) => exemples[l.slug].accord).map((l) => <p data-attente={l.slug}><a class="lien-fleche" href={`#accord-${l.slug}`}>Un accord vous attend</a></p>)}
-        <fieldset class="espace__logements">
-          <legend>Vos logements</legend>
-          {logements.map((l, i) => (
-            <label>
-              <input class="sr-only" type="radio" name="logement" value={l.slug} checked={i === 0} aria-label={l.nom} />
-              <span class="espace__choix" aria-hidden="true">{l.nom}</span>
-            </label>
-          ))}
-        </fieldset>
-        <p class="espace__fictif"><span class="exemple">Exemple, données fictives</span> Vous pouvez tout essayer : rien n’est envoyé.</p>
-      </div>
-      {logements.map((l, i) => (
-        <div class="arche-soleil espace__photo" data-photo={l.slug} hidden={i > 0}>
-          <span class="rayon" aria-hidden="true"></span>
-          <span class="arche-soleil__trait" aria-hidden="true"></span>
-          <ArchImage src={l.photos[0].src} alt={l.photos[0].alt} position={l.photos[0].position} sizes="(min-width: 960px) 24vw, 1px" ratio="4 / 5" revele={false} />
-        </div>
-      ))}
-    </div>
-  </section>
+  <EspaceEntete logements={logements} prenom={prenomExemple} accords={logements.filter((l) => exemples[l.slug].accord).map((l) => l.slug)}>
+    <Fil maillons={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Propriétaires', href: '/proprietaires' }, { libelle: 'Mon espace' }]} />
+    <p slot="note" class="espace__fictif"><span class="exemple">Exemple, données fictives</span> Vous pouvez tout essayer : rien n’est envoyé.</p>
+  </EspaceEntete>
 
   {logements.map((l, i) => <EspaceLogement logement={l} donnees={exemples[l.slug]} actif={i === 0} />)}
 
@@ -80,25 +57,6 @@ const fonctionnement = [
 </script>
 
 <style>
-  .espace__ouverture { padding-top: clamp(1.75rem, 1rem + 3vw, 3.5rem); }
-  .espace__entete { display: grid; gap: 2rem 5rem; align-items: end; }
-  .espace__texte { display: grid; gap: 1.35rem; align-content: center; padding-bottom: clamp(2rem, 5vw, 4.5rem); }
-  .espace__texte .lead { max-width: 36rem; min-height: 3.1em; }
-  .espace__photo { display: none; }
-  .espace__logements { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .espace__logements legend { float: left; width: 100%; padding: 0; margin-bottom: 0.6rem; font-size: var(--t-petit); color: var(--gris-pierre); }
-  .espace__logements label { cursor: pointer; }
-  .espace__choix {
-    display: grid; place-items: center; min-height: 3rem; padding: 0.5rem 1.25rem; border: 1px solid var(--champagne); border-radius: 1.5rem 1.5rem 0 0;
-    font-family: var(--f-titre); font-size: 1.1rem; transition: background-color 0.35s var(--ease), color 0.35s var(--ease), border-color 0.35s var(--ease);
-  }
-  @media (hover: hover) { .espace__logements label:hover .espace__choix { border-color: var(--encre); } }
-  .espace__logements input:checked + .espace__choix { background: var(--encre); border-color: var(--encre); color: var(--chaux); }
-  .espace__logements input:focus-visible + .espace__choix { outline: 2px solid var(--bronze); outline-offset: 3px; }
-  @media (max-width: 479px) { .espace__logements { gap: 0.45rem; } .espace__choix { padding-inline: 0.7rem; font-size: 1rem; } }
-  .espace__fictif { font-size: var(--t-petit); color: var(--gris-pierre); }
-  .espace__fictif .exemple { margin-right: 0.35rem; }
-
   .decider { display: grid; gap: 1rem 5rem; }
   .decider .entete-section { align-content: start; margin-bottom: 1.5rem; }
   .decider__liste { margin: 0; border-top: 1px solid #d0bb98; }
@@ -109,8 +67,6 @@ const fonctionnement = [
   @media (min-width: 960px) { .decider__equipe { grid-column: 2; } }
   @media (min-width: 700px) { .decider__liste > div { grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; } }
   @media (min-width: 960px) {
-    .espace__entete { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr); }
-    .espace__photo { display: block; width: 100%; max-width: 22rem; justify-self: end; }
     .decider { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); }
   }
 </style>

@@ -1,0 +1,46 @@
+---
+// Entrée des espaces privés : le lien personnel ouvre tout seul ; sinon, on peut le coller (src/scripts/entree.ts).
+import { site } from '../data/site';
+---
+<section id="ouverture" class="ouverture-claire entree">
+  <div class="conteneur entree__porte" data-entree>
+    <svg class="entree__arche" viewBox="0 0 200 250" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M1 250 V100 A99 99 0 0 1 199 100 V250" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />
+    </svg>
+    <div class="entree__corps">
+      <h1>Votre espace</h1>
+      <p class="lead">Propriétaires et équipe : on entre avec son lien personnel, sans mot de passe.</p>
+      <p class="entree__ouverture" role="status" hidden>Ouverture de votre espace…</p>
+      <form novalidate>
+        <div class="champ">
+          <label for="lien">Votre lien</label>
+          <input id="lien" name="lien" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="lien-aide" />
+          <p class="entree__aide" id="lien-aide">Ouvrez-le depuis le message reçu, ou collez-le ici en entier.</p>
+        </div>
+        <p class="champ__erreur" role="alert"></p>
+        <button class="bouton" type="submit">Entrer</button>
+      </form>
+      <noscript><p>Cet espace a besoin de JavaScript.</p></noscript>
+      <p class="entree__aide">Pas de lien, ou un lien qui ne marche plus ? <a href={site.whatsapp.lien + encodeURIComponent('il me faut un lien pour entrer dans mon espace.')} target="_blank" rel="noopener">Demandez-le à Théo</a>.</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/entree';
+</script>
+
+<style>
+  .entree { padding-block: clamp(2.5rem, 1.5rem + 5vw, 6rem) var(--section); }
+  .entree__porte { position: relative; display: grid; justify-items: center; }
+  .entree__arche { position: absolute; inset: 0 auto 0 50%; translate: -50% 0; width: min(100% - 2 * var(--gouttiere), 32rem); height: 100%; color: var(--champagne); pointer-events: none; }
+  .entree__corps { display: grid; gap: 1.25rem; width: min(100%, 25rem); padding: clamp(8rem, 6rem + 6vw, 10rem) 1.25rem 3rem; }
+  .entree h1, .entree .lead { text-align: center; }
+  .entree h1 { font-size: clamp(2.1rem, 1.7rem + 1.6vw, 2.9rem); }
+  .entree form { display: grid; gap: 0.9rem; }
+  .entree form[hidden] { display: none; }
+  .entree .champ__erreur:empty { display: none; }
+  .entree .bouton { justify-self: stretch; }
+  .entree__aide { font-size: var(--t-petit); color: var(--encre-douce); }
+  .entree__ouverture { text-align: center; font-weight: 500; }
+</style>

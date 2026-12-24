@@ -2,7 +2,7 @@
 import { jourParis, type Periode } from '../lib/calendrier';
 import { decalerMois, ecrire, enClair, monterCalendrier, phraseSejour } from './calendrier';
 import { ecrireMesDates, jourRelatif, lireMesDates, lireSejours } from './exemple';
-import { expliquer, listerVenues, situer, venueDe, type Venue } from './planning';
+import { choisirLogement, expliquer, listerVenues, situer, venueDe, type Venue } from './planning';
 
 const aujourdhui = jourParis(new Date());
 const creer = <K extends keyof HTMLElementTagNameMap>(nom: K, proprietes: Partial<HTMLElementTagNameMap[K]> = {}) => Object.assign(document.createElement(nom), proprietes);
@@ -73,7 +73,7 @@ for (const panneau of panneaux) {
     accord.querySelector<HTMLElement>('.accord__demande')!.hidden = donne;
     reponse!.textContent = donne ? reponse!.dataset.fait! : '';
     annuler!.hidden = !donne;
-    document.querySelector<HTMLElement>(`[data-attente="${logement}"] a`)!.hidden = donne;
+    document.querySelector<HTMLElement>(`[data-attend="${logement}"] a`)!.hidden = donne;
     accord.querySelector('h2')!.textContent = donne ? 'Vos accords' : 'Votre accord est attendu';
     (donne ? annuler! : accorder!).focus();
   };
@@ -81,13 +81,4 @@ for (const panneau of panneaux) {
   annuler?.addEventListener('click', () => repondre(false));
 }
 
-// Changer de logement change tout l'espace.
-const choix = [...document.querySelectorAll<HTMLInputElement>('input[name="logement"]')];
-const montrer = () => {
-  const logement = choix.find((c) => c.checked)?.value ?? choix[0].value;
-  for (const el of document.querySelectorAll<HTMLElement>('[data-panneau], [data-situation], [data-photo], [data-attente]')) {
-    el.hidden = (el.dataset.panneau ?? el.dataset.situation ?? el.dataset.photo ?? el.dataset.attente) !== logement;
-  }
-};
-for (const c of choix) c.addEventListener('change', montrer);
-montrer();
+choisirLogement();

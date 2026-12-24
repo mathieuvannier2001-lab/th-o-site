@@ -1,0 +1,65 @@
+---
+// Ouverture de l'espace propriétaire : bonjour, où en est le logement choisi, et sa photo. Commune à l'exemple et au vrai
+// espace, où le prénom et la situation arrivent du serveur (src/scripts/proprietaire.ts).
+import ArchImage from './ArchImage.astro';
+import type { Logement } from '../data/logements';
+interface Props {
+  logements: Logement[];
+  prenom?: string;
+  /** Logements dont un accord attend une réponse ; dans le vrai espace, le script le dit. */
+  accords?: string[];
+}
+const { logements, prenom, accords } = Astro.props;
+---
+<section id="ouverture" class="ouverture-claire ouverture-claire--page espace__ouverture">
+  <div class="conteneur espace__entete">
+    <div class="espace__texte">
+      <slot />
+      <h1>Bonjour{prenom ? ` ${prenom}` : <span data-prenom></span>}.</h1>
+      {logements.map((l, i) => <p class="lead" data-situation={l.slug} aria-live="polite" hidden={i > 0}></p>)}
+      {logements.filter((l) => !accords || accords.includes(l.slug)).map((l) => <p data-attend={l.slug}><a class="lien-fleche" href={`#accord-${l.slug}`} hidden={!accords}>Un accord vous attend</a></p>)}
+      <fieldset class="espace__logements">
+        <legend>Vos logements</legend>
+        {logements.map((l, i) => (
+          <label>
+            <input class="sr-only" type="radio" name="logement" value={l.slug} checked={i === 0} aria-label={l.nom} />
+            <span class="espace__choix" aria-hidden="true">{l.nom}</span>
+          </label>
+        ))}
+      </fieldset>
+      <slot name="note" />
+    </div>
+    {logements.map((l, i) => (
+      <div class="arche-soleil espace__photo" data-photo={l.slug} hidden={i > 0}>
+        <span class="rayon" aria-hidden="true"></span>
+        <span class="arche-soleil__trait" aria-hidden="true"></span>
+        <ArchImage src={l.photos[0].src} alt={l.photos[0].alt} position={l.photos[0].position} sizes="(min-width: 960px) 24vw, 1px" ratio="4 / 5" revele={false} />
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .espace__ouverture { padding-top: clamp(1.75rem, 1rem + 3vw, 3.5rem); }
+  .espace__entete { display: grid; gap: 2rem 5rem; align-items: end; }
+  .espace__texte { display: grid; gap: 1.35rem; align-content: center; padding-bottom: clamp(2rem, 5vw, 4.5rem); }
+  .espace__texte .lead { max-width: 36rem; min-height: 3.1em; }
+  .espace__photo { display: none; }
+  .espace__logements { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .espace__logements legend { float: left; width: 100%; padding: 0; margin-bottom: 0.6rem; font-size: var(--t-petit); color: var(--gris-pierre); }
+  .espace__logements label { cursor: pointer; }
+  .espace__choix {
+    display: grid; place-items: center; min-height: 3rem; padding: 0.5rem 1.25rem; border: 1px solid var(--champagne); border-radius: 1.5rem 1.5rem 0 0;
+    font-family: var(--f-titre); font-size: 1.1rem; transition: background-color 0.35s var(--ease), color 0.35s var(--ease), border-color 0.35s var(--ease);
+  }
+  @media (hover: hover) { .espace__logements label:hover .espace__choix { border-color: var(--encre); } }
+  .espace__logements input:checked + .espace__choix { background: var(--encre); border-color: var(--encre); color: var(--chaux); }
+  .espace__logements input:focus-visible + .espace__choix { outline: 2px solid var(--bronze); outline-offset: 3px; }
+  @media (max-width: 479px) { .espace__logements { gap: 0.45rem; } .espace__choix { padding-inline: 0.7rem; font-size: 1rem; } }
+  .espace__texte :global(.espace__fictif) { font-size: var(--t-petit); color: var(--gris-pierre); }
+  .espace__texte :global(.espace__fictif .exemple) { margin-right: 0.35rem; }
+  @media (min-width: 960px) {
+    .espace__entete { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr); }
+    .espace__photo { display: block; width: 100%; max-width: 22rem; justify-self: end; }
+  }
+</style>

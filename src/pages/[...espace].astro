@@ -1,0 +1,35 @@
+---
+// Vrai espace privé, sur le site public seulement : entrée par lien, gestion, ménage, propriétaire.
+// Les pages ne contiennent aucune donnée : tout vient du serveur, après connexion (netlify/functions/espace.mts).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EntreeEspace from '../components/EntreeEspace.astro';
+import EspaceGestion from '../components/EspaceGestion.astro';
+import EspaceMenage from '../components/EspaceMenage.astro';
+import EspaceProprietaire from '../components/EspaceProprietaire.astro';
+import { logements } from '../data/logements';
+import { lancement } from '../lib/mode';
+
+export function getStaticPaths() {
+  const vues = [
+    { vue: 'entree', chemin: 'espace', title: 'Votre espace | Sud Signature', description: 'Entrée des espaces privés Sud Signature : propriétaires, ménage et équipe se connectent avec leur lien personnel, sans mot de passe.' },
+    { vue: 'gestion', chemin: 'espace/gestion', title: 'Espace de gestion | Sud Signature', description: 'Espace privé de l’équipe Sud Signature : ménages, montants du mois, marges, documents et propriétaires, réservé à Théo et Kevin.' },
+    { vue: 'menage', chemin: 'espace/menage', title: 'Espace ménage | Sud Signature', description: 'Espace privé de la personne au ménage : les logements à préparer, les consignes et les heures notées, en un geste sur le téléphone.' },
+    { vue: 'proprietaire', chemin: 'espace/proprietaire', title: 'Espace propriétaire | Sud Signature', description: 'Espace privé des propriétaires accompagnés par Sud Signature : revenus, dépenses, ménages, planning, accords et documents du logement.' },
+  ];
+  return lancement ? vues.map(({ chemin, ...props }) => ({ params: { espace: chemin }, props })) : [];
+}
+const { vue, title, description } = Astro.props;
+---
+<BaseLayout title={title} description={description} classeCorps={vue === 'proprietaire' ? undefined : 'page-gestion'} horsMoteurs>
+  {vue === 'entree' && <EntreeEspace />}
+  {vue === 'gestion' && (
+    <EspaceGestion logements={logements}>
+      <Fragment slot="tete">
+        <h1>Bonjour<span data-prenom></span>.</h1>
+        <p class="gestion__intro">Ce que vous notez ici est enregistré tout de suite, sur votre téléphone comme sur l’ordinateur.</p>
+      </Fragment>
+    </EspaceGestion>
+  )}
+  {vue === 'menage' && <EspaceMenage />}
+  {vue === 'proprietaire' && <EspaceProprietaire logements={logements} />}
+</BaseLayout>
