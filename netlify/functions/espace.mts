@@ -16,14 +16,15 @@ const PRIVE = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, 
 const repondre = (corps: unknown, status = 200, entetes: Record<string, string> = {}) => Response.json(corps, { status, headers: { ...PRIVE, ...entetes } });
 const non = (status: number, erreur: string) => repondre({ erreur }, status);
 
-type Session = { cle: string; acces: Acces; etat: Etat; c: Contexte };
+/** `autres` : les autres espaces ouverts sur le même appareil. */
+type Session = { cle: string; acces: Acces; etat: Etat; c: Contexte; renouveler?: string; autres?: Role[] };
 
 /** Ce que reçoit la page : l'espace vu par cette personne, et, pour l'équipe, la liste des accès. */
-async function tableau({ cle, acces, etat, c }: Session) {
+async function tableau({ cle, acces, etat, c, autres = [] }: Session) {
   const equipe = c.role === 'equipe';
   const [tous, copies] = equipe ? await Promise.all([lireDocument('acces').then((d) => d.valeur), magasin().list({ prefix: 'sauvegardes/' })]) : [];
   return {
-    role: c.role, qui: c.qui, nom: c.nom, aujourdhui: c.aujourdhui, base: baseDe(c), etat: voir(etat, c),
+    role: c.role, qui: c.qui, nom: c.nom, aujourdhui: c.aujourdhui, base: baseDe(c), etat: voir(etat, c), autres,
     ...(c.role !== 'proprietaire' && { agenda: cleAgenda(cle, acces) }),
     ...(equipe && {
       acces: Object.entries(tous!).filter(([, a]) => !a.coupe && contexteDe(a, etat)).map(([k, a]) => ({ cle: k, role: a.role, qui: a.qui, nom: contexteDe(a, etat)!.nom, vuLe: a.vuLe, lienJusquau: a.lien?.finLe ?? null })),
@@ -115,21 +116,31 @@ async function traiter(requete: Request): Promise<Response> {
       ? repondre({ role: session.acces.role }, 200, { 'Set-Cookie': session.cookie })
       : non(401, 'Ce lien ne marche plus. Demandez-en un nouveau.');
   }
-  if (action === 'sortir') return repondre({}, 200, { 'Set-Cookie': oublier });
+  if (action === 'sortir') {
+    const sortie = repondre({});
+    for (const c of oublier) sortie.headers.append('Set-Cookie', c);
+    return sortie;
+  }
 
-  const reconnu = await reconnaitre(requete);
-  const { valeur: etat } = reconnu ? await lireDocument('etat') : { valeur: null };
-  const c = reconnu && contexteDe(reconnu.acces, etat!);
-  if (!reconnu || !c) return non(401, 'Connectez-vous avec votre lien.');
-  const s: Session = { cle: reconnu.cle, acces: reconnu.acces, etat: etat!, c };
+  const reconnus = await reconnaitre(requete);
+  const { valeur: etat } = reconnus.length ? await lireDocument('etat') : { valeur: null };
+  const sessions = reconnus.flatMap((r): Session[] => { const c = contexteDe(r.acces, etat!); return c ? [{ ...r, etat: etat!, c }] : []; });
+  // La page dit dans quel espace elle est. Pour lire son accueil, un autre espace ouvert fait l'affaire ; pour écrire, jamais.
+  const voulu = url.searchParams.get('espace');
+  const fichier = lecture && action === 'fichier' ? suite[0] ?? '' : null;
+  const s = fichier !== null ? sessions.find((x) => peutOuvrir(fichier, x.etat, x.c)) ?? sessions[0]
+    : sessions.find((x) => x.c.role === voulu) ?? (action === 'etat' || !voulu ? sessions[0] : undefined);
+  if (!s) return non(401, 'Connectez-vous avec votre lien.');
+  s.autres = sessions.filter((x) => x !== s).map((x) => x.c.role);
+  const { c } = s;
 
-  if (action === 'etat') return repondre(await tableau(s), 200, reconnu.renouveler ? { 'Set-Cookie': reconnu.renouveler } : {});
-  if (lecture) return envoyerFichier(suite[0] ?? '', s);
+  if (action === 'etat') return repondre(await tableau(s), 200, s.renouveler ? { 'Set-Cookie': s.renouveler } : {});
+  if (fichier !== null) return envoyerFichier(fichier, s);
   if (action === 'agir') {
     const actions = corps?.actions as Action[];
     const { valeur } = await changerDocument('etat', (avant) => {
       // Relu au moment d'écrire : les droits et les données peuvent avoir changé depuis l'affichage.
-      const alors = contexteDe(reconnu.acces, avant);
+      const alors = contexteDe(s.acces, avant);
       if (!alors) throw new Refus('Votre accès a été coupé.');
       return { valeur: appliquer(avant, actions, alors).etat, retour: null };
     });

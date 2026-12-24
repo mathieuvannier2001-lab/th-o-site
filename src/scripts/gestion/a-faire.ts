@@ -4,6 +4,7 @@ import { cleMois } from '../../lib/gestion';
 import { compter } from '../calendrier';
 import { html } from '../gabarit';
 import { argent, leJour, majuscule, nomMois } from '../gestion-documents';
+import { menagesFaits } from './journal';
 import { carteMenage } from './menages';
 import { choisirMois } from './mois';
 import { ajouterTicket, ligneDepense, ligneTemps, MONTANT_FAUX } from './saisies';
@@ -27,7 +28,7 @@ export function brancherAFaire() {
     const { c, vue: { etat } } = app;
     const [attente, valider] = [c.aConfirmer(), c.aValider()];
     const demandes = Object.entries(etat.demandes).filter(([, d]) => d.etat === 'attente');
-    const taches = Object.entries(etat.taches).filter(([, t]) => !t.fait);
+    const [taches, faites] = [false, true].map((oui) => Object.entries(etat.taches).filter(([, t]) => Boolean(t.fait) === oui));
     const compte = attente.length + valider.length + demandes.length;
     $('[data-compte]').textContent = compte ? String(compte) : '';
     premiersPas();
@@ -40,7 +41,10 @@ export function brancherAFaire() {
       <li class="ligne"><p><strong>${c.nom(f.logement)}, ${nomMois(f.mois)}</strong><span>${compter(f.sejours.length, 'séjour')}, ${argent(f.revenus)} versés par les plateformes</span></p>
         <button class="bouton bouton--clair" type="button" data-relire="${cleMois(f.logement, f.mois)}">Relire et valider<span class="sr-only"> ${c.nom(f.logement)}, ${nomMois(f.mois)}</span></button></li>`)}</ul>` : vide(c.termines.length ? 'Tous les mois terminés sont validés.' : 'Le premier mois se validera quand il sera terminé.'));
     zone('taches', taches.length ? html`<ul class="lignes lignes--serrees" role="list" data-taches>${taches.map(([cle, t]) => html`
-      <li class="ligne"><p><strong>${t.texte}</strong><span>${c.nom(t.logement)}${t.par ? `, noté par ${t.par}` : ''}</span></p><button class="gestion__geste" type="button" data-fait="${cle}">C’est fait<span class="sr-only"> : ${t.texte}</span></button></li>`)}</ul>` : vide('Rien à prévoir pour l’instant.'));
+      <li class="ligne"><p><strong>${t.texte}</strong><span>${c.nom(t.logement)}${t.par ? `, noté par ${t.par}` : ''}</span></p><div class="gestion__gestes"><button class="gestion__geste" type="button" data-fait="${cle}">C’est fait<span class="sr-only"> : ${t.texte}</span></button><button class="gestion__geste" type="button" data-retirer="taches|${cle}">Supprimer<span class="sr-only"> ${t.texte}</span></button></div></li>`)}</ul>` : vide('Rien à prévoir pour l’instant.'));
+    // Dessinée à part : la liste reste ouverte ou fermée comme on l'a laissée.
+    $('[data-faites]').hidden = !faites.length;
+    zone('faites', html`<ul class="lignes lignes--serrees" role="list">${faites.map(([cle, t]) => html`<li class="ligne"><p><strong>${t.texte}</strong><span>${c.nom(t.logement)}</span></p><div class="gestion__gestes"><button class="gestion__geste" type="button" data-refaire="${cle}">À refaire<span class="sr-only"> : ${t.texte}</span></button><button class="gestion__geste" type="button" data-retirer="taches|${cle}">Supprimer<span class="sr-only"> ${t.texte}</span></button></div></li>`)}</ul>`);
     const venues = c.prochains(10);
     const releves = Object.values(etat.releves);
     zone('prochains', venues.length ? html`<ul class="lignes lignes--serrees" role="list">${venues.map((e) => {
@@ -50,7 +54,10 @@ export function brancherAFaire() {
     // Saisies de la semaine : c'est là qu'on repère une faute de frappe. Le reste est dans « Le mois ».
     const recent = (x: { le?: string }) => x.le && Date.now() - Date.parse(x.le) < 7 * 86_400_000;
     const [depenses, temps] = [Object.entries(etat.depenses).filter(([, x]) => recent(x)), Object.entries(etat.temps).filter(([, x]) => recent(x))];
-    zone('notes', depenses.length + temps.length ? html`<h3>Notés cette semaine</h3><ul class="lignes lignes--serrees" role="list" data-notes>${depenses.map(([cle, d]) => ligneDepense(cle, d))}${temps.map(([cle, t]) => ligneTemps(cle, t))}</ul>` : html``);
+    const menages = menagesFaits(c.mois.slice(-3)).filter((m) => recent(m.fait));
+    const ligneMenage = (m: (typeof menages)[number]) => html`<li class="ligne"><p><strong>${m.fait.aucun ? 'Pas de ménage' : `Ménage, ${duree(m.fait.minutes)}`}</strong><span>${m.titre}, ${m.detail}</span></p>
+      ${!m.fige && html`<button class="gestion__geste" type="button" data-retirer-menage="${m.sejour ? 'menages' : 'hors'} ${m.cle}">Supprimer<span class="sr-only"> le ménage, ${m.titre}, ${m.detail}</span></button>`}</li>`;
+    zone('notes', menages.length + depenses.length + temps.length ? html`<h3>Notés cette semaine</h3><ul class="lignes lignes--serrees" role="list" data-notes>${menages.map(ligneMenage)}${depenses.map(([cle, d]) => ligneDepense(cle, d))}${temps.map(([cle, t]) => ligneTemps(cle, t))}</ul>` : html``);
     $$<HTMLSelectElement>('[data-logements]').forEach((s) => remplirListe(s, app.vue.base.logements.map((l) => [l.id, l.nom])));
     $$<HTMLSelectElement>('[data-equipe]').forEach((s) => remplirListe(s, Object.entries(etat.equipe).filter(([, p]) => !p.parti).sort(([a], [b]) => Number(b === app.vue.qui) - Number(a === app.vue.qui)).map(([q, p]) => [q, p.nom])));
     $$<HTMLInputElement>('input[type=date][data-passe]').forEach((d) => { d.max = app.vue.aujourdhui; d.min = `${etat.debut}-01`; d.value ||= app.vue.aujourdhui; });
@@ -62,6 +69,7 @@ export function brancherAFaire() {
   });
   surClic('relire', (v) => choisirMois(...(v.split('|') as [string, string])));
   surClic('fait', (cle) => agir({ ou: 'taches', cle, valeur: { ...app.vue.etat.taches[cle], fait: true } }, 'Fait.'));
+  surClic('refaire', (cle) => { const { fait: _, ...t } = app.vue.etat.taches[cle]; agir({ ou: 'taches', cle, valeur: t }, 'Remis dans la liste.'); });
   formulaire('tache', ({ v, form }) => {
     if (agir({ ou: 'taches', cle: id(), valeur: { logement: v('logement'), texte: v('texte') } }, `À prévoir : ${v('texte')}.`)) form.reset();
   });
@@ -83,6 +91,6 @@ export function brancherAFaire() {
   });
   surClic('retirer', (v) => {
     const [ou, cle] = v.split('|');
-    agir({ ou: ou as 'depenses' | 'temps', cle, valeur: null }, 'Retiré.');
+    agir({ ou: ou as 'depenses' | 'temps' | 'taches', cle, valeur: null }, 'C’est supprimé.');
   });
 }

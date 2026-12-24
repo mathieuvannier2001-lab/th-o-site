@@ -22,7 +22,7 @@ const donnees = { whatsapp: site.whatsapp.lien.split('?')[0], societe: { nom: si
     <p class="espace-attente" data-attente role="status" hidden></p>
   </div>
   <div class="espace-corps">
-    <EspaceEntete logements={logements} />
+    <EspaceEntete logements={logements}><p class="espace-autres" slot="note" data-autres hidden></p></EspaceEntete>
     {logements.map((l, i) => <EspaceLogement logement={l} actif={i === 0} />)}
     <CtaFinal titre="Une question sur votre logement ?" texte="Théo et Kevin vous répondent directement, par message ou de vive voix.">
       <a class="bouton bouton--champagne" href={site.whatsapp.lien} target="_blank" rel="noopener">Écrire à Théo</a>

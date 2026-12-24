@@ -3,7 +3,7 @@
 // L'inverse d'une action est la même action avec la valeur d'avant : c'est ce que fait « Annuler ».
 import { duree } from './bilan';
 import { nuits } from './calendrier';
-import { cleMois, enVigueur, monterComptes, sejoursRetenus, type Base, type Etat, type LogementRegle, type Menage } from './gestion';
+import { cleMois, enVigueur, monterComptes, sejoursRetenus, type Base, type Etat, type Ligne, type LogementRegle, type Menage } from './gestion';
 
 export type Role = 'equipe' | 'menage' | 'proprietaire';
 export type Contexte = {
@@ -15,7 +15,8 @@ export type Contexte = {
 };
 const COLLECTIONS = ['logements', 'equipe', 'communs', 'proprietaires', 'sejours', 'ecartes', 'menages', 'hors', 'chronos', 'montants', 'depenses', 'temps', 'taches', 'valides', 'accords', 'demandes', 'documents'] as const;
 export type Collection = (typeof COLLECTIONS)[number] | 'reglages';
-export type Action = { ou: Collection; cle: string; valeur: unknown };
+/** « historique » défait la dernière saisie d'un endroit : `cle` est sa `cible`, `valeur` la ligne qu'on a sous les yeux. */
+export type Action = { ou: Collection | 'historique'; cle: string; valeur: unknown };
 
 /** Refus expliqué à la personne : le message s'affiche tel quel. */
 export class Refus extends Error {}
@@ -212,8 +213,12 @@ const equipe: { [K in Collection]: (v: unknown, o: Outils) => unknown } = {
 /** Ce qui se vérifie avant de retirer une entrée. */
 const retirer: { [K in Collection]?: (o: Outils) => void } = {
   reglages: () => refuser('Réglage inconnu.'),
-  logements: () => refuser('Un logement ne se retire pas ici.'),
-  equipe: () => refuser('Une personne ne se supprime pas : ses heures resteraient sans nom. Marquez-la comme partie.'),
+  logements: (o) => { if (Object.keys(o.etat.valides).some((k) => k.startsWith(`${o.cle}|`))) refuser('Ces tarifs ont servi à un mois déjà validé. Rouvrez-le dans « Le mois » avant de les supprimer.'); },
+  equipe: (o) => {
+    if (o.cle === o.c.qui) refuser('Vous ne pouvez pas supprimer votre propre accès. Demandez à votre associé.');
+    const heures = [...Object.values(o.etat.menages), ...Object.values(o.etat.hors)].some((m) => m.qui.includes(o.cle)) || [...Object.values(o.etat.temps), ...Object.values(o.etat.chronos)].some((t) => t.qui === o.cle);
+    if (heures) refuser('Cette personne a des heures notées : supprimez-les d’abord, ou touchez « Ne travaille plus ici » pour les garder.');
+  },
   sejours: (o) => { if (!sejour(o).manuel) refuser('Ce séjour vient du calendrier : il disparaît quand il est annulé sur Airbnb ou Booking.com.'); ouvert(o.etat.sejours[o.cle].logement, o.etat.sejours[o.cle].depart, o); },
   ecartes: (o) => { const s = sejour(o); ouvert(s.logement, s.depart, o); },
   menages: (o) => { const s = sejour(o); ouvert(s.logement, s.depart, o); },
@@ -221,7 +226,7 @@ const retirer: { [K in Collection]?: (o: Outils) => void } = {
   hors: datee, depenses: datee, temps: datee,
 };
 
-function autoriser(a: Action, o: Outils): unknown {
+function autoriser(a: Action & { ou: Collection }, o: Outils): unknown {
   const { c, etat, avant, cle } = o;
   const reserve = (): never => refuser('Action réservée à Théo et Kevin.');
   if (c.role === 'equipe') return a.valeur === null ? (retirer[a.ou]?.(o), null) : equipe[a.ou](a.valeur, o);
@@ -264,56 +269,72 @@ function autoriser(a: Action, o: Outils): unknown {
 }
 
 /** Une ligne d'historique, en clair. */
-function raconter(a: Action, valeur: unknown, avant: unknown, { base }: Contexte, etat: Etat): string {
+function raconter(a: Action & { ou: Collection }, valeur: unknown, avant: unknown, { base }: Contexte, etat: Etat): string {
   const nom = (l?: string) => base.logements.find((x) => x.id === l)?.nom ?? '';
   const s = etat.sejours[a.cle];
   const v = (valeur ?? avant ?? {}) as { logement?: string; libelle?: string; minutes?: number; aucun?: boolean; nom?: string; texte?: string; objet?: string; reponse?: { oui: boolean }; etat?: string; fait?: boolean };
   const retire = valeur === null;
   const phrases: Record<Collection, string> = {
     reglages: a.cle === 'tva' ? 'Régime de TVA changé' : 'Premier mois suivi changé',
-    logements: `Tarifs et réglages : ${nom(a.cle)}`,
-    equipe: `Équipe : ${v.nom}`,
-    communs: `Frais communs ${retire ? 'retirés' : 'enregistrés'} : ${v.libelle}`,
-    proprietaires: `Propriétaire ${retire ? 'retiré' : 'enregistré'} : ${v.nom}`,
-    sejours: `Séjour ${retire ? 'retiré' : 'ajouté'} : ${nom(v.logement)}`,
+    logements: `Tarifs ${retire ? 'supprimés' : 'enregistrés'} : ${nom(a.cle)}`,
+    equipe: `${retire ? 'Personne supprimée' : 'Équipe'} : ${v.nom}`,
+    communs: `Frais communs ${retire ? 'supprimés' : 'enregistrés'} : ${v.libelle}`,
+    proprietaires: `Propriétaire ${retire ? 'supprimé' : 'enregistré'} : ${v.nom}`,
+    sejours: `Séjour ${retire ? 'supprimé' : 'ajouté'} : ${nom(v.logement)}`,
     ecartes: `Dates ${retire ? 'remises dans les séjours' : 'écartées des séjours'} : ${nom(s?.logement)}`,
-    menages: retire ? `Ménage retiré : ${nom(s?.logement)}` : v.aucun ? `Pas de ménage : ${nom(s?.logement)}` : `Ménage noté : ${nom(s?.logement)}, ${duree(v.minutes ?? 0).replaceAll('\u00a0', ' ')}`,
-    hors: `${v.libelle} ${retire ? 'retiré' : 'noté'} : ${nom(v.logement)}`,
+    menages: retire ? `Ménage supprimé : ${nom(s?.logement)}` : v.aucun ? `Pas de ménage : ${nom(s?.logement)}` : `Ménage noté : ${nom(s?.logement)}, ${duree(v.minutes ?? 0).replaceAll('\u00a0', ' ')}`,
+    hors: `${v.libelle} ${retire ? 'supprimé' : 'noté'} : ${nom(v.logement)}`,
     chronos: `Ménage ${retire ? 'arrêté' : 'commencé'} : ${nom(s?.logement)}`,
     montants: `Montant ${retire ? 'effacé' : 'saisi'} : ${nom(s?.logement)}`,
-    depenses: `Dépense ${retire ? 'retirée' : 'notée'} : ${v.libelle}`,
-    temps: `Temps ${retire ? 'retiré' : 'noté'} : ${nom(v.logement)}, ${duree(v.minutes ?? 0).replaceAll('\u00a0', ' ')}`,
-    taches: `${retire ? 'Retiré' : v.fait ? 'Fait' : 'À prévoir'} : ${v.texte}`,
+    depenses: `Dépense ${retire ? 'supprimée' : 'notée'} : ${v.libelle}`,
+    temps: `Temps ${retire ? 'supprimé' : 'noté'} : ${nom(v.logement)}, ${duree(v.minutes ?? 0).replaceAll('\u00a0', ' ')}`,
+    taches: `${retire ? 'Supprimé' : v.fait ? 'Fait' : 'À prévoir'} : ${v.texte}`,
     valides: `Mois ${retire ? 'rouvert' : 'validé'} : ${nom(a.cle.split('|')[0])}, ${a.cle.split('|')[1]}`,
-    accords: v.reponse ? `Accord ${v.reponse.oui ? 'donné' : 'refusé'} : ${v.objet}` : `Demande d’accord ${retire ? 'retirée' : 'enregistrée'} : ${v.objet}`,
-    demandes: `Dates du propriétaire ${retire ? 'annulées' : v.etat === 'faite' ? 'fermées' : v.etat === 'refusee' ? 'refusées' : 'demandées'} : ${nom(v.logement)}`,
-    documents: `Document retiré : ${v.nom}`,
+    accords: v.reponse && !retire ? `Accord ${v.reponse.oui ? 'donné' : 'refusé'} : ${v.objet}` : `Demande d’accord ${retire ? 'supprimée' : 'enregistrée'} : ${v.objet}`,
+    demandes: `Dates du propriétaire ${retire ? 'supprimées' : v.etat === 'faite' ? 'fermées' : v.etat === 'refusee' ? 'refusées' : 'demandées'} : ${nom(v.logement)}`,
+    documents: `Document supprimé : ${v.nom}`,
   };
   return phrases[a.ou];
+}
+
+/** Les lignes d'historique qui peuvent encore être défaites : la dernière de chaque endroit. */
+export function defaisables(historique: Ligne[]): Set<Ligne> {
+  const vues = new Set<string>();
+  return new Set(historique.filter((h) => h.cible && !vues.has(h.cible) && vues.add(h.cible) && h.retour));
 }
 
 export function appliquer(depart: Etat, actions: Action[], c: Contexte): { etat: Etat; inverses: Action[] } {
   const etat = structuredClone(depart);
   const inverses: Action[] = [];
   if (!Array.isArray(actions) || !actions.length || actions.length > 50) refuser('Rien à enregistrer.');
-  for (const a of actions) {
-    if (!a || typeof a.cle !== 'string' || !/^[a-z0-9][a-z0-9|.-]{0,119}$/i.test(a.cle) || a.cle === 'constructor' || a.valeur === undefined) refuser('Saisie illisible. Rechargez la page.');
-    if (a.ou === 'reglages') {
-      const avant = etat[a.cle as 'tva' | 'debut'];
-      const valeur = autoriser(a, { etat, avant, cle: a.cle, c });
-      Object.assign(etat, { [a.cle]: valeur });
-      inverses.unshift({ ou: a.ou, cle: a.cle, valeur: avant });
-      etat.historique.unshift({ le: c.maintenant, par: c.nom, texte: raconter(a, valeur, avant, c, etat) });
-      continue;
+  for (const recue of actions) {
+    if (!recue || typeof recue.cle !== 'string' || !/^[a-z0-9][a-z0-9|.-]{0,119}$/i.test(recue.cle) || recue.cle === 'constructor' || recue.valeur === undefined) refuser('Saisie illisible. Rechargez la page.');
+    let a = recue as Action & { ou: Collection };
+    const defaire = recue.ou === 'historique';
+    if (defaire) {
+      if (c.role !== 'equipe') refuser('Action réservée à Théo et Kevin.');
+      const ligne = etat.historique.find((h) => h.cible === recue.cle);
+      if (!ligne?.retour || ligne.texte !== recue.valeur) refuser('Cela a changé entre-temps. Regardez la dernière ligne de l’historique.');
+      const coupe = recue.cle.indexOf('|');
+      a = { ou: recue.cle.slice(0, coupe) as Collection, cle: recue.cle.slice(coupe + 1), valeur: structuredClone(ligne!.retour!.avant) };
     }
-    if (!COLLECTIONS.includes(a.ou)) refuser('Saisie illisible. Rechargez la page.');
-    const boite = etat[a.ou] as Record<string, unknown>;
+    const reglage = a.ou === 'reglages';
+    if (!reglage && !COLLECTIONS.includes(a.ou)) refuser('Saisie illisible. Rechargez la page.');
+    const boite = (reglage ? etat : etat[a.ou as keyof Etat]) as Record<string, unknown>;
     const avant = Object.hasOwn(boite, a.cle) ? boite[a.cle] : undefined;
-    const valeur = autoriser(a, { etat, avant, cle: a.cle, c });
+    // Des dates retirées par leur propriétaire se rétablissent sans contrôle : elles n'engagent rien.
+    let valeur = defaire && a.ou === 'demandes' ? a.valeur : autoriser(a, { etat, avant, cle: a.cle, c });
+    // Rétabli tel quel, avec sa date et sa signature d'origine.
+    if (defaire && valeur !== null) valeur = a.valeur;
     if (valeur === null) delete boite[a.cle];
     else boite[a.cle] = valeur;
-    inverses.unshift({ ou: a.ou, cle: a.cle, valeur: avant ?? null });
-    etat.historique.unshift({ le: c.maintenant, par: c.nom, texte: raconter(a, valeur, avant, c, etat) });
+    const texte = raconter(a, valeur, avant, c, etat);
+    const cible = `${a.ou}|${a.cle}`;
+    // Un fichier effacé ne revient pas, un chrono arrêté non plus.
+    const definitif = a.ou === 'documents' || (a.ou === 'chronos' && valeur === null);
+    // L'équipe défait par l'historique : la valeur d'avant revient avec sa signature, pas avec celle de qui annule.
+    inverses.unshift(c.role === 'equipe' && !definitif ? { ou: 'historique', cle: cible, valeur: texte } : { ou: a.ou, cle: a.cle, valeur: avant ?? null });
+    etat.historique.unshift({ le: c.maintenant, par: c.nom, texte, cible, ...(!definitif && { retour: { avant: avant ?? null, geste: avant === undefined ? 'supprimer' as const : valeur === null ? 'retablir' as const : 'revenir' as const } }) });
   }
   etat.historique.length = Math.min(etat.historique.length, 100);
   return { etat, inverses };

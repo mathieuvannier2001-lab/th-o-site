@@ -120,7 +120,7 @@ test('ménages : les heures de chacun, une correction, un grand ménage, le plan
   await form.getByRole('button', { name: 'Noter ce ménage' }).click();
   await expect(liste).toHaveCount(combien + 1);
   await expect(vue(page).locator('[data-heures-mois]')).toContainText(/Kevin.*3.h/s);
-  await vue(page).locator('[data-menages-mois] > li').filter({ hasText: 'grand ménage' }).first().getByRole('button', { name: /^Retirer/ }).click();
+  await vue(page).locator('[data-menages-mois] > li').filter({ hasText: 'grand ménage' }).first().getByRole('button', { name: /^Supprimer/ }).click();
   await expect(liste).toHaveCount(combien);
   await expect(vue(page).locator('[data-planning]')).toContainText(/départ à 11.h/);
   expect(decodeURIComponent((await vue(page).getByRole('link', { name: 'Envoyer sur WhatsApp' }).getAttribute('href'))!)).toMatch(/Ménages du 13 janvier/);

@@ -4,7 +4,7 @@ import { duree } from '../../lib/bilan';
 import { monterComptes, type Comptes } from '../../lib/gestion';
 import { html, poser, type Morceau } from '../gabarit';
 import { leJour } from '../gestion-documents';
-import { ADRESSES, contexteDe, SansReseau, type Source, type Vue } from './source';
+import { ADRESSES, contexteDe, NOMS_ESPACES, SansReseau, type Source, type Vue } from './source';
 
 export const racine = document.querySelector<HTMLElement>('[data-espace]')!;
 export const $ = <T extends HTMLElement>(s: string) => racine.querySelector<T>(s)!;
@@ -35,7 +35,7 @@ annonce.querySelector('[data-fermer-annonce]')!.addEventListener('click', () => 
 
 // Saisies en route. Tant qu'elles n'ont pas été reçues, elles restent sur l'appareil, même page fermée.
 type Envoi = { actions: Action[]; qui: string };
-const CLE = 'ss-espace-attente';
+const CLE = `ss-espace-attente-${racine.dataset.espace}`;
 let attente: Envoi[] = [];
 let serveur: Vue;
 let enRoute = false;
@@ -56,6 +56,7 @@ export function recevoir(vue: Vue) {
   app.vue = { ...vue, etat };
   app.c = monterComptes(vue.base, etat, vue.aujourdhui);
   $$('[data-prenom]').forEach((el) => { el.textContent = ` ${vue.nom}`; });
+  $$('[data-autres]').forEach((el) => { el.hidden = !vue.autres?.length; poser(el, html`${(vue.autres ?? []).map((r) => html`<a href="${ADRESSES[r]}">${NOMS_ESPACES[r]}</a>`)}`); });
   rendre();
 }
 

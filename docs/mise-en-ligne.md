@@ -86,6 +86,12 @@ lien personnel, sans mot de passe. Le lien vaut 14 jours, l'appareil reste conne
 4. Le mois fini, « Le mois » : recopier ce qu'Airbnb et Booking.com ont versé, valider. Le propriétaire le voit alors.
 5. « Comptabilité » : factures, relevés et fichiers pour le comptable.
 
+Tout ce qui est noté se supprime : « Supprimer » à côté de chaque ligne, ou « Réglages », « Historique », où la dernière
+saisie de chaque endroit se défait. Dans un mois déjà validé, il faut d'abord le rouvrir. L'historique garde la trace.
+
+Théo possède aussi des logements : son lien de propriétaire s'ouvre sur le même téléphone, un lien en haut de page passe
+d'un espace à l'autre.
+
 Quand un propriétaire demande des dates, les fermer sur Airbnb **et** Booking.com, puis toucher « C'est fermé ».
 Pour couper un accès : « Propriétaires » ou « Réglages », « Couper l'accès ». C'est immédiat, sur tous ses appareils.
 

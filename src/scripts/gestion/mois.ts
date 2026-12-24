@@ -34,7 +34,7 @@ export function brancherMois() {
       const phrase = `du ${jours(s.arrivee, true)} au ${jours(s.depart, true)}`;
       return html`<li class="sejour"><p><strong>Du ${jours(s.arrivee)} au ${jours(s.depart)}</strong><span>${compter(s.nuits, 'nuit')}, ${s.plateforme}${s.fait ? '' : ', ménage à confirmer'}</span>
         ${s.lien && html`<span><a href="${s.lien}" target="_blank" rel="noopener">Voir sur Airbnb<span class="sr-only"> le séjour ${phrase}</span></a></span>`}
-        ${s.manuel && !f.valide && html`<button class="lien-geste" type="button" data-retirer-sejour="${s.id}">Retirer ce séjour<span class="sr-only"> ${phrase}</span></button>`}</p>
+        ${s.manuel && !f.valide && html`<button class="lien-geste" type="button" data-retirer-sejour="${s.id}">Supprimer ce séjour<span class="sr-only"> ${phrase}</span></button>`}</p>
         <div class="champ"><div class="champ__saisie"><input id="montant-${i}" type="text" inputmode="decimal" autocomplete="off" value="${s.montant === null ? '' : (s.montant / 100).toFixed(2).replace('.', ',')}" placeholder="0,00" data-montant="${s.id}" ${f.valide && html`readonly`}
           aria-label="Versé pour le séjour ${phrase}, ${s.plateforme}" aria-describedby="montant-erreur-${i}"><span class="champ__suffixe" aria-hidden="true">€</span></div>
           <p class="champ__erreur" id="montant-erreur-${i}" hidden>Écrivez un montant, par exemple 245,50.</p></div></li>`;
@@ -67,7 +67,7 @@ export function brancherMois() {
   $$<HTMLSelectElement>('[data-choix]').forEach((s) => s.addEventListener('change', () => { vue[s.dataset.choix as keyof typeof vue] = s.value; rendre(); }));
   surClic('valider', () => agir({ ou: 'valides', cle: cleMois(vue.logement, vue.mois), valeur: true }, `${majuscule(nomMois(vue.mois))} est validé. ${nomsProprietaires(vue.logement)} peut le voir.`));
   surClic('rouvrir', () => agir({ ou: 'valides', cle: cleMois(vue.logement, vue.mois), valeur: null }, `${majuscule(nomMois(vue.mois))} est rouvert : vous pouvez corriger.`));
-  surClic('retirer-sejour', (cle) => agir({ ou: 'sejours', cle, valeur: null }, 'Séjour retiré.'));
+  surClic('retirer-sejour', (cle) => agir({ ou: 'sejours', cle, valeur: null }, 'Séjour supprimé.'));
 
   // Montants versés, séjour par séjour. Le rendu attend que le focus soit passé au champ suivant.
   racine.addEventListener('change', (e) => {

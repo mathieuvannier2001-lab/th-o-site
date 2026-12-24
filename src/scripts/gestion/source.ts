@@ -6,6 +6,8 @@ import type { Base, Etat, Plateforme } from '../../lib/gestion';
 export type AccesVu = { cle: string; role: Role; qui: string; nom: string; vuLe: string | null; lienJusquau: string | null };
 export type Vue = {
   role: Role; qui: string; nom: string; aujourdhui: string; base: Base; etat: Etat;
+  /** Autres espaces ouverts sur le même appareil. */
+  autres?: Role[];
   agenda?: string; acces?: AccesVu[]; calendriers?: Record<string, Plateforme[]>; copies?: string | null;
 };
 export type Lien = { cle: string; jeton: string; finLe: string };
@@ -21,6 +23,7 @@ export type Source = {
   sortir: () => Promise<void>;
 };
 export const ADRESSES: Record<Role, string> = { equipe: '/espace/gestion', menage: '/espace/menage', proprietaire: '/espace/proprietaire' };
+export const NOMS_ESPACES: Record<Role, string> = { equipe: 'Espace de gestion', menage: 'Espace ménage', proprietaire: 'Votre espace propriétaire' };
 export class SansReseau extends Error {}
 
 export const contexteDe = (v: Vue): Contexte => ({
@@ -29,7 +32,9 @@ export const contexteDe = (v: Vue): Contexte => ({
 
 async function appeler<T>(chemin: string, options: RequestInit = {}): Promise<T> {
   let reponse: Response;
-  try { reponse = await fetch(`/api/espace/${chemin}`, { ...options, signal: AbortSignal.timeout(30_000) }); } catch { throw new SansReseau('Pas de réseau.'); }
+  // Deux espaces peuvent être ouverts sur l'appareil : la page dit toujours dans lequel elle est.
+  const adresse = `/api/espace/${chemin}${chemin.includes('?') ? '&' : '?'}espace=${document.querySelector<HTMLElement>('[data-espace]')!.dataset.espace}`;
+  try { reponse = await fetch(adresse, { ...options, signal: AbortSignal.timeout(30_000) }); } catch { throw new SansReseau('Pas de réseau.'); }
   if (reponse.status === 401) { location.replace('/espace'); return new Promise(() => {}); }
   const corps = await reponse.json().catch(() => ({})) as T & { erreur?: string };
   if (reponse.ok) return corps;

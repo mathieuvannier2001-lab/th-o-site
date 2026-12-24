@@ -54,6 +54,7 @@ const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prest
         <div class="bloc"><h3>Les dix prochains jours</h3><div data-zone="prochains"></div></div>
         <div class="bloc">
           <h3>À prévoir</h3><div data-zone="taches"></div>
+          <details class="gestion__pieces" data-faites hidden><summary>Déjà fait</summary><div data-zone="faites"></div></details>
           <form class="ajout" data-form="tache" aria-label="Ajouter une chose à prévoir">
             <div class="champ"><label for="tac-texte">Chose à prévoir</label><input id="tac-texte" name="texte" type="text" required maxlength="200" autocomplete="off" aria-describedby="tac-texte-erreur" data-manquant="Écrivez ce qu’il faut prévoir." /><p class="champ__erreur" id="tac-texte-erreur" hidden></p></div>
             <div class="champ"><label for="tac-logement">Logement</label><select id="tac-logement" name="logement" data-logements></select></div>
@@ -196,6 +197,7 @@ const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prest
         <p class="gestion__chapeau">Chacun entre par un lien personnel et ne voit que ses logements : revenus, dépenses, ménages, temps et planning. Jamais vos coûts, vos marges ni les logements des autres.</p>
         <div class="bloc"><h3>Vos propriétaires</h3><div data-zone="acces"></div></div>
         <div class="bloc"><h3>Accords demandés</h3><div data-zone="accords"></div></div>
+        <div data-zone="dates"></div>
         <div class="deux">
           <form class="fiche" data-form="proprietaire" aria-labelledby="form-proprietaire">
             <h3 id="form-proprietaire">Ajouter un propriétaire</h3>
@@ -204,7 +206,7 @@ const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prest
             <div class="champ"><label for="pro-email">E‑mail <span class="champ__facultatif">(facultatif)</span></label><input id="pro-email" name="email" type="email" autocomplete="off" maxlength="120" aria-describedby="pro-email-erreur" /><p class="champ__erreur" id="pro-email-erreur" hidden></p></div>
             <div class="champ"><label for="pro-telephone">Téléphone <span class="champ__facultatif">(facultatif)</span></label><input id="pro-telephone" name="telephone" type="tel" autocomplete="off" maxlength="30" /></div>
             <fieldset class="groupe-choix"><legend>Ses logements</legend><div data-cases-logements></div><p class="champ__erreur" id="pro-logements-erreur" hidden></p></fieldset>
-            <div class="gestion__gestes"><button class="bouton bouton--clair" type="submit">Enregistrer</button><button class="gestion__geste" type="button" data-retirer-proprietaire hidden>Retirer de la liste</button></div>
+            <div class="gestion__gestes"><button class="bouton bouton--clair" type="submit">Enregistrer</button><button class="gestion__geste" type="button" data-retirer-proprietaire hidden>Supprimer</button></div>
           </form>
           <form class="fiche" data-form="accord" aria-labelledby="form-accord">
             <h3 id="form-accord">Demander un accord</h3>
@@ -271,7 +273,7 @@ const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prest
           <div class="champ champ--court"><label for="reg-debut">Premier mois à suivre</label><select id="reg-debut" data-debut></select></div>
         </div>
         <div class="bloc"><h3>Dans votre agenda</h3><div data-zone="agenda-reglages"></div></div>
-        <details class="bloc gestion__pieces"><summary>Historique : qui a noté quoi</summary><div data-zone="historique"></div></details>
+        <details class="bloc gestion__pieces"><summary>Historique : qui a noté quoi, et de quoi revenir en arrière</summary><div data-zone="historique"></div></details>
         <div class="bloc"><h3>Vos données</h3>
           <p class="gestion__vide">{exemple ? 'Dans le vrai espace, une copie est gardée chaque jour pendant deux mois.' : 'Une copie est gardée chaque jour pendant deux mois. Vous pouvez aussi garder la vôtre.'}</p>
           <div class="gestion__gestes gestion__gestes--suite"><button class="gestion__geste" type="button" data-copie>Télécharger toutes les données</button>

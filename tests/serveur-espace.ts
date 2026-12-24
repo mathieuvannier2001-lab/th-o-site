@@ -76,7 +76,7 @@ export async function ouvrirServeur() {
       method: req.method, headers: Object.entries(req.headers).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)] as [string, string]])),
       ...(morceaux.length && { body: Buffer.concat(morceaux) }),
     }));
-    res.writeHead(reponse.status, Object.fromEntries(reponse.headers));
+    res.writeHead(reponse.status, { ...Object.fromEntries(reponse.headers), ...(reponse.headers.getSetCookie().length && { 'set-cookie': reponse.headers.getSetCookie() }) });
     res.end(Buffer.from(await reponse.arrayBuffer()));
   });
   await new Promise<void>((fait) => http.listen(0, () => fait()));

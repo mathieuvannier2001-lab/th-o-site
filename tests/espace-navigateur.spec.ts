@@ -92,10 +92,10 @@ test('sans réseau, la saisie reste sur le téléphone, même page fermée, et p
   const { theo } = await remplir(s);
   const { page, contexte } = await entrer(browser, s, s.jetons.theo);
   await page.waitForLoadState('networkidle');
-  await page.route('**/api/espace/agir', (r) => r.abort());
+  await page.route('**/api/espace/agir*', (r) => r.abort());
   await vue(page).locator('.duree[data-usuelle]').first().click();
   await expect(page.locator('[data-attente]')).toContainText(/gardée sur cet appareil/);
-  await page.unroute('**/api/espace/agir');
+  await page.unroute('**/api/espace/agir*');
   const suite = await contexte.newPage();
   await suite.clock.setFixedTime(new Date('2027-01-13T10:05:00Z'));
   await page.close();
@@ -114,7 +114,7 @@ test('une saisie refusée par le serveur se dit, et l’écran revient à ce qui
   for (const c of await carte.getByRole('checkbox', { checked: true }).all()) await c.uncheck({ force: true });
   await carte.getByRole('checkbox', { name: 'Nadia' }).check({ force: true });
   await agir({ ou: 'reglages', cle: 'debut', valeur: '2027-01' });
-  await page.route('**/api/espace/agir', (r) => r.fulfill({ status: 422, json: { erreur: 'Ce mois est validé : rouvrez-le pour corriger.' } }));
+  await page.route('**/api/espace/agir*', (r) => r.fulfill({ status: 422, json: { erreur: 'Ce mois est validé : rouvrez-le pour corriger.' } }));
   await carte.locator('.duree').first().click();
   await expect(annonce(page)).toContainText(/Ce mois est validé/);
   await expect(vue(page).locator('[data-confirmer] > li')).toHaveCount(2);
@@ -318,4 +318,74 @@ test('confidentialité et cookies : les espaces privés y sont expliqués', asyn
   for (const mot of [/Espaces privés/, /Union européenne/, /Netlify/, /Airbnb et de Booking\.com/, /jamais le nom des voyageurs/]) expect(donnees).toMatch(mot);
   const cookies = await (await request.get(`${s.adresse}/cookies`)).text();
   for (const mot of [/90.jours/, /indispensable/, /se déconnecter/i]) expect(cookies).toMatch(mot);
+});
+
+test('gestion : tout se supprime d’un geste, et l’historique revient en arrière', async ({ browser, s }) => {
+  const { theo, agir, lien } = await remplir(s);
+  await agir({ ou: 'menages', cle: `${A}|2027-01-08`, valeur: { qui: ['nadia'], minutes: 60 } },
+    { ou: 'depenses', cle: 'd1', valeur: { logement: T, date: '2027-01-11', libelle: 'Ampoules', ttc: 1290, tva: true, refacturee: true } },
+    { ou: 'taches', cle: 'k1', valeur: { logement: T, texte: 'Racheter du café' } }, { ou: 'taches', cle: 'k2', valeur: { logement: T, texte: 'Changer le joint', fait: true } });
+  const alix = await s.connecter(await lien('proprietaire', 'alix'));
+  await s.appeler('POST', 'agir', { cookie: alix, corps: { actions: [{ ou: 'demandes', cle: 'q1', valeur: { logement: T, du: '2027-03-02', au: '2027-03-05', note: '' } }] } });
+  await agir({ ou: 'demandes', cle: 'q1', valeur: { etat: 'faite' } });
+  const etat = async () => (await s.appeler('GET', 'etat', { cookie: theo })).corps.etat;
+  const { page, contexte, erreurs } = await entrer(browser, s, s.jetons.theo, { largeur: 1100 });
+
+  // Sur l'écran d'accueil : le ménage noté cette semaine, la dépense, les choses à prévoir, faites ou non.
+  const semaine = vue(page).locator('[data-notes]');
+  await expect(semaine).toContainText('Studio Atelier');
+  await semaine.getByRole('button', { name: /^Supprimer le ménage/ }).click();
+  await expect(annonce(page)).toContainText('Ménage supprimé');
+  await expect.poll(async () => Object.keys((await etat()).menages)).toEqual([]);
+  await semaine.getByRole('button', { name: /^Supprimer Ampoules/ }).click();
+  await vue(page).getByRole('button', { name: /^Supprimer Racheter du café/ }).click();
+  await vue(page).getByText(/^Déjà fait/).click();
+  await vue(page).getByRole('button', { name: /^Supprimer Changer le joint/ }).click();
+  await expect.poll(async () => { const e = await etat(); return [...Object.keys(e.depenses), ...Object.keys(e.taches)]; }).toEqual([]);
+
+  // Dates d'un propriétaire déjà fermées : supprimées, avec le rappel de les rouvrir.
+  await page.getByRole('tab', { name: 'Propriétaires' }).click();
+  const dates = vue(page).locator('[data-dates]');
+  await expect(dates).toContainText(/2 mars.*5 mars/);
+  await dates.getByRole('button', { name: /^Supprimer/ }).click();
+  await expect(annonce(page)).toContainText(/rouvrez-les sur Airbnb et Booking/i);
+
+  // Une personne ajoutée par erreur.
+  await page.getByRole('tab', { name: 'Réglages' }).click();
+  await vue(page).locator('[data-equipe-liste]').getByRole('button', { name: 'Supprimer Nadia' }).click();
+  await vue(page).locator('[data-equipe-liste]').getByRole('button', { name: /confirmer/ }).click();
+  await expect(vue(page).locator('[data-equipe-liste]')).not.toContainText('Nadia');
+
+  // L'historique : la dernière ligne se défait, et le ménage supprimé revient tel quel.
+  await vue(page).getByText(/^Historique/).click();
+  const ligne = (texte: RegExp) => vue(page).locator('[data-historique] > li').filter({ hasText: texte });
+  await ligne(/Personne supprimée.: Nadia/).getByRole('button', { name: /^Rétablir/ }).click();
+  await expect(vue(page).locator('[data-equipe-liste]')).toContainText('Nadia');
+  await ligne(/Ménage supprimé/).getByRole('button', { name: /^Rétablir/ }).click();
+  await expect.poll(async () => (await etat()).menages[`${A}|2027-01-08`]?.minutes).toBe(60);
+  // Une ligne dépassée par une plus récente n'a plus de bouton.
+  await expect(ligne(/Ménage noté/).last().getByRole('button')).toHaveCount(0);
+  expect(erreurs).toEqual([]);
+  await contexte.close();
+});
+
+test('Théo gère et possède : il passe d’un espace à l’autre sans se reconnecter', async ({ browser, s }) => {
+  const { agir, lien } = await remplir(s);
+  await agir({ ou: 'proprietaires', cle: 'theo', valeur: { nom: 'Théo', email: '', telephone: '', logements: [T, A] } });
+  const { page, contexte } = await entrer(browser, s, s.jetons.theo);
+  await expect(page.getByRole('link', { name: 'Votre espace propriétaire' })).toHaveCount(0);
+  await page.goto(`${s.adresse}/espace#${await lien('proprietaire', 'theo')}`);
+  await page.waitForURL(/\/espace\/proprietaire/);
+  await expect(page.locator('.espace__logements label')).toHaveCount(2);
+  await expect(page.locator('[data-panneau]:visible .cal table').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Espace de gestion' }).click();
+  await page.waitForURL(/\/espace\/gestion/);
+  await expect(page.locator('[data-confirmer] > li')).toHaveCount(2);
+  await page.getByRole('link', { name: 'Votre espace propriétaire' }).click();
+  await page.waitForURL(/\/espace\/proprietaire/);
+  await page.getByRole('button', { name: /Se déconnecter/ }).click();
+  await page.waitForURL(/\/espace$/);
+  await page.goto(`${s.adresse}/espace/gestion`);
+  await page.waitForURL(/\/espace$/);
+  await contexte.close();
 });

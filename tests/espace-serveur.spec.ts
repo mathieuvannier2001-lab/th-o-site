@@ -51,7 +51,7 @@ test('les logements de l’espace sont ceux du site', () => {
 });
 
 test('sans connexion : tout est fermé, y compris avec un faux cookie', async ({ s }) => {
-  const faux = '__Host-ss-espace=equipe-theo.1.99999999999999.abcdefabcdef';
+  const faux = '__Host-ss-espace-equipe=equipe-theo.1.99999999999999.abcdefabcdef';
   for (const cookie of ['', faux]) {
     expect((await s.appeler('GET', 'etat', { cookie })).statut).toBe(401);
     for (const chemin of ['agir', 'acces', 'synchroniser', 'fichier']) expect((await s.appeler('POST', chemin, { cookie })).statut, chemin).toBe(401);
@@ -65,7 +65,7 @@ test('entrée par lien : le bon ouvre, un cookie protégé est posé, rien n’e
   const entree = await s.appeler('POST', 'entrer', { corps: { jeton: s.jetons.theo } });
   expect(entree.statut).toBe(200);
   expect(entree.corps).toEqual({ role: 'equipe' });
-  expect(entree.entetes.get('set-cookie')).toMatch(/^__Host-ss-espace=.*; Path=\/; Max-Age=\d+; HttpOnly; Secure; SameSite=Strict$/);
+  expect(entree.entetes.get('set-cookie')).toMatch(/^__Host-ss-espace-equipe=.*; Path=\/; Max-Age=\d+; HttpOnly; Secure; SameSite=Strict$/);
   const etat = await s.appeler('GET', 'etat', { cookie: entree.cookie });
   expect(etat.statut).toBe(200);
   expect(etat.corps).toMatchObject({ role: 'equipe', qui: 'theo', nom: 'Théo' });
@@ -290,4 +290,29 @@ test('se déconnecter efface le cookie ; espace pas réglé : fermé, jamais ouv
   delete process.env.ESPACE_SECRET;
   expect((await s.appeler('GET', 'etat', { cookie: theo })).statut).toBe(503);
   expect((await s.appeler('POST', 'entrer', { corps: { jeton: s.jetons.theo } })).statut).toBe(503);
+});
+
+test('gérer et posséder : deux espaces ouverts sur le même téléphone, jamais mélangés', async ({ s }) => {
+  const { theo, agir, alix, nadia } = await remplir(s);
+  await agir(theo, { ou: 'proprietaires', cle: 'theo', valeur: { nom: 'Théo', email: '', telephone: '', logements: [T, A] } });
+  const sien = await s.connecter((await s.appeler('POST', 'acces', { cookie: theo, corps: { quoi: 'creer', role: 'proprietaire', qui: 'theo' } })).corps.jeton);
+  const cookie = `${theo}; ${sien}`;
+  const lire = async (espace: string, c = cookie) => (await s.appeler('GET', `etat${espace && `?espace=${espace}`}`, { cookie: c }));
+  expect((await lire('proprietaire')).corps).toMatchObject({ role: 'proprietaire', nom: 'Théo', autres: ['equipe'] });
+  expect((await lire('equipe')).corps).toMatchObject({ role: 'equipe', autres: ['proprietaire'] });
+  expect((await lire('')).corps.role).toBe('equipe');
+  // Le côté propriétaire garde ses droits de propriétaire, même quand la gestion est ouverte à côté.
+  const vue = (await lire('proprietaire')).corps;
+  expect(vue.acces).toBeUndefined();
+  expect(JSON.stringify(vue.etat)).not.toContain('"prestataire":2800');
+  const action = { actions: [{ ou: 'montants', cle: `${T}|2027-01-10`, valeur: 1 }] };
+  expect((await s.appeler('POST', 'agir?espace=proprietaire', { cookie, corps: action })).statut).toBe(422);
+  expect((await s.appeler('POST', 'agir?espace=equipe', { cookie, corps: action })).statut).toBe(200);
+  // Demander un espace qu'on n'a pas n'en ouvre aucun autre pour écrire.
+  expect((await s.appeler('POST', 'agir?espace=equipe', { cookie: sien, corps: action })).statut).toBe(401);
+  expect((await s.appeler('POST', 'agir?espace=proprietaire', { cookie: theo, corps: action })).statut).toBe(401);
+  // Une session rangée sous un autre nom ne vaut rien.
+  for (const c of [alix, nadia, sien]) expect((await lire('equipe', c.replace(/^__Host-ss-espace-\w+/, '__Host-ss-espace-equipe'))).statut).toBe(401);
+  const sortie = await s.appeler('POST', 'sortir', { cookie });
+  expect(sortie.entetes.getSetCookie().map((c) => c.split('=')[0]).sort()).toEqual(['equipe', 'menage', 'proprietaire'].map((r) => `__Host-ss-espace-${r}`));
 });

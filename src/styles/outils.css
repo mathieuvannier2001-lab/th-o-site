@@ -4,6 +4,9 @@
 .espace-attente { margin-bottom: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--bronze); border-radius: var(--rayon); font-size: var(--t-petit); font-weight: 500; }
 .espace-attente[hidden] { display: none; }
 
+.espace-autres a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: var(--t-petit); font-weight: 500; }
+.espace-autres[hidden] { display: none; }
+
 /* Annonce : ce qui vient d'être fait, et le moyen de revenir en arrière. */
 .annonce { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; width: fit-content; max-width: 100%; margin: 1.5rem auto 0; padding: 0.5rem 0.75rem 0.5rem 1.1rem; background: var(--encre); color: var(--chaux); border-radius: var(--rayon); font-size: var(--t-petit); box-shadow: 0 1rem 2rem -1rem rgb(34 29 24 / 0.6); }
 .annonce[hidden] { display: none; }

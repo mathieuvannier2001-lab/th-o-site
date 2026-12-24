@@ -16,10 +16,14 @@ export function brancherProprietaires() {
       : vide('Aucun propriétaire pour l’instant. Ajoutez le premier ci-dessous.'));
     const accords = Object.entries(etat.accords).sort(([, a], [, b]) => Number(Boolean(a.reponse)) - Number(Boolean(b.reponse)));
     zone('accords', accords.length ? html`<ul class="lignes lignes--serrees" role="list" data-accords>${accords.map(([k, a]) => html`<li class="ligne"><p><strong>${a.objet}, ${argent(a.montant)}</strong><span>${c.nom(a.logement)}, ${a.reponse ? `${a.reponse.oui ? 'accepté' : 'refusé'} par ${a.reponse.par}` : `en attente de ${nomsProprietaires(a.logement)}`}</span></p>
-      <button class="gestion__geste" type="button" data-retirer-accord="${k}">${a.reponse ? 'Classer' : 'Retirer'}<span class="sr-only"> ${a.objet}</span></button></li>`)}</ul>` : vide('Aucune demande en attente.'));
+      <button class="gestion__geste" type="button" data-retirer-accord="${k}">Supprimer<span class="sr-only"> ${a.objet}</span></button></li>`)}</ul>` : vide('Aucune demande en attente.'));
+    const dates = Object.entries(etat.demandes).sort(([, a], [, b]) => (a.du < b.du ? 1 : -1)).slice(0, 30);
+    const suite = { attente: 'à fermer sur Airbnb et Booking.com', faite: 'fermées sur Airbnb et Booking.com', refusee: 'refusées' };
+    zone('dates', dates.length ? html`<div class="bloc"><h3>Dates gardées par les propriétaires</h3><ul class="lignes lignes--serrees" role="list" data-dates>${dates.map(([k, d]) => html`<li class="ligne"><p><strong>${c.nom(d.logement)}, du ${jours(d.du, true)} au ${jours(d.au, true)}</strong><span>${d.par ? `Demandées par ${d.par}, ` : ''}${suite[d.etat]}</span></p>
+      <button class="gestion__geste" type="button" data-supprimer-dates="${k}">Supprimer<span class="sr-only"> les dates du ${jours(d.du, true)}</span></button></li>`)}</ul></div>` : html``);
     const docs = Object.entries(etat.documents).sort(([, a], [, b]) => ((a.le ?? '') < (b.le ?? '') ? 1 : -1));
     zone('depots', docs.length ? html`<h3>Documents déposés</h3><ul class="lignes lignes--serrees" role="list" data-documents>${docs.map(([k, d]) => html`<li class="ligne"><p><strong>${d.nom}</strong><span>${c.nom(d.logement)}${d.le ? `, le ${jours(d.le.slice(0, 10), true)}` : ''}</span></p>
-      <div class="gestion__gestes">${!app.source.exemple && html`<a class="gestion__geste" href="/api/espace/fichier/${k}" target="_blank" rel="noopener">Ouvrir<span class="sr-only"> ${d.nom}</span></a>`}<button class="gestion__geste" type="button" data-retirer-document="${k}">Retirer<span class="sr-only"> ${d.nom}</span></button></div></li>`)}</ul>` : html``);
+      <div class="gestion__gestes">${!app.source.exemple && html`<a class="gestion__geste" href="/api/espace/fichier/${k}" target="_blank" rel="noopener">Ouvrir<span class="sr-only"> ${d.nom}</span></a>`}<button class="gestion__geste" type="button" data-retirer-document="${k}">Supprimer<span class="sr-only"> ${d.nom}</span></button></div></li>`)}</ul>` : html``);
     $$('[data-cases-logements]').forEach((f) => { if (!f.childElementCount) f.innerHTML = base.logements.map((l) => `<label class="choix"><input type="checkbox" name="logements" value="${l.id}" ${base.logements.length === 1 ? 'checked' : ''} aria-describedby="pro-logements-erreur" /> ${l.nom}</label>`).join(''); });
   });
 
@@ -57,7 +61,11 @@ export function brancherProprietaires() {
     if (!montant) return erreur('montant', MONTANT_FAUX);
     if (agir({ ou: 'accords', cle: id(), valeur: { logement: v('logement'), objet: v('objet'), montant } }, `Demande enregistrée : ${v('objet')}, ${argent(montant)}. ${nomsProprietaires(v('logement'))} peut répondre dans son espace.`)) form.reset();
   });
-  surClic('retirer-accord', (k) => agir({ ou: 'accords', cle: k, valeur: null }, 'Demande retirée.'));
+  surClic('retirer-accord', (k) => agir({ ou: 'accords', cle: k, valeur: null }, 'Demande supprimée.'));
+  surClic('supprimer-dates', (k) => {
+    const d = app.vue.etat.demandes[k];
+    agir({ ou: 'demandes', cle: k, valeur: null }, d.etat === 'faite' && d.au >= app.vue.aujourdhui ? 'Dates supprimées. Pour les relouer, rouvrez-les sur Airbnb et Booking.com.' : 'Dates supprimées.');
+  });
   formulaire('depot', async ({ v, form, bouton }) => {
     const f = form.querySelector<HTMLInputElement>('input[type=file]')!.files![0];
     const vue = await demander(bouton, async () => app.source.deposer(await alleger(f), 'document', v('logement')));
@@ -66,5 +74,5 @@ export function brancherProprietaires() {
     annoncer(`${f.name} est ajouté.${app.source.exemple ? ' Dans cet exemple, le fichier reste sur votre appareil.' : ' Le propriétaire le voit dans son espace.'}`);
     form.reset();
   });
-  surClic('retirer-document', (k, b) => { if (confirmer(b)) agir({ ou: 'documents', cle: k, valeur: null }, 'Document retiré, et fichier effacé.', { annulable: false }); });
+  surClic('retirer-document', (k, b) => { if (confirmer(b)) agir({ ou: 'documents', cle: k, valeur: null }, 'Document supprimé, et fichier effacé.', { annulable: false }); });
 }

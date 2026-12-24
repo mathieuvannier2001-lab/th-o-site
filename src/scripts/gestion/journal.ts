@@ -1,8 +1,7 @@
 // Onglet « Ménages » : les heures de chacun, la liste du mois à corriger, et le planning à envoyer.
 import { duree } from '../../lib/bilan';
 import { ajouter } from '../../lib/calendrier';
-import { sejoursRetenus } from '../../lib/gestion';
-
+import { cleMois, sejoursRetenus } from '../../lib/gestion';
 import { html } from '../gabarit';
 import { argent, leJour, majuscule, nomMois } from '../gestion-documents';
 import { correction, pastilles, saisieMenage } from './menages';
@@ -32,10 +31,10 @@ export const ligneFait = (m: ReturnType<typeof menagesFaits>[number], i: number)
   <p><strong>${m.titre}</strong><span>${m.fait.aucun ? 'Pas de ménage' : `${duree(m.fait.minutes)}${m.fait.qui.length > 1 ? ' chacun' : ''}, ${enListe(m.fait.qui.map(app.c.nomDe))}`}, ${m.detail}</span></p>
   ${m.cle === correction.cle && m.sejour ? html`${saisieMenage(m.sejour, `c${i}`, m.fait)}<div class="menage__plus"><button class="lien-geste" type="button" data-corriger="">Ne rien changer</button></div>`
     : !m.fige && html`<div class="gestion__gestes">${m.sejour && html`<button class="gestion__geste" type="button" id="corriger-${m.cle}" data-corriger="${m.cle}">Corriger<span class="sr-only"> ${m.titre}, ${m.detail}</span></button>`}
-      <button class="gestion__geste" type="button" data-retirer-menage="${m.sejour ? 'menages' : 'hors'} ${m.cle}">Retirer<span class="sr-only"> ${m.titre}, ${m.detail}</span></button></div>`}</li>`;
+      <button class="gestion__geste" type="button" data-retirer-menage="${m.sejour ? 'menages' : 'hors'} ${m.cle}">Supprimer<span class="sr-only"> le ménage, ${m.titre}, ${m.detail}</span></button></div>`}</li>`;
 export function brancherCorrections() {
   surClic('corriger', (cle, b) => { correction.cle = cle || null; rendre(); (cle ? document.querySelector<HTMLElement>(`[data-sejour="${CSS.escape(cle)}"] input, [data-sejour="${CSS.escape(cle)}"] .duree`) : b)?.focus(); });
-  surClic('retirer-menage', (v) => { const [ou, cle] = v.split(' '); agir({ ou: ou as 'menages' | 'hors', cle, valeur: null }, 'Ménage retiré.'); });
+  surClic('retirer-menage', (v) => { const [ou, cle] = v.split(' '); agir({ ou: ou as 'menages' | 'hors', cle, valeur: null }, 'Ménage supprimé.'); });
 }
 
 export function brancherJournal() {
@@ -50,7 +49,7 @@ export function brancherJournal() {
 
     const fermes = c.feuilles([vue.heures]).filter((f) => f.valide);
     const faits = menagesFaits([vue.heures]);
-    zone('menages-mois', faits.length ? html`<ul class="lignes" role="list" data-menages-mois>${faits.map(ligneFait)}</ul>${fermes.length > 0 && html`<p class="gestion__note">${enListe(fermes.map((f) => c.nom(f.logement)))} : ce mois est validé. Pour corriger un ménage, rouvrez-le dans « Le mois ».</p>`}` : vide('Les ménages notés dans « À faire » s’ajoutent ici.'));
+    zone('menages-mois', faits.length ? html`<ul class="lignes" role="list" data-menages-mois>${faits.map(ligneFait)}</ul>${fermes.length > 0 && html`<p class="gestion__note">${enListe(fermes.map((f) => c.nom(f.logement)))} : ce mois est validé. Pour corriger ou supprimer un ménage, rouvrez-le.</p><div class="gestion__gestes">${fermes.map((f) => html`<button class="gestion__geste" type="button" data-rouvrir-mois="${cleMois(f.logement, f.mois)}">Rouvrir ${nomMois(f.mois)}, ${c.nom(f.logement)}</button>`)}</div>`}` : vide('Les ménages notés dans « À faire » s’ajoutent ici.'));
     const ecartes = Object.keys(etat.ecartes).filter((k) => etat.sejours[k]).map((k) => ({ k, ...etat.sejours[k] }));
     zone('ecartes', ecartes.length ? html`<div class="bloc"><h3>Dates retirées des séjours</h3><ul class="lignes lignes--serrees" role="list">${ecartes.map((s) => html`<li class="ligne"><p><strong>${c.nom(s.logement)}</strong><span>Du ${jours(s.arrivee)} au ${jours(s.depart)}, ${s.plateforme}</span></p><button class="gestion__geste" type="button" data-remettre="${s.k}">C’était bien un séjour</button></li>`)}</ul></div>` : html``);
 
@@ -64,6 +63,7 @@ export function brancherJournal() {
     if (hors && hors.dataset.cles !== cles) { zone('hors-qui', pastilles('qui', 'hors', [app.vue.qui].filter((q) => q in etat.equipe), 'Fait par', '')); hors.dataset.cles = cles; }
   });
   brancherCorrections();
+  surClic('rouvrir-mois', (cle) => agir({ ou: 'valides', cle, valeur: null }, `${majuscule(nomMois(cle.split('|')[1]))} est rouvert : vous pouvez corriger.`));
   surClic('remettre', (cle) => agir({ ou: 'ecartes', cle, valeur: null }, 'Séjour remis.'));
   surClic('copier-planning', () => void copier(planning(), 'Planning'));
   formulaire('hors', ({ v, tous, form }) => {

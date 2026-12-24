@@ -148,7 +148,76 @@ test('un refus dans un lot annule tout le lot', () => {
 
 test('chaque changement laisse une ligne lisible dans l’historique, sans grossir sans fin', () => {
   let etat = agir(theo, { ou: 'menages', cle: 's2', valeur: { qui: ['theo'], minutes: 75 } }).etat;
-  expect(etat.historique[0]).toEqual({ le: theo.maintenant, par: 'Théo', texte: 'Ménage noté : Appartement Travertin, 1 h 15' });
+  expect(etat.historique[0]).toMatchObject({ le: theo.maintenant, par: 'Théo', texte: 'Ménage noté : Appartement Travertin, 1 h 15' });
   for (let i = 0; i < 150; i++) etat = agir(theo, { ou: 'montants', cle: 's2', valeur: i }, etat).etat;
   expect(etat.historique.length).toBeLessThanOrEqual(100);
+});
+
+const annuler = (etat: Etat, cible: string, c = theo) => appliquer(etat, [{ ou: 'historique', cle: cible, valeur: etat.historique.find((h) => h.cible === cible)?.texte ?? '' }], c);
+
+test('historique : chaque saisie se supprime, une suppression se rétablit, une correction se défait', () => {
+  const note = agir(theo, { ou: 'menages', cle: 's2', valeur: { qui: ['nadia'], minutes: 75 } }).etat;
+  expect(note.historique[0]).toMatchObject({ cible: 'menages|s2', retour: { geste: 'supprimer' } });
+  const efface = annuler(note, 'menages|s2');
+  expect(efface.etat.menages).toEqual({});
+  expect(efface.etat.historique[0]).toMatchObject({ texte: 'Ménage supprimé : Appartement Travertin', retour: { geste: 'retablir' } });
+  // Rétabli tel quel : la date et la signature d'origine ne sont pas réécrites.
+  const plusTard = { ...theo, nom: 'Kevin', qui: 'theo', maintenant: '2027-02-10T18:00:00.000Z' };
+  expect(annuler(efface.etat, 'menages|s2', plusTard).etat.menages.s2).toEqual(note.menages.s2);
+  // Le bouton « Annuler » de l'annonce marche aussi après une suppression par l'historique.
+  expect(appliquer(efface.etat, efface.inverses, theo).etat.menages.s2).toEqual(note.menages.s2);
+  const corrige = agir(theo, { ou: 'menages', cle: 's2', valeur: { qui: ['nadia'], minutes: 90 } }, note).etat;
+  expect(corrige.historique[0].retour!.geste).toBe('revenir');
+  expect(annuler(corrige, 'menages|s2').etat.menages.s2.minutes).toBe(75);
+  // Tarif, réglage, réponse d'un propriétaire : pareil.
+  const tva = agir(theo, { ou: 'reglages', cle: 'tva', valeur: true }).etat;
+  expect(annuler(tva, 'reglages|tva').etat.tva).toBe(false);
+  const accord = agir(theo, { ou: 'accords', cle: 'x', valeur: { logement: T, objet: 'Matelas', montant: 24900 } }).etat;
+  const repondu = agir(alix, { ou: 'accords', cle: 'x', valeur: { oui: true } }, accord).etat;
+  const sans = agir(theo, { ou: 'accords', cle: 'x', valeur: null }, repondu).etat;
+  expect(annuler(sans, 'accords|x').etat.accords.x.reponse, 'la réponse reste celle d’Alix').toMatchObject({ oui: true, par: 'Alix' });
+});
+
+test('historique : ni mois validé, ni ligne dépassée, ni autre rôle', () => {
+  const plein = agir(theo, [{ ou: 'menages', cle: 's1', valeur: { qui: ['theo'], minutes: 90 } }, { ou: 'montants', cle: 's1', valeur: 24550 }, { ou: 'valides', cle: `${T}|2027-01`, valeur: true }]).etat;
+  for (const cible of ['menages|s1', 'montants|s1']) expect(() => annuler(plein, cible)).toThrow(/déjà validé/i);
+  const rouvert = annuler(plein, `valides|${T}|2027-01`).etat;
+  expect(rouvert.valides).toEqual({});
+  expect(annuler(rouvert, 'montants|s1').etat.montants).toEqual({});
+  refuse(theo, { ou: 'historique', cle: 'menages|s1', valeur: 'Autre chose' }, /changé entre-temps/i, rouvert);
+  refuse(theo, { ou: 'historique', cle: 'menages|inconnu', valeur: '' }, /changé entre-temps/i, rouvert);
+  for (const c of [nadia, alix]) refuse(c, { ou: 'historique', cle: 'menages|s1', valeur: 'Ménage noté : Appartement Travertin, 1 h 30' }, /réservée/i, rouvert);
+});
+
+test('tout ce que l’équipe pose peut être supprimé ; une personne avec des heures, non', () => {
+  const tarif = { depuis: '2026-12', commission: 2000, menage: 5000 };
+  const poses: Action[] = [
+    { ou: 'equipe', cle: 'zoe', valeur: { nom: 'Zoé', role: 'menage', taux: [] } },
+    { ou: 'proprietaires', cle: 'p', valeur: { nom: 'Pat', email: '', telephone: '', logements: [A] } },
+    { ou: 'logements', cle: A, valeur: { dureeMenage: 60, dureeAccueil: 0, consignes: '', tarifs: [tarif] } },
+    { ou: 'communs', cle: 'c', valeur: { libelle: 'Banque', compte: '627000', ttc: 900 } },
+    { ou: 'sejours', cle: 'm', valeur: { logement: A, arrivee: '2027-02-01', depart: '2027-02-03', plateforme: 'Autre' } },
+    { ou: 'ecartes', cle: 's2', valeur: true },
+    { ou: 'menages', cle: 's1', valeur: { qui: ['theo'], minutes: 60 } },
+    { ou: 'hors', cle: 'h', valeur: { logement: T, date: '2027-02-02', libelle: 'Vitres', facture: true, qui: ['theo'], minutes: 60 } },
+    { ou: 'chronos', cle: 's1', valeur: { qui: 'theo' } },
+    { ou: 'montants', cle: 's1', valeur: 1000 },
+    { ou: 'depenses', cle: 'd', valeur: { logement: T, date: '2027-02-02', libelle: 'Lampe', ttc: 1200, tva: true, refacturee: true } },
+    { ou: 'temps', cle: 't', valeur: { logement: T, date: '2027-02-02', quoi: 'entretien', detail: '', minutes: 30, qui: 'theo' } },
+    { ou: 'taches', cle: 'k', valeur: { logement: T, texte: 'Ampoule', fait: true } },
+    { ou: 'accords', cle: 'x', valeur: { logement: T, objet: 'Matelas', montant: 100 } },
+  ];
+  const avant = depart();
+  for (const a of poses) {
+    const { etat } = agir(theo, a, avant);
+    const { historique: _, ...reste } = agir(theo, { ...a, valeur: null }, etat).etat;
+    const { historique: __, ...neuf } = avant;
+    expect(reste, a.ou).toEqual(neuf);
+    expect(annuler(etat, `${a.ou}|${a.cle}`).etat[a.ou as 'temps'], `${a.ou}, par l’historique`).toEqual(avant[a.ou as 'temps']);
+  }
+  const faite = { ...depart(), demandes: { q: { logement: T, du: '2027-03-01', au: '2027-03-04', note: '', etat: 'faite' as const, par: 'Alix' } } };
+  expect(agir(theo, { ou: 'demandes', cle: 'q', valeur: null }, faite).etat.demandes).toEqual({});
+  const occupee = agir(theo, { ou: 'menages', cle: 's1', valeur: { qui: ['nadia'], minutes: 60 } }).etat;
+  refuse(theo, { ou: 'equipe', cle: 'nadia', valeur: null }, /des heures/i, occupee);
+  refuse(theo, { ou: 'equipe', cle: 'theo', valeur: null }, /votre propre accès/i);
 });

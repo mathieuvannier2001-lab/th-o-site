@@ -63,8 +63,10 @@ export type Etat = {
   /** Dernier relevé des calendriers, par logement. */
   releves: Record<string, { le: string; muets: string[] }>;
   /** Qui a fait quoi, le plus récent d'abord. */
-  historique: { le: string; par: string; texte: string }[];
+  historique: Ligne[];
 };
+/** `retour` : ce qu'il y avait avant, pour défaire la dernière saisie faite au même endroit (`cible`). */
+export type Ligne = { le: string; par: string; texte: string; cible?: string; retour?: { avant: unknown; geste: 'supprimer' | 'retablir' | 'revenir' } };
 
 export const etatVide = (debut: string): Etat => ({
   tva: false, debut, logements: {}, equipe: {}, communs: {}, proprietaires: {}, sejours: {}, ecartes: {}, menages: {}, hors: {}, chronos: {},

@@ -5,7 +5,9 @@ import { changerDocument, lireDocument, type Acces } from './magasin';
 import { horloge } from './horloge';
 import type { Role } from '../lib/actions';
 
-const COOKIE = '__Host-ss-espace';
+/** Un cookie par espace : Théo gère et possède, ses deux espaces restent ouverts sur le même téléphone sans se mélanger. */
+const ROLES: Role[] = ['equipe', 'proprietaire', 'menage'];
+const nomCookie = (role: Role) => `__Host-ss-espace-${role}`;
 const JOUR = 86_400_000;
 export const DUREE_LIEN = 14;
 const DUREE_SESSION = 90;
@@ -25,9 +27,9 @@ const liensDeDepart = () => (process.env.ESPACE_ACTIVATION ?? '').split(/\s+/).f
 const session = (cle: string, a: Acces) => {
   const fin = horloge.maintenant().getTime() + DUREE_SESSION * JOUR;
   const corps = `${cle}.${a.version}.${fin}`;
-  return `${COOKIE}=${corps}.${signer(`session.${corps}`)}; Path=/; Max-Age=${DUREE_SESSION * 86_400}; HttpOnly; Secure; SameSite=Strict`;
+  return `${nomCookie(a.role)}=${corps}.${signer(`session.${corps}`)}; Path=/; Max-Age=${DUREE_SESSION * 86_400}; HttpOnly; Secure; SameSite=Strict`;
 };
-export const oublier = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
+export const oublier = ROLES.map((role) => `${nomCookie(role)}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`);
 
 /** Échange le jeton d'un lien contre une session. null : lien inconnu, expiré ou remplacé. */
 export async function entrer(jeton: unknown): Promise<{ acces: Acces; cookie: string } | null> {
@@ -49,17 +51,24 @@ export async function entrer(jeton: unknown): Promise<{ acces: Acces; cookie: st
   return retour && { acces: retour.a, cookie: session(retour.cle, retour.a) };
 }
 
-/** Qui fait cette demande ? L'accès est relu à chaque fois : le couper agit tout de suite. */
-export async function reconnaitre(requete: Request): Promise<{ cle: string; acces: Acces; renouveler?: string } | null> {
-  const valeur = (requete.headers.get('cookie') ?? '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
-  const m = valeur?.match(/^([a-z0-9-]+)\.(\d+)\.(\d+)\.([\w-]+)$/);
-  if (!m || !pareil(m[4], signer(`session.${m[1]}.${m[2]}.${m[3]}`))) return null;
-  const reste = Number(m[3]) - horloge.maintenant().getTime();
-  if (reste <= 0) return null;
+export type Reconnu = { cle: string; acces: Acces; renouveler?: string };
+/** Qui fait cette demande ? Une réponse par espace ouvert sur l'appareil. L'accès est relu à chaque fois : le couper agit tout de suite. */
+export async function reconnaitre(requete: Request): Promise<Reconnu[]> {
+  const cookies = (requete.headers.get('cookie') ?? '').split(/;\s*/);
+  const signes = ROLES.flatMap((role) => {
+    const valeur = cookies.find((c) => c.startsWith(`${nomCookie(role)}=`))?.slice(nomCookie(role).length + 1);
+    const m = valeur?.match(/^([a-z0-9-]+)\.(\d+)\.(\d+)\.([\w-]+)$/);
+    if (!m || !pareil(m[4], signer(`session.${m[1]}.${m[2]}.${m[3]}`))) return [];
+    const reste = Number(m[3]) - horloge.maintenant().getTime();
+    return reste > 0 ? [{ role, cle: m[1], version: m[2], reste }] : [];
+  });
+  if (!signes.length) return [];
   const { valeur: tous } = await lireDocument('acces');
-  const acces = Object.hasOwn(tous, m[1]) ? tous[m[1]] : undefined;
-  if (!acces || acces.coupe || String(acces.version) !== m[2]) return null;
-  return { cle: m[1], acces, ...(reste < (DUREE_SESSION - 15) * JOUR && { renouveler: session(m[1], acces) }) };
+  return signes.flatMap(({ role, cle, version, reste }) => {
+    const acces = Object.hasOwn(tous, cle) ? tous[cle] : undefined;
+    if (!acces || acces.role !== role || acces.coupe || String(acces.version) !== version) return [];
+    return [{ cle, acces, ...(reste < (DUREE_SESSION - 15) * JOUR && { renouveler: session(cle, acces) }) }];
+  });
 }
 
 /** Nouveau lien pour quelqu'un : le précédent ne marche plus, ses appareils déjà connectés le restent. */
