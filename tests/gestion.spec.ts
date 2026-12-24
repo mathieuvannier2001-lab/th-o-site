@@ -210,9 +210,36 @@ test('ménage à deux, à l’heure ou au forfait : heures et coûts justes', ()
   expect(f.minutes.menage).toBe(260);
   expect(f.minutes.equipe).toBe(100);
   expect(c.heures(['2027-01'])).toEqual([
-    { qui: 'theo', nom: 'Théo', menages: 1, minutes: 100, du: null }, { qui: 'nadia', nom: 'Nadia', menages: 1, minutes: 100, du: 2500 }, { qui: 'lou', nom: 'Lou', menages: 1, minutes: 60, du: 2800 },
+    { qui: 'theo', nom: 'Théo', menages: 1, minutes: 100, du: null, sansPrix: 0 }, { qui: 'nadia', nom: 'Nadia', menages: 1, minutes: 100, du: 2500, sansPrix: 0 }, { qui: 'lou', nom: 'Lou', menages: 1, minutes: 60, du: 2800, sansPrix: 0 },
   ]);
   expect(f.pieces.map((p) => [p.fournisseur, p.ttc])).toEqual([['Nadia', 2500], ['Lou', 2800]]);
+});
+
+test('prix propre à un ménage : à l’heure ou au ménage, il remplace l’habituel, et lui seul', () => {
+  const regle = { dureeMenage: 90, dureeAccueil: 0, consignes: '', tarifs: [{ depuis: '2026-12', commission: 2000, menage: 5000, prestataire: 2800, linge: null, accueil: null, route: null }] };
+  const c = vrai((e) => {
+    e.logements[T] = regle;
+    e.menages = {
+      a: { qui: ['nadia', 'lou'], minutes: 100, prix: { nadia: { mode: 'heure', montant: 2100 } } }, // 35 € au lieu de 25 € ; Lou garde le prix du logement
+      b: { qui: ['nadia'], minutes: 60 }, // retour à 15 € de l'heure
+      c: { qui: ['lou'], minutes: 60 },
+    };
+    e.hors.h = { logement: T, date: '2027-01-20', libelle: 'Vitres', facture: false, qui: ['lou'], minutes: 120, prix: { lou: { mode: 'forfait', montant: 9050 } } };
+  });
+  const f = c.feuille(T, '2027-01');
+  expect(f.sejours.map((s) => s.cout)).toEqual([3500 + 2800, 1500]);
+  expect(f.autres.map((x) => x.cout)).toEqual([9050]);
+  expect(f.dus).toEqual({ nadia: 5000, lou: 11850 });
+  expect(f.couts).toBe(16850);
+  expect(f.pieces.map((p) => [p.fournisseur, p.compte, p.ttc])).toEqual([['Nadia', '611000', 5000], ['Lou', '611000', 11850]]);
+  expect(c.prixDe(f.sejours[0].fait!, T, '2027-01')).toEqual([{ qui: 'nadia', ttc: 3500, propre: true }, { qui: 'lou', ttc: 2800, propre: false }]);
+});
+
+test('ménage payé sans aucun prix : compté à zéro, et signalé', () => {
+  const c = vrai((e) => { e.menages = { a: { qui: ['lou'], minutes: 60 }, b: { qui: ['lou'], minutes: 60, prix: { lou: { mode: 'forfait', montant: 4000 } } } }; });
+  expect(c.heures(['2027-01'])).toEqual([{ qui: 'lou', nom: 'Lou', menages: 2, minutes: 120, du: 4000, sansPrix: 1 }]);
+  const lignes = suiviTemps(c, ['2027-01']);
+  expect(lignes.map((l) => l['À payer'])).toEqual(['à régler', 4000]);
 });
 
 test('pas de ménage après un séjour : confirmé, ni facturé ni compté', () => {

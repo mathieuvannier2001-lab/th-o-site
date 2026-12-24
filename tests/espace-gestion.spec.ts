@@ -71,7 +71,7 @@ test('sans personne de choisi, le ménage n’est pas noté et l’écran dit po
   await expect(vue(page).locator('[data-confirmer] > li')).toHaveCount(2);
 });
 
-test('heures précises, chrono, pas de ménage, et ce qui n’était pas un séjour', async ({ page }) => {
+test('heures précises, pas de ménage, et ce qui n’était pas un séjour', async ({ page }) => {
   await ouvrir(page);
   const cartes = vue(page).locator('[data-confirmer] > li');
   const carte = cartes.first();
@@ -84,13 +84,9 @@ test('heures précises, chrono, pas de ménage, et ce qui n’était pas un séj
   await carte.getByRole('button', { name: 'Noter ces heures' }).click();
   await expect(page.locator('[data-annonce]')).toContainText(/1.h.45/);
   await page.locator('[data-annonce]').getByRole('button', { name: 'Annuler' }).click();
-  // Le chrono continue page fermée.
-  await cartes.first().getByRole('button', { name: /^Je commence/ }).click();
-  await expect(cartes.first()).toContainText(/a commencé à 11.h.00/);
-  await page.clock.setFixedTime(new Date('2027-01-13T11:22:00Z'));
-  await page.reload();
-  await cartes.first().getByRole('button', { name: /^C’est fini/ }).click();
-  await expect(page.locator('[data-annonce]')).toContainText(/1.h.20/);
+  await expect(cartes).toHaveCount(2);
+  await expect(vue(page)).not.toContainText(/je commence|chrono/i);
+  await cartes.first().locator('.duree').first().click();
   await expect(cartes).toHaveCount(1);
   await cartes.first().getByRole('button', { name: /^Ce n’était pas/ }).click();
   await expect(cartes).toHaveCount(0);
@@ -150,8 +146,8 @@ test('réglages : équipe, frais communs, et rien qui parte tout seul', async ({
   page.on('request', (r) => { if (r.method() !== 'GET') envois.push(r.url()); });
   await ouvrir(page, `${GESTION}#reglages`);
   const personne = vue(page).getByRole('form', { name: 'Ajouter une personne' });
-  await personne.getByLabel('Prénom').fill('Nadia');
-  await personne.getByLabel(/^Payée à l’heure/).fill('14,50');
+  await personne.getByLabel('Nom ou prénom').fill('Nadia');
+  await personne.getByLabel(/^Prix de l’heure/).fill('14,50');
   await personne.getByRole('button', { name: 'Ajouter à l’équipe' }).click();
   await expect(vue(page).locator('[data-equipe-liste]')).toContainText(/Nadia.*14,50/s);
   await vue(page).getByRole('button', { name: 'Créer son lien pour Nadia' }).click();

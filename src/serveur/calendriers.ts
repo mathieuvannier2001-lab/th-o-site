@@ -25,7 +25,7 @@ export async function synchroniser() {
     const raconter = (texte: string) => etat.historique.unshift({ le: maintenant.toISOString(), par: 'Calendriers', texte });
     for (const { id, flux, muets, relie } of lus) {
       if (!relie) continue;
-      const gardes = new Set([etat.menages, etat.montants, etat.chronos, etat.ecartes].flatMap(Object.keys));
+      const gardes = new Set([etat.menages, etat.montants, etat.ecartes].flatMap(Object.keys));
       const siennes = Object.values(etat.demandes).filter((d) => d.logement === id && d.etat === 'faite');
       const suite = rapprocher(id, etat.sejours, flux, aujourdhui, gardes, siennes);
       const nom = baseReelle.logements.find((l) => l.id === id)!.nom;

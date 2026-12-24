@@ -218,7 +218,7 @@ test('la personne au ménage : ses cartes, ses consignes, ses heures, et aucun m
   await expect(main.locator('[data-confirmer] > li')).toHaveCount(2);
   await expect(main).toContainText('Relever les stores.');
   await expect(main).toContainText('Racheter des ampoules');
-  await expect(main).not.toContainText(/€|Airbnb|Booking|commission|marge/i);
+  await expect(main).not.toContainText(/€|Airbnb|Booking|commission|marge|prix|prestataire|je commence/i);
   await main.locator('[data-confirmer] > li').filter({ hasText: 'Appartement Travertin' }).getByRole('button', { name: /^1.h.45/ }).click();
   await expect(annonce(page)).toContainText(/1.h.45/);
   await expect(main.locator('[data-mes-menages]')).toContainText(/Appartement Travertin.*1.h.45/s);
@@ -229,6 +229,77 @@ test('la personne au ménage : ses cartes, ses consignes, ses heures, et aucun m
   await main.getByRole('button', { name: 'Envoyer à Théo et Kevin' }).click();
   await expect(main.locator('[data-taches]')).toContainText('Verre cassé');
   expect(erreurs).toEqual([]);
+});
+
+test('un prestataire, et son prix pour ce ménage-là : ajouté sur la carte, fixé, corrigé, compté', async ({ browser, s }) => {
+  const { theo } = await remplir(s);
+  const etat = async () => (await s.appeler('GET', 'etat', { cookie: theo })).corps.etat;
+  const { page, contexte, erreurs } = await entrer(browser, s, s.jetons.theo);
+  const cartes = vue(page).locator('[data-confirmer] > li');
+  const carte = cartes.filter({ hasText: 'Appartement Travertin' });
+  await expect(carte.getByRole('group', { name: /^Prix/ }), 'Théo ne coûte rien').toHaveCount(0);
+
+  // Ajouté sans quitter la carte, et choisi tout seul à la place de Théo.
+  await carte.getByRole('button', { name: /^Ajouter un prestataire/ }).click();
+  await carte.getByLabel('Nom du prestataire').press('Enter');
+  await expect(carte).toContainText('Écrivez un prénom, un nom ou une société.');
+  // Ajouté par erreur : annulé, la carte repropose Théo et se note encore.
+  await carte.getByLabel('Nom du prestataire').fill('Erreur');
+  await carte.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await annonce(page).getByRole('button', { name: 'Annuler' }).click();
+  await expect(carte.getByRole('checkbox', { name: 'Erreur' })).toHaveCount(0);
+  await expect(carte.getByRole('checkbox', { name: 'Théo' })).toBeChecked();
+  await carte.getByRole('button', { name: /^Ajouter un prestataire/ }).click();
+  await carte.getByLabel('Nom du prestataire').fill('Azur Propreté');
+  await carte.getByLabel('Nom du prestataire').press('Enter');
+  await expect(carte.getByRole('checkbox', { name: 'Azur Propreté' })).toBeChecked();
+  await expect(carte.getByRole('checkbox', { name: 'Théo' })).not.toBeChecked();
+
+  // Le prix habituel d'abord ; un autre pour cette fois, à l'heure ou au ménage.
+  const prix = carte.getByRole('group', { name: 'Prix d’Azur Propreté pour ce ménage' });
+  await expect(prix.getByRole('radio', { name: /^Habituel.*28,00.€/ })).toBeChecked();
+  await prix.getByRole('radio', { name: 'Prix fixe' }).check();
+  await prix.getByLabel('Prix de ce ménage').fill('quarante');
+  await carte.getByRole('button', { name: /^1.h.30/ }).click();
+  await expect(prix).toContainText(/par exemple 45/);
+  await expect(cartes, 'pas noté avec un prix illisible').toHaveCount(2);
+  await prix.getByLabel('Prix de ce ménage').fill('62,50');
+  const boite = new AxeBuilder({ page }).include('[data-confirmer]');
+  expect((await boite.analyze()).violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target).join()}`)).toEqual([]);
+  await carte.getByRole('button', { name: /^1.h.30/ }).click();
+  await expect(annonce(page)).toContainText(/Azur Propreté, 1.h.30, 62,50.€/);
+  const seul = async () => Object.values((await etat()).menages as Record<string, { qui: string[]; prix?: object }>)[0];
+  await expect.poll(async () => (await seul())?.prix && Object.values((await seul()).prix!)).toEqual([{ mode: 'forfait', montant: 6250 }]);
+
+  // Corrigé après coup, sans retoucher le temps passé.
+  await page.getByRole('tab', { name: 'Ménages' }).click();
+  const ligne = vue(page).locator('[data-menages-mois] > li').first();
+  await expect(ligne).toContainText(/Azur Propreté.*62,50.€/s);
+  await ligne.getByRole('button', { name: /^Corriger/ }).click();
+  await expect(ligne.getByLabel('Prix de ce ménage')).toHaveValue('62,50');
+  await ligne.getByRole('radio', { name: 'À l’heure' }).check();
+  await ligne.getByLabel('Prix de l’heure').fill('20');
+  await ligne.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(ligne).toContainText(/30,00.€.*20,00.€ de l’heure/s);
+  await expect(vue(page).locator('[data-heures-mois]')).toContainText(/Azur Propreté.*1.h.30.*30,00.€/s);
+
+  // Un ménage hors séjour a son prix lui aussi.
+  const hors = vue(page).getByRole('form', { name: 'Ajouter un ménage hors séjour' });
+  await hors.getByRole('checkbox', { name: 'Théo' }).uncheck();
+  await hors.getByRole('checkbox', { name: 'Nadia' }).check();
+  await expect(hors.getByRole('radio', { name: /^Habituel.*17,00.€ de l’heure/ })).toBeChecked();
+  await hors.getByRole('radio', { name: 'Prix fixe' }).check();
+  await hors.getByRole('button', { name: 'Noter ce ménage' }).click();
+  await expect(hors).toContainText(/par exemple 45/);
+  await hors.getByLabel('Prix de ce ménage').fill('90');
+  await hors.getByRole('button', { name: 'Noter ce ménage' }).click();
+  await expect(annonce(page)).toContainText(/Nadia, 2.h, 90,00.€/);
+  await expect(vue(page).locator('[data-heures-mois]')).toContainText(/Nadia.*2.h.*90,00.€/s);
+  await expect(hors.getByLabel('Prix de ce ménage'), 'le prix ne sert qu’une fois').toHaveCount(0);
+  expect(Object.values((await etat()).hors as Record<string, { prix: object }>)[0].prix).toEqual({ nadia: { mode: 'forfait', montant: 9000 } });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(erreurs).toEqual([]);
+  await contexte.close();
 });
 
 test('chacun son écran : une page qui n’est pas la sienne ramène chez soi, et un accès coupé ferme tout', async ({ browser, s }) => {

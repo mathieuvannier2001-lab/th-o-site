@@ -1,6 +1,6 @@
 // Ce que chacun a le droit d'écrire, et ce qui est refusé : même règle sur le serveur et dans la page.
 import { expect, test } from '@playwright/test';
-import { appliquer, Refus, type Action, type Contexte } from '../src/lib/actions';
+import { appliquer, defaisables, Refus, type Action, type Contexte } from '../src/lib/actions';
 import { baseGestion } from '../src/data/exemple-gestion';
 import { etatVide, type Etat } from '../src/lib/gestion';
 
@@ -47,12 +47,34 @@ test('ménage : les saisies impossibles sont refusées avec une phrase claire', 
   expect(agir(theo, { ou: 'menages', cle: 's2', valeur: { aucun: true } }).etat.menages.s2).toMatchObject({ qui: [], minutes: 0, aucun: true });
 });
 
-test('chrono : part de maintenant, ou de l’heure notée sans réseau, jamais du futur ni d’avant-hier', () => {
-  const debut = (v?: string) => agir(theo, { ou: 'chronos', cle: 's2', valeur: { qui: 'theo', debut: v } }).etat.chronos.s2.debut;
-  expect(debut()).toBe(theo.maintenant);
-  expect(debut('2027-02-10T08:12:00.000Z')).toBe('2027-02-10T08:12:00.000Z');
-  for (const faux of ['2027-02-10T10:00:00Z', '2027-02-08T08:00:00Z', 'hier']) expect(debut(faux)).toBe(theo.maintenant);
-  expect(agir(nadia, { ou: 'chronos', cle: 's2', valeur: { qui: 'lou' } }).etat.chronos.s2.qui).toBe('nadia');
+test('prix d’un ménage : fixé pour cette fois, pour une personne payée, et corrigé ensuite', () => {
+  const noter = (c: Contexte, prix: unknown, etat = depart(), qui = ['theo', 'nadia']) => agir(c, { ou: 'menages', cle: 's2', valeur: { qui, minutes: 75, prix } }, etat).etat;
+  const pose = noter(theo, { nadia: { mode: 'forfait', montant: 4500 } });
+  expect(pose.menages.s2).toMatchObject({ qui: ['theo', 'nadia'], prix: { nadia: { mode: 'forfait', montant: 4500 } } });
+  expect(noter(theo, { nadia: { mode: 'heure', montant: 1850 } }, pose).menages.s2.prix).toEqual({ nadia: { mode: 'heure', montant: 1850 } });
+  expect(noter(theo, undefined, pose).menages.s2, 'retour au prix habituel').not.toHaveProperty('prix');
+  // Un associé ne coûte rien, et un prix sans la personne n'a pas de sens : rien n'est gardé.
+  expect(noter(theo, { theo: { mode: 'forfait', montant: 4500 }, lou: { mode: 'heure', montant: 1500 } }).menages.s2).not.toHaveProperty('prix');
+  for (const faux of [{ mode: 'forfait', montant: -1 }, { mode: 'forfait', montant: 12.5 }, { mode: 'forfait', montant: '45' }, { mode: 'heure', montant: 20_001 }, { mode: 'jour', montant: 100 }, { mode: 'heure' }, 45]) {
+    refuse(theo, { ou: 'menages', cle: 's2', valeur: { qui: ['nadia'], minutes: 60, prix: { nadia: faux } } }, /prix/i);
+  }
+  const hors = agir(theo, { ou: 'hors', cle: 'h', valeur: { logement: T, date: '2027-02-02', libelle: 'Vitres', facture: true, qui: ['lou'], minutes: 120, prix: { lou: { mode: 'forfait', montant: 9000 } } } }).etat;
+  expect(hors.hors.h.prix).toEqual({ lou: { mode: 'forfait', montant: 9000 } });
+});
+
+test('prix d’un ménage : la personne au ménage ne le fixe pas, et ne l’efface pas en corrigeant ses heures', () => {
+  const corriger = (etat: Etat, prix?: unknown) => agir(nadia, { ou: 'menages', cle: 's2', valeur: { qui: ['nadia'], minutes: 60, prix } }, etat).etat.menages.s2;
+  expect(corriger(depart(), { nadia: { mode: 'forfait', montant: 90_000 } })).not.toHaveProperty('prix');
+  const pose = agir(theo, { ou: 'menages', cle: 's2', valeur: { qui: ['nadia', 'lou'], minutes: 75, prix: { nadia: { mode: 'forfait', montant: 4500 }, lou: { mode: 'heure', montant: 1500 } } } }).etat;
+  for (const essai of [undefined, { nadia: { mode: 'forfait', montant: 90_000 } }]) expect(corriger(pose, essai)).toMatchObject({ minutes: 60, prix: { nadia: { mode: 'forfait', montant: 4500 } } });
+  expect(corriger(pose).prix, 'Lou n’y est plus').not.toHaveProperty('lou');
+});
+
+test('plus de chrono : l’action n’existe plus, un ancien départ ne bloque rien et ne se défait pas', () => {
+  for (const c of [theo, nadia]) refuse(c, { ou: 'chronos', cle: 's2', valeur: { qui: 'theo' } } as unknown as Action, /illisible|réservée/i);
+  const ancien = { ...depart(), chronos: { s2: { qui: 'lou', debut: theo.maintenant } }, historique: [{ le: theo.maintenant, par: 'Théo', texte: 'Ménage commencé', cible: 'chronos|s2', retour: { avant: null, geste: 'supprimer' as const } }] } as Etat;
+  expect(defaisables(ancien.historique).size).toBe(0);
+  expect(agir(theo, { ou: 'equipe', cle: 'lou', valeur: null }, ancien).etat.equipe).not.toHaveProperty('lou');
 });
 
 test('valider un mois : seulement terminé, complet et avec des tarifs ; ensuite plus rien n’y bouge', () => {
@@ -200,7 +222,6 @@ test('tout ce que l’équipe pose peut être supprimé ; une personne avec des 
     { ou: 'ecartes', cle: 's2', valeur: true },
     { ou: 'menages', cle: 's1', valeur: { qui: ['theo'], minutes: 60 } },
     { ou: 'hors', cle: 'h', valeur: { logement: T, date: '2027-02-02', libelle: 'Vitres', facture: true, qui: ['theo'], minutes: 60 } },
-    { ou: 'chronos', cle: 's1', valeur: { qui: 'theo' } },
     { ou: 'montants', cle: 's1', valeur: 1000 },
     { ou: 'depenses', cle: 'd', valeur: { logement: T, date: '2027-02-02', libelle: 'Lampe', ttc: 1200, tva: true, refacturee: true } },
     { ou: 'temps', cle: 't', valeur: { logement: T, date: '2027-02-02', quoi: 'entretien', detail: '', minutes: 30, qui: 'theo' } },

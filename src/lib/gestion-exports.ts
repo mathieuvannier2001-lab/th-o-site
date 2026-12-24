@@ -1,6 +1,6 @@
 // Fichiers pour la comptabilité : des tableaux CSV qui s'ouvrent dans Excel, Numbers ou LibreOffice en français
 // (point-virgule, virgule décimale, accents), et les écritures dans l'ordre des colonnes du FEC.
-import { finDeMois, sommer, type Comptes, type Feuille, type Piece } from './gestion';
+import { finDeMois, sommer, type Comptes, type Feuille, type Menage, type Piece } from './gestion';
 
 /** Un nombre est un montant en centimes ; tout le reste (nuits, minutes, dates) s'écrit en texte. */
 export type Ligne = Record<string, string | number>;
@@ -37,11 +37,15 @@ export const journalAchats = (c: Comptes, mois: string[]): Ligne[] => mois.flatM
 })));
 
 export const suiviTemps = (c: Comptes, mois: string[]): Ligne[] => c.feuilles(mois).flatMap((f) => {
-  const ligne = (date: string, quoi: string, qui: string, minutes: number): Ligne => ({ Date: jour(date), Logement: c.nom(f.logement), Travail: quoi, 'Fait par': qui, Minutes: String(minutes), Heures: heures(minutes), Nature: c.base.marque.nature });
+  const ligne = (date: string, quoi: string, qui: string, minutes: number, du: string | number = ''): Ligne => ({ Date: jour(date), Logement: c.nom(f.logement), Travail: quoi, 'Fait par': qui, Minutes: String(minutes), Heures: heures(minutes), 'À payer': du, Nature: c.base.marque.nature });
+  const menage = (fait: Menage, date: string, quoi: string) => {
+    const prix = c.prixDe(fait, f.logement, f.mois);
+    return fait.qui.map((q) => { const p = prix.find((x) => x.qui === q); return ligne(date, quoi, c.nomDe(q), fait.minutes, p ? (p.ttc ?? 'à régler') : ''); });
+  };
   const auto = f.minutes.accueil - Object.values(c.etat.temps).filter((t) => t.logement === f.logement && t.date.startsWith(f.mois) && t.quoi === 'accueil').reduce((n, t) => n + t.minutes, 0);
   return [
-    ...f.sejours.filter((s) => s.fait && !s.fait.aucun).flatMap((s) => s.fait!.qui.map((q) => ligne(s.depart, 'Ménage et linge', c.nomDe(q), s.fait!.minutes))),
-    ...f.hors.flatMap((h) => h.qui.map((q) => ligne(h.date, h.libelle, c.nomDe(q), h.minutes))),
+    ...f.sejours.filter((s) => s.fait && !s.fait.aucun).flatMap((s) => menage(s.fait!, s.depart, 'Ménage et linge')),
+    ...f.hors.flatMap((h) => menage(h, h.date, h.libelle)),
     ...Object.values(c.etat.temps).filter((t) => t.logement === f.logement && t.date.startsWith(f.mois)).map((t) => ligne(t.date, t.detail || (t.quoi === 'accueil' ? 'Accueil et messages' : 'Entretien'), c.nomDe(t.qui), t.minutes)),
     ...(auto ? [ligne(dateFacture(c, f), 'Accueil et messages, total du mois', 'Équipe', auto)] : []),
   ];

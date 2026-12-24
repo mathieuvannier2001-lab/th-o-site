@@ -82,7 +82,7 @@ lien personnel, sans mot de passe. Le lien vaut 14 jours, l'appareil reste conne
 
 1. Ouvrir son lien, puis « Réglages » : tarifs et coûts par logement, régime de TVA, personne au ménage.
 2. « Propriétaires » : ajouter la personne, cocher ses logements, « Créer son lien », le lui envoyer (WhatsApp ou e-mail).
-3. Au quotidien, « À faire » : toucher le temps passé à chaque ménage. Les départs viennent des calendriers.
+3. Au quotidien, « À faire » : dire qui, puis toucher le temps passé. Les départs viennent des calendriers. Un prestataire s’ajoute depuis la carte, avec un prix fixe ou un prix de l’heure pour ce ménage seulement ; ni le propriétaire ni la personne au ménage ne voient ces prix.
 4. Le mois fini, « Le mois » : recopier ce qu'Airbnb et Booking.com ont versé, valider. Le propriétaire le voit alors.
 5. « Comptabilité » : factures, relevés et fichiers pour le comptable.
 

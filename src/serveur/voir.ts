@@ -41,10 +41,10 @@ export function voir(etat: Etat, c: Contexte): Etat {
       ...etatVide(etat.debut),
       logements: garder(etat.logements, () => true, (l) => ({ ...l, tarifs: [] })),
       equipe: garder(etat.equipe, () => true, ({ nom, role }) => ({ nom, role, taux: [] })),
-      sejours, ecartes: garder(etat.ecartes, present), chronos: garder(etat.chronos, present),
-      // Le ménage d'un autre est fait : cela suffit, sa durée ne regarde que lui.
-      menages: garder(etat.menages, present, (m) => (mien(m.qui) ? m : { ...m, minutes: 0 })),
-      hors: garder(etat.hors, (h) => h.date >= du && mien(h.qui)),
+      sejours, ecartes: garder(etat.ecartes, present),
+      // Le ménage d'un autre est fait : cela suffit, sa durée ne regarde que lui. Et aucun prix, pas même le sien.
+      menages: garder(etat.menages, present, ({ prix: _, ...m }) => (mien(m.qui) ? m : { ...m, minutes: 0 })),
+      hors: garder(etat.hors, (h) => h.date >= du && mien(h.qui), ({ prix: _, ...h }) => h),
       taches: garder(etat.taches, (t) => !t.fait),
       valides: garder(etat.valides, () => true, () => ({})),
     };

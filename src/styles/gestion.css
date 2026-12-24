@@ -44,7 +44,6 @@
 .menage__suite { font-size: var(--t-petit); color: var(--encre-douce); }
 .gestion .alerte { color: var(--erreur) !important; font-size: var(--t-petit); font-weight: 500; }
 .gestion .menage__consignes { padding-left: 0.9rem; border-left: 2px solid var(--champagne); font-size: var(--t-petit); }
-.menage__chrono { display: grid; gap: 0.75rem; }
 .menage__plus { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .menage__heures summary { min-height: 2.75rem; padding-block: 0.6rem; font-size: var(--t-petit); cursor: pointer; }
 .gestion .heures { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: end; max-width: 30rem; }
@@ -55,6 +54,20 @@
 /* Qui, et combien de temps : de grandes cibles, un seul geste. */
 .pastilles { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .pastilles legend, .durees__titre { flex: 1 0 100%; padding: 0; margin-bottom: 0.4rem; font-size: var(--t-petit); color: var(--encre-douce); }
+.qui-et-prix { display: grid; gap: 1rem; }
+.qui-et-prix [data-zone-prix]:empty { display: none; }
+.qui-et-prix [data-zone-prix] { display: grid; gap: 1rem; }
+.pastille--ajout { padding: 0; background: none; border: 0; color: inherit; font: inherit; }
+.pastilles .pastille--ajout span { border-style: dashed; font-weight: 400; }
+.pastille--ajout:focus-visible { outline: 2px solid var(--encre); outline-offset: 2px; border-radius: 1.4rem; }
+.ajout-prestataire { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: end; max-width: 30rem; }
+.ajout-prestataire[hidden] { display: none; }
+.ajout-prestataire:has(.champ__erreur:not([hidden])) { align-items: center; }
+.pastilles.prix { align-items: start; }
+.prix__montant { flex: 0 0 100%; margin-top: 0.35rem; }
+.prix__montant .champ__saisie { max-width: 13rem; }
+.gestion .menage__cout { color: var(--encre) !important; }
+.table__note { display: block; font-size: var(--t-petit); color: var(--erreur); }
 .pastille { position: relative; display: inline-flex; cursor: pointer; }
 .pastille input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
 .pastille span { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.3rem 1rem; border: 1px solid #a99a86; border-radius: 1.4rem; font-size: var(--t-petit); font-weight: 500; }

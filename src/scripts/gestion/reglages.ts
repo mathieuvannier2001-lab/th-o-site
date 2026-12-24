@@ -8,7 +8,7 @@ import { etatAcces, gestesAcces, lienCree } from './acces';
 import { boutonsAgenda } from './journal';
 import { $$, agir, annoncer, app, confirmer, demander, dessiner, enListe, enSaisie, formulaire, id, lireMontant, pasDe15, quand, recevoir, remplirListe, rendre, sortir, surClic, telecharger, vide, zone } from './noyau';
 
-const PRIX: [keyof Omit<Tarif, 'depuis' | 'commission'>, string][] = [['menage', 'Ménage et linge, facturé'], ['prestataire', 'Ménage payé au forfait'], ['linge', 'Blanchisserie'], ['accueil', 'Produits d’accueil'], ['route', 'Déplacement']];
+const PRIX: [keyof Omit<Tarif, 'depuis' | 'commission'>, string][] = [['menage', 'Ménage et linge, facturé'], ['prestataire', 'Prestataire, prix habituel d’un ménage'], ['linge', 'Blanchisserie'], ['accueil', 'Produits d’accueil'], ['route', 'Déplacement']];
 let logement = '';
 
 export function brancherReglages() {
@@ -28,7 +28,7 @@ export function brancherReglages() {
     zone('equipe', html`<ul class="lignes" role="list" data-equipe-liste>${Object.entries(etat.equipe).map(([k, p]) => {
       const heure = enVigueur(p.taux, c.courant)?.heure ?? null;
       const role = p.role === 'associe' ? 'equipe' as const : 'menage' as const;
-      return html`<li class="ligne"><p><strong>${p.nom}</strong><span>${p.role === 'associe' ? 'Associé' : heure !== null ? `Ménage, ${argent(heure)} de l’heure` : 'Ménage, payé au forfait'}${p.parti ? ', partie de l’équipe' : ''}</span>${!p.parti && html`<span data-etat-acces>${etatAcces(role, k)}</span>`}</p>
+      return html`<li class="ligne"><p><strong>${p.nom}</strong><span>${p.role === 'associe' ? 'Associé' : heure !== null ? `Prestataire, ${argent(heure)} de l’heure` : 'Prestataire, payé au prix du logement'}${p.parti ? ', partie de l’équipe' : ''}</span>${!p.parti && html`<span data-etat-acces>${etatAcces(role, k)}</span>`}</p>
         <div class="gestion__gestes">${!p.parti && gestesAcces(role, k, p.nom)}
         ${p.role === 'menage' && html`<button class="gestion__geste" type="button" data-parti="${k}">${p.parti ? 'De retour' : 'Ne travaille plus ici'}<span class="sr-only"> ${p.nom}</span></button>`}
         ${k !== app.vue.qui && html`<button class="gestion__geste" type="button" data-supprimer-personne="${k}">Supprimer<span class="sr-only"> ${p.nom}</span></button>`}</div>${lienCree(role, k, p.nom)}</li>`;

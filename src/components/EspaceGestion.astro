@@ -28,7 +28,7 @@ const fichiers = [
   { cle: 'temps', nom: 'Ménages et temps passé', texte: 'Qui a fait quoi, quand, et en combien de temps.' },
   { cle: 'marges', nom: 'Marges', texte: 'Par logement et pour l’ensemble, du facturé au résultat.' },
 ];
-const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prestataire', 'Ménage payé au forfait'], ['linge', 'Blanchisserie'], ['accueil', 'Produits d’accueil'], ['route', 'Déplacement']];
+const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prestataire', 'Prestataire, prix habituel d’un ménage'], ['linge', 'Blanchisserie'], ['accueil', 'Produits d’accueil'], ['route', 'Déplacement']];
 ---
 <div class="conteneur gestion" data-espace="equipe">
   <script is:inline type="application/json" data-donnees set:html={JSON.stringify(donnees).replaceAll('<', '\\u003c')}></script>
@@ -248,10 +248,11 @@ const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prest
         <form class="fiche fiche--large" data-form="personne" aria-labelledby="form-personne">
           <h3 id="form-personne">Ajouter une personne</h3>
           <div class="grille">
-            <div class="champ"><label for="per-nom">Prénom</label><input id="per-nom" name="nom" type="text" required autocomplete="off" maxlength="40" aria-describedby="per-nom-erreur" data-manquant="Écrivez son prénom." /><p class="champ__erreur" id="per-nom-erreur" hidden></p></div>
-            <div class="champ"><label for="per-role">Rôle</label><select id="per-role" name="role"><option value="menage">Ménage : ne voit aucun montant</option><option value="associe">Associé : voit tout</option></select></div>
-            <div class="champ"><label for="per-heure">Payée à l’heure <span class="champ__facultatif">(vide : au forfait)</span></label><div class="champ__saisie"><input id="per-heure" name="heure" type="text" inputmode="decimal" autocomplete="off" aria-describedby="per-heure-erreur" /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id="per-heure-erreur" hidden></p></div>
+            <div class="champ"><label for="per-nom">Nom ou prénom</label><input id="per-nom" name="nom" type="text" required autocomplete="off" maxlength="40" aria-describedby="per-nom-erreur" data-manquant="Écrivez son nom." /><p class="champ__erreur" id="per-nom-erreur" hidden></p></div>
+            <div class="champ"><label for="per-role">Rôle</label><select id="per-role" name="role"><option value="menage">Prestataire de ménage : ne voit aucun montant</option><option value="associe">Associé : voit tout</option></select></div>
+            <div class="champ"><label for="per-heure">Prix de l’heure <span class="champ__facultatif">(vide : au ménage)</span></label><div class="champ__saisie"><input id="per-heure" name="heure" type="text" inputmode="decimal" autocomplete="off" aria-describedby="per-heure-erreur" /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id="per-heure-erreur" hidden></p></div>
           </div>
+          <p class="gestion__note">C’est son prix habituel. Il se change pour un seul ménage, au moment de le noter ou après coup.</p>
           <button class="bouton bouton--clair" type="submit">Ajouter à l’équipe</button>
         </form>
 

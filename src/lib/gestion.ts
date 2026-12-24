@@ -18,15 +18,17 @@ type Date_ = { depuis: string };
 /** Ce qui est facturé (commission en centièmes de %, ménage linge compris), puis ce que coûte un ménage. null : à régler. */
 export type Tarif = Date_ & Record<'commission' | 'menage' | 'prestataire' | 'linge' | 'accueil' | 'route', number | null>;
 export type LogementRegle = { dureeMenage: number; dureeAccueil: number; consignes: string; tarifs: Tarif[] };
-/** `associe` : son temps ne coûte rien. `menage` : payé à l'heure s'il a un taux, sinon au prix du logement. */
+/** `associe` : son temps ne coûte rien. `menage` : prestataire, payé à l'heure s'il a un taux, sinon au prix du logement, sauf prix fixé pour un ménage. */
 export type Personne = { nom: string; role: 'associe' | 'menage'; taux: (Date_ & { heure: number | null })[]; parti?: true };
 export type Commun = { libelle: string; fournisseur: string; compte: string; compteLib: string; ttc: number; tva: boolean; depuis?: string; jusqua?: string };
 export type Proprietaire = { nom: string; email: string; telephone: string; logements: string[] };
 
 /** Qui l'a noté, et quand. */
 export type Trace = { le?: string; par?: string };
-/** `minutes` : durée de chacun. `aucun` : pas de ménage après ce séjour. */
-export type Menage = Trace & { qui: string[]; minutes: number; aucun?: true };
+/** Prix de l'heure, ou du ménage entier. */
+export type Prix = { mode: 'heure' | 'forfait'; montant: number };
+/** `minutes` : durée de chacun. `aucun` : pas de ménage après ce séjour. `prix` : fixé pour ce ménage seulement, par personne payée. */
+export type Menage = Trace & { qui: string[]; minutes: number; aucun?: true; prix?: Record<string, Prix> };
 /** Ménage en dehors des séjours. */
 export type MenageHors = Menage & { logement: string; date: string; libelle: string; facture: boolean };
 export type Depense = Trace & { logement: string; date: string; libelle: string; ttc: number; tva: boolean; refacturee: boolean; ticket?: string; fichier?: string };
@@ -49,8 +51,6 @@ export type Etat = {
   ecartes: Record<string, true>;
   menages: Record<string, Menage>;
   hors: Record<string, MenageHors>;
-  /** Ménages commencés, pas encore terminés. */
-  chronos: Record<string, { qui: string; debut: string }>;
   montants: Record<string, number>;
   depenses: Record<string, Depense>;
   temps: Record<string, Temps>;
@@ -69,7 +69,7 @@ export type Etat = {
 export type Ligne = { le: string; par: string; texte: string; cible?: string; retour?: { avant: unknown; geste: 'supprimer' | 'retablir' | 'revenir' } };
 
 export const etatVide = (debut: string): Etat => ({
-  tva: false, debut, logements: {}, equipe: {}, communs: {}, proprietaires: {}, sejours: {}, ecartes: {}, menages: {}, hors: {}, chronos: {},
+  tva: false, debut, logements: {}, equipe: {}, communs: {}, proprietaires: {}, sejours: {}, ecartes: {}, menages: {}, hors: {},
   montants: {}, depenses: {}, temps: {}, taches: {}, valides: {}, accords: {}, demandes: {}, documents: {}, releves: {}, historique: [],
 });
 
@@ -137,6 +137,26 @@ export function monterComptes(base: Base, etat: Etat, aujourdhui: string) {
   const feuilles = new Map<string, Feuille>();
   const nomDe = (qui: string) => etat.equipe[qui]?.nom ?? 'Ancien membre';
   const paye = (qui: string) => etat.equipe[qui]?.role === 'menage';
+  /** Prix habituel d'une personne payée : son taux horaire, sinon le prix d'un ménage dans ce logement. null : à régler. */
+  const prixHabituel = (qui: string, logement: string, m: string): Prix | null => {
+    const heure = enVigueur(etat.equipe[qui]?.taux, m)?.heure ?? null;
+    const forfait = enVigueur(etat.logements[logement]?.tarifs, m)?.prestataire ?? null;
+    return heure !== null ? { mode: 'heure', montant: heure } : forfait !== null ? { mode: 'forfait', montant: forfait } : null;
+  };
+  /** Ce qu'un ménage doit à chaque personne payée. `propre` : prix fixé pour lui. `ttc` null : aucun prix n'est réglé. */
+  const prixDe = (fait: Menage, logement: string, m: string) => {
+    let compte = false;
+    return fait.qui.filter(paye).map((qui) => {
+      const propre = fait.prix?.[qui];
+      const prix = propre ?? prixHabituel(qui, logement, m);
+      if (!prix) return { qui, ttc: null, propre: false };
+      if (prix.mode === 'heure') return { qui, ttc: Math.round((prix.montant * fait.minutes) / 60), propre: !!propre };
+      // Le prix du logement est celui d'un ménage : fait à deux, il ne compte qu'une fois.
+      const ttc = propre || !compte ? prix.montant : 0;
+      if (!propre) compte = true;
+      return { qui, ttc, propre: !!propre };
+    });
+  };
 
   for (const l of base.logements) for (const m of mois) {
     const regle = etat.logements[l.id] ?? REGLE_VIDE;
@@ -154,17 +174,13 @@ export function monterComptes(base: Base, etat: Etat, aujourdhui: string) {
     const pieces: Piece[] = [];
     const cout = faits.map(() => 0);
 
-    // Prestataires : à l'heure quand la personne a un taux, sinon au prix du logement, une seule fois par ménage.
+    // Prestataires : une pièce par personne et par mois.
     const parPersonne = new Map<string, { ttc: number; menages: number }>();
     faits.forEach((f, j) => {
-      let forfait = false;
-      for (const qui of f?.qui.filter(paye) ?? []) {
-        const heure = enVigueur(etat.equipe[qui].taux, m)?.heure ?? null;
-        const prix = heure !== null ? Math.round((heure * f!.minutes) / 60) : forfait ? 0 : (tarif.prestataire ?? 0);
-        if (heure === null) forfait = true;
-        cout[j] += prix;
+      for (const { qui, ttc } of f ? prixDe(f, l.id, m) : []) {
+        cout[j] += ttc ?? 0;
         const avant = parPersonne.get(qui) ?? { ttc: 0, menages: 0 };
-        parPersonne.set(qui, { ttc: avant.ttc + prix, menages: avant.menages + 1 });
+        parPersonne.set(qui, { ttc: avant.ttc + (ttc ?? 0), menages: avant.menages + 1 });
       }
     });
     for (const [qui, { ttc, menages }] of parPersonne) if (ttc) pieces.push({
@@ -241,7 +257,7 @@ export function monterComptes(base: Base, etat: Etat, aujourdhui: string) {
     termines: mois.slice(0, -1),
     feuille: (logement: string, m: string) => feuilles.get(cleMois(logement, m))!,
     feuilles: (ms: string[]) => ms.flatMap((m) => base.logements.map((l) => feuilles.get(cleMois(l.id, m))!)),
-    communsDe, nomDe, paye,
+    communsDe, nomDe, paye, prixHabituel, prixDe,
     nom: (logement: string) => base.logements.find((l) => l.id === logement)?.nom ?? 'Logement',
     regle: (logement: string) => etat.logements[logement] ?? REGLE_VIDE,
     proprietaires: (logement: string) => Object.values(etat.proprietaires).filter((p) => p.logements.includes(logement)),
@@ -255,13 +271,16 @@ export function monterComptes(base: Base, etat: Etat, aujourdhui: string) {
     ]).filter((e) => e.jour >= aujourdhui && compterNuits(aujourdhui, e.jour) <= n).sort((a, b) => (a.jour === b.jour ? (a.sens < b.sens ? 1 : -1) : a.jour < b.jour ? -1 : 1)),
     /** Prochaine arrivée dans le même logement après un départ. */
     arriveeApres: (s: { logement: string; depart: string; id: string }) => retenus.find((x) => x.logement === s.logement && x.id !== s.id && x.arrivee >= s.depart)?.arrivee ?? null,
-    /** Heures de ménage d'un ou plusieurs mois, par personne : minutes, nombre de ménages, et ce qui lui est dû (null : associé). */
+    /** Heures de ménage d'un ou plusieurs mois, par personne : minutes, nombre de ménages, ce qui lui est dû (null : associé), et combien de ménages attendent un prix. */
     heures: (ms: string[]) => {
       const fs = toutes().filter((f) => ms.includes(f.mois));
-      const faits = fs.flatMap((f) => [...f.sejours.map((s) => s.fait), ...f.hors]).filter((m) => m !== null && !m.aucun);
-      return [...new Set(faits.flatMap((m) => m!.qui))].map((qui) => {
-        const siens = faits.filter((m) => m!.qui.includes(qui));
-        return { qui, nom: nomDe(qui), menages: siens.length, minutes: somme(siens.map((m) => m!.minutes)), du: paye(qui) ? somme(fs.map((f) => f.dus[qui] ?? 0)) : null };
+      const faits = fs.flatMap((f) => [...f.sejours.map((s) => s.fait), ...f.hors].flatMap((m) => (m && !m.aucun ? [{ ...m, prix: prixDe(m, f.logement, f.mois) }] : [])));
+      return [...new Set(faits.flatMap((m) => m.qui))].map((qui) => {
+        const siens = faits.filter((m) => m.qui.includes(qui));
+        return {
+          qui, nom: nomDe(qui), menages: siens.length, minutes: somme(siens.map((m) => m.minutes)), du: paye(qui) ? somme(fs.map((f) => f.dus[qui] ?? 0)) : null,
+          sansPrix: siens.filter((m) => m.prix.some((p) => p.qui === qui && p.ttc === null)).length,
+        };
       }).sort((a, b) => b.minutes - a.minutes);
     },
   };

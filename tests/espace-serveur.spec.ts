@@ -28,7 +28,8 @@ async function remplir(s: ServeurEspace) {
     { ou: 'logements', cle: T, valeur: { dureeMenage: 90, dureeAccueil: 0, consignes: 'Clé chez la voisine', tarifs: [tarif] } },
     { ou: 'logements', cle: A, valeur: { dureeMenage: 60, dureeAccueil: 0, consignes: '', tarifs: [tarif] } },
     { ou: 'communs', cle: 'compta', valeur: { libelle: 'Cabinet', fournisseur: 'Cabinet', compte: '622600', ttc: 8400, tva: true } },
-    { ou: 'menages', cle: `${T}|2027-01-10`, valeur: { qui: ['nadia', 'theo'], minutes: 80 } },
+    { ou: 'menages', cle: `${T}|2027-01-10`, valeur: { qui: ['nadia', 'theo'], minutes: 80, prix: { nadia: { mode: 'forfait', montant: 4170 } } } },
+    { ou: 'hors', cle: 'h1', valeur: { logement: T, date: '2027-01-11', libelle: 'Vitres', facture: true, qui: ['nadia'], minutes: 60, prix: { nadia: { mode: 'heure', montant: 4170 } } } },
     { ou: 'montants', cle: `${T}|2027-01-10`, valeur: 31400 },
     { ou: 'montants', cle: `${A}|2027-01-08`, valeur: 27700 },
     { ou: 'depenses', cle: 'd1', valeur: { logement: T, date: '2027-01-11', libelle: 'Ampoules', ttc: 1290, tva: true, refacturee: true } },
@@ -143,7 +144,7 @@ test('propriétaire : ses logements, ses mois validés, et rien de vos coûts', 
   expect(vue.etat.menages[`${T}|2027-01-10`]).toMatchObject({ qui: ['equipe'], minutes: 160 });
   expect(vue.etat.logements[T].tarifs[0]).toMatchObject({ commission: 2000, menage: 5000, prestataire: null, linge: null, accueil: null, route: null });
   const texte = JSON.stringify(vue);
-  for (const secret of [A, 'Atelier', 'Dany', 'Nadia', 'Balai', 'Cabinet', 'voisine', 'reservations/details', 'airbnb.test', 'booking.test', '2800', '1700', 'historique":[{']) expect(texte, secret).not.toContain(secret);
+  for (const secret of [A, 'Atelier', 'Dany', 'Nadia', 'Balai', 'Cabinet', 'voisine', 'reservations/details', 'airbnb.test', 'booking.test', '2800', '1700', '4170', 'forfait', 'historique":[{']) expect(texte, secret).not.toContain(secret);
   expect(vue.acces).toBeUndefined();
   expect(vue.agenda).toBeUndefined();
 
@@ -160,7 +161,7 @@ test('personne au ménage : planning et consignes, aucun montant', async ({ s })
   expect(Object.keys(vue.etat.sejours)).toHaveLength(4);
   expect(vue.etat.menages[`${T}|2027-01-10`]).toMatchObject({ qui: ['nadia', 'theo'], minutes: 80 });
   const texte = JSON.stringify(vue);
-  for (const secret of ['31400', '27700', '1700', '2800', 'Alix', 'alix', 'Dany', 'Ampoules', 'Cabinet', 'reservations/details']) expect(texte, secret).not.toContain(secret);
+  for (const secret of ['31400', '27700', '1700', '2800', '4170', 'forfait', 'Alix', 'alix', 'Dany', 'Ampoules', 'Cabinet', 'reservations/details']) expect(texte, secret).not.toContain(secret);
 });
 
 test('chacun n’écrit que ce qui le regarde', async ({ s }) => {
@@ -168,6 +169,10 @@ test('chacun n’écrit que ce qui le regarde', async ({ s }) => {
   await agir(theo, { ou: 'accords', cle: 'a1', valeur: { logement: T, objet: 'Bouilloire', montant: 2900 } });
   expect((await agir(nadia, { ou: 'menages', cle: `${A}|2027-01-08`, valeur: { qui: ['nadia'], minutes: 55 } })).statut).toBe(200);
   expect((await agir(nadia, { ou: 'montants', cle: `${A}|2027-01-08`, valeur: 1 })).statut).toBe(422);
+  // Le prix fixé par Théo reste quand Nadia corrige ses heures, sans qu'elle le voie ni ne le change.
+  expect((await agir(nadia, { ou: 'menages', cle: `${T}|2027-01-10`, valeur: { qui: ['nadia', 'theo'], minutes: 95, prix: { nadia: { mode: 'forfait', montant: 99_000 } } } })).statut).toBe(200);
+  const prix = { nadia: { mode: 'forfait', montant: 4170 } };
+  expect((await s.appeler('GET', 'etat', { cookie: theo })).corps.etat.menages[`${T}|2027-01-10`]).toMatchObject({ minutes: 95, prix });
   expect((await agir(dany, { ou: 'accords', cle: 'a1', valeur: { oui: true } })).statut).toBe(422);
   expect((await agir(alix, { ou: 'accords', cle: 'a1', valeur: { oui: true } })).statut).toBe(200);
   for (const cookie of [nadia, alix]) {

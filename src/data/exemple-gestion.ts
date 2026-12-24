@@ -60,7 +60,7 @@ export function etatExemple(aujourdhui: string): Etat {
   const courant = aujourdhui.slice(0, 7);
   const lundi = lundiDe(aujourdhui);
   const etat = etatVide(moisVoisin(courant, -6));
-  etat.equipe = { theo: { nom: 'Théo', role: 'associe', taux: [] }, kevin: { nom: 'Kevin', role: 'associe', taux: [] }, prestataire: { nom: 'Prestataire', role: 'menage', taux: [] } };
+  etat.equipe = { theo: { nom: 'Théo', role: 'associe', taux: [] }, kevin: { nom: 'Kevin', role: 'associe', taux: [] }, prestataire: { nom: 'Sonia', role: 'menage', taux: [] } };
   etat.communs = {
     comptable: { libelle: 'Expert-comptable', fournisseur: 'Cabinet comptable', compte: '622600', compteLib: 'Honoraires', ttc: 8400, tva: true },
     assurance: { libelle: 'Assurance responsabilité civile professionnelle', fournisseur: 'Assureur', compte: '616000', compteLib: 'Primes d’assurance', ttc: 3850, tva: false },
