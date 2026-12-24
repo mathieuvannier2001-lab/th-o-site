@@ -109,6 +109,7 @@ for (const panneau of panneaux) {
     accord.querySelector<HTMLElement>('.accord__demande')!.hidden = donne;
     reponse!.textContent = donne ? reponse!.dataset.fait! : '';
     annuler!.hidden = !donne;
+    document.querySelector<HTMLElement>(`[data-attente="${logement}"] a`)!.hidden = donne;
     accord.querySelector('h2')!.textContent = donne ? 'Vos accords' : 'Votre accord est attendu';
     (donne ? annuler! : accorder!).focus();
   };
@@ -120,8 +121,8 @@ for (const panneau of panneaux) {
 const choix = [...document.querySelectorAll<HTMLInputElement>('input[name="logement"]')];
 const montrer = () => {
   const logement = choix.find((c) => c.checked)?.value ?? choix[0].value;
-  for (const el of document.querySelectorAll<HTMLElement>('[data-panneau], [data-situation], [data-photo]')) {
-    el.hidden = (el.dataset.panneau ?? el.dataset.situation ?? el.dataset.photo) !== logement;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-panneau], [data-situation], [data-photo], [data-attente]')) {
+    el.hidden = (el.dataset.panneau ?? el.dataset.situation ?? el.dataset.photo ?? el.dataset.attente) !== logement;
   }
 };
 for (const c of choix) c.addEventListener('change', montrer);

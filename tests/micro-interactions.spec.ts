@@ -73,23 +73,22 @@ test.describe('ordinateur', () => {
   });
 
   test('questions fréquentes : la réponse se déplie en douceur', async ({ page }) => {
+    // D'abord sans mouvement, pour connaître les deux hauteurs.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/proprietaires');
     const question = page.locator('.faq__item').first();
-    await question.scrollIntoViewIfNeeded();
-    // Ouverture puis arrêt du mouvement dans le même geste : la mesure ne dépend pas de la vitesse de la machine.
-    const { fermee, pendant, ouverte } = await question.evaluate((el) => {
-      const hauteur = () => el.getBoundingClientRect().height;
-      const fermee = hauteur();
-      el.querySelector('summary')!.click();
-      const mouvements = el.getAnimations({ subtree: true });
-      for (const m of mouvements) { m.pause(); m.currentTime = 90; }
-      const pendant = hauteur();
-      for (const m of mouvements) m.finish();
-      return { fermee, pendant, ouverte: hauteur() };
-    });
+    const hauteur = () => question.evaluate((el) => el.getBoundingClientRect().height);
+    const fermee = await hauteur();
+    await question.locator('summary').click();
+    const ouverte = await hauteur();
     expect(ouverte).toBeGreaterThan(fermee + 20);
-    expect(pendant, 'à mi-course').toBeGreaterThan(fermee + 1);
-    expect(pendant, 'à mi-course').toBeLessThan(ouverte - 1);
+    // Puis avec un mouvement étiré à une minute : on a le temps de le voir à mi-course, même sur une machine chargée.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.reload();
+    await page.addStyleTag({ content: '.faq__item::details-content { transition-duration: 60s !important; }' });
+    await question.locator('summary').click();
+    await expect.poll(hauteur, 'la réponse commence à se déplier').toBeGreaterThan(fermee + 1);
+    expect(await hauteur(), 'à mi-course').toBeLessThan(ouverte - 1);
   });
 
   test('visionneuse : elle s’ouvre en fondu, la photo suit le doigt, la suivante arrive en glissant', async ({ page }) => {

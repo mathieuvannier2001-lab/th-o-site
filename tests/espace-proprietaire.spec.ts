@@ -20,7 +20,7 @@ test('un propriétaire voit d’un coup d’œil où en est son logement', async
   await expect(page.locator('[data-situation]:visible')).toContainText(/chez vous jusqu’au jeudi 14 janvier/);
   const vue = panneau(page);
   await expect(vue).toHaveCount(1);
-  for (const titre of ['Votre planning', 'À venir', 'Nuits et versements', 'Dans votre logement', 'Vos documents']) {
+  for (const titre of ['Votre planning', 'À venir', 'Votre tableau de bord', 'Dans votre logement', 'Vos documents']) {
     await expect(vue.getByRole('heading', { name: titre })).toBeVisible();
   }
   await expect(vue.locator('[data-a-venir] li').first()).toContainText(/jeudi 14 janvier.*Départ/s);
@@ -76,38 +76,131 @@ test('planning : la date de départ choisie reste lisible, même le jour où des
   expect(texte).not.toBe(fond);
 });
 
-test('arcade des mois : chaque arche se remplit et donne son détail', async ({ page }) => {
+/** Le tableau de bord, dans l'espace comme sur la page Propriétaires. */
+const tableau = (page: Page) => page.locator('.tableau:visible');
+const nombre = (texte: string) => Number(texte.replace(/[^0-9]/g, ''));
+const carte = (page: Page, nom: string) => tableau(page).getByRole('group', { name: 'Ce que montre le graphique' }).getByRole('button', { name: new RegExp(`^${nom}`) });
+const arches = (page: Page) => tableau(page).getByRole('group', { name: 'Choisir un mois' }).getByRole('button');
+
+for (const chemin of [ESPACE, '/proprietaires']) {
+  test(`tableau de bord sur ${chemin} : revenus, dépenses, ménages et temps du dernier mois terminé, et le compte est juste`, async ({ page }) => {
+    await ouvrir(page, chemin);
+    const t = tableau(page);
+    await expect(t).toContainText(/Décembre.*nuits réservées sur 31, en \d+\sséjours/);
+    const versements = nombre(await carte(page, 'Revenus').locator('[data-valeur]').innerText());
+    const depenses = nombre(await carte(page, 'Dépenses').locator('[data-valeur]').innerText());
+    expect(depenses).toBeGreaterThan(0);
+    expect(nombre(await t.locator('[data-reste]').innerText())).toBe(versements - depenses);
+    await expect(carte(page, 'Ménages')).toContainText(/\d/);
+    await expect(carte(page, 'Temps passé')).toContainText(/\d+\sh/);
+    await expect(t).toContainText(/ni nos tarifs, ni une promesse de revenus/);
+  });
+}
+
+test('tableau de bord : choisir un mois change tous les chiffres, comparés au mois d’avant', async ({ page }) => {
   await ouvrir(page);
-  const arches = panneau(page).locator('.arcade-mois button');
-  await expect(arches).toHaveCount(6);
-  const detail = panneau(page).locator('.arcade-mois [role="status"]');
-  // Le dernier mois terminé s'ouvre d'abord : c'est celui dont on connaît les montants.
-  await expect(arches.nth(2)).toHaveAttribute('aria-pressed', 'true');
-  await expect(detail).toContainText(/Décembre.*sur 31/);
-  await arches.nth(1).click();
-  await expect(arches.nth(1)).toHaveAttribute('aria-pressed', 'true');
-  await expect(detail).toContainText(/Novembre.*nuits.*sur 30.*séjours/);
+  await expect(arches(page)).toHaveCount(6);
+  await expect(arches(page).nth(5)).toHaveAttribute('aria-pressed', 'true');
+  const avant = await carte(page, 'Revenus').innerText();
+  await arches(page).nth(4).click();
+  await expect(arches(page).nth(4)).toHaveAttribute('aria-pressed', 'true');
+  await expect(tableau(page)).toContainText(/Novembre.*nuits réservées sur 30/);
+  await expect(carte(page, 'Revenus')).toContainText(/€ de (plus|moins) qu’en octobre/);
+  expect(await carte(page, 'Revenus').innerText()).not.toBe(avant);
+  await expect(tableau(page).getByRole('status')).toHaveText(/^Novembre, revenus\s:.*€.*octobre\.$/);
+  // Les chiffres qui défilent s'arrêtent sur la bonne valeur, celle écrite sous l'arche.
+  const ecrit = nombre(await arches(page).nth(4).locator('[data-court]').innerText());
+  await expect.poll(async () => nombre(await carte(page, 'Revenus').locator('[data-valeur]').innerText())).toBe(ecrit);
 });
 
-test('montants versés : par plateforme et au total pour un mois terminé, jamais pour un mois en cours', async ({ page }) => {
+test('tableau de bord : chaque carte change le graphique, et son détail fait le total', async ({ page }) => {
   await ouvrir(page);
-  const arcade = panneau(page).locator('.arcade-mois');
-  const montants = arcade.locator('dl');
-  const lire = async (nom: string) => Number((await montants.locator('div', { hasText: nom }).locator('dd').innerText()).replace(/[^0-9]/g, ''));
-  for (const mois of [0, 1, 2]) {
-    await arcade.getByRole('button').nth(mois).click();
-    await expect(montants).toBeVisible();
-    expect(await lire('Airbnb')).toBeGreaterThan(0);
-    expect(await lire('Airbnb') + await lire('Booking.com')).toBe(await lire('Total'));
+  const t = tableau(page);
+  for (const [nom, legende, parts] of [
+    ['Dépenses', 'Dépenses, en euros', ['Conciergerie', 'Ménage et linge', 'Entretien']],
+    ['Ménages', 'Ménages', ['Après un départ', 'Grand ménage']],
+    ['Temps passé', 'Temps passé, en heures', ['Ménage et linge', 'Accueil et messages', 'Entretien']],
+    ['Revenus', 'Revenus, en euros', ['Airbnb', 'Booking.com']],
+  ] as [string, string, string[]][]) {
+    await carte(page, nom).click();
+    await expect(carte(page, nom)).toHaveAttribute('aria-pressed', 'true');
+    await expect(t.getByRole('group', { name: 'Ce que montre le graphique' }).locator('[aria-pressed="true"]')).toHaveCount(1);
+    await expect(t.locator('[data-legende-graphe]')).toHaveText(legende);
+    const lignes = t.locator('[data-parts] li:visible');
+    await expect(lignes).toHaveCount(parts.length);
+    for (const [i, part] of parts.entries()) await expect(lignes.nth(i)).toContainText(part);
   }
-  const hauteur = (await arcade.boundingBox())!.height;
-  for (const mois of [3, 4]) {
-    await arcade.getByRole('button').nth(mois).click();
-    await expect(montants).toBeHidden();
-    await expect(arcade.getByText(/une fois le mois terminé/)).toBeVisible();
+  const lignes = t.locator('[data-parts] li:visible [data-part-valeur]');
+  const somme = async () => (await lignes.allInnerTexts()).map(nombre).reduce((a, b) => a + b, 0);
+  await expect.poll(somme).toBe(nombre(await arches(page).nth(5).locator('[data-court]').innerText()));
+});
+
+test('tableau de bord : les arches montent et descendent en douceur ; en mouvement réduit, d’un coup', async ({ page }) => {
+  await ouvrir(page);
+  const niveau = arches(page).nth(2).locator('[data-niveau]');
+  await tableau(page).scrollIntoViewIfNeeded();
+  await arches(page).nth(5).scrollIntoViewIfNeeded();
+  await expect.poll(() => niveau.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).d)).toBeGreaterThan(0.2);
+  expect(await niveau.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeGreaterThan(0.3);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await niveau.evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.02);
+  await carte(page, 'Dépenses').click();
+  const court = nombre(await arches(page).nth(5).locator('[data-court]').innerText());
+  expect(nombre(await carte(page, 'Dépenses').locator('[data-valeur]').innerText())).toBe(court);
+});
+
+test('tableau de bord : glisser sur les arches fait défiler les mois', async ({ page }) => {
+  await ouvrir(page);
+  await arches(page).nth(5).scrollIntoViewIfNeeded();
+  const [de, vers] = [(await arches(page).nth(5).boundingBox())!, (await arches(page).nth(1).boundingBox())!];
+  await page.mouse.move(de.x + de.width / 2, de.y + de.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(vers.x + vers.width / 2, vers.y + vers.height / 2, { steps: 12 });
+  await expect(arches(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.up();
+  await expect(arches(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('tableau de bord : rien ne saute d’un mois ou d’une carte à l’autre', async ({ page }) => {
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await ouvrir(page, '/proprietaires');
+    const hauteurs = new Set<number>();
+    for (const nom of ['Dépenses', 'Ménages', 'Temps passé', 'Revenus']) {
+      await carte(page, nom).click();
+      for (const mois of [0, 3, 5]) {
+        await arches(page).nth(mois).click();
+        hauteurs.add(Math.round((await tableau(page).boundingBox())!.height));
+      }
+    }
+    expect([...hauteurs], `à ${width} px`).toHaveLength(1);
   }
-  expect((await arcade.boundingBox())!.height, 'rien ne saute en changeant de mois').toBe(hauteur);
-  await expect(panneau(page).getByText('Montants fictifs')).toBeVisible();
+});
+
+test('tableau de bord : tous les chiffres se lisent aussi en tableau', async ({ page }) => {
+  await ouvrir(page);
+  await tableau(page).getByText('Voir les chiffres en tableau').click();
+  const lignes = tableau(page).locator('table tbody tr');
+  await expect(lignes).toHaveCount(6);
+  await expect(lignes.last()).toContainText(/Décembre/);
+  const cellules = (await lignes.last().locator('td').allInnerTexts()).map(nombre);
+  expect(cellules[2]).toBe(cellules[0] - cellules[1]);
+});
+
+test('tableau de bord : sur téléphone, ouvrir le tableau de chiffres n’élargit rien, il défile dans son cadre', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await ouvrir(page);
+  const verre = tableau(page).locator('.tableau__verre');
+  const lueur = tableau(page).locator('.tableau__lueur');
+  const [largeur, place] = [(await verre.boundingBox())!.width, await lueur.evaluate((el) => (el as HTMLElement).offsetTop)];
+  await tableau(page).getByText('Voir les chiffres en tableau').click();
+  await expect(tableau(page).locator('table')).toBeVisible();
+  expect((await verre.boundingBox())!.width).toBe(largeur);
+  expect(await lueur.evaluate((el) => (el as HTMLElement).offsetTop), 'la lueur reste derrière le verre').toBe(place);
+  const cadre = tableau(page).getByRole('region', { name: /^Chiffres de/ });
+  expect((await cadre.boundingBox())!.width).toBeLessThanOrEqual(largeur);
+  expect(await cadre.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
 });
 
 test('l’exemple ne promet que ce que les calendriers transmettent : pas de nombre de voyageurs', async ({ page }) => {
@@ -132,7 +225,7 @@ for (const largeur of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width: largeur, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await ouvrir(page);
-    await expect(panneau(page).locator('table').first()).toBeVisible();
+    await expect(panneau(page).locator('.cal table').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     const petites = await page.locator('main button:visible, main .bouton:visible').evaluateAll((els) =>
       els.filter((el) => { const r = el.getBoundingClientRect(); return r.height < 43.5 || r.width < 34; }).map((el) => el.outerHTML.slice(0, 90)));
@@ -145,9 +238,9 @@ for (const largeur of [320, 390, 820, 1440]) {
 test('la page Propriétaires et le pied de page y mènent, sur la maquette', async ({ page }) => {
   await ouvrir(page, '/proprietaires');
   await expect(page.locator('main').getByRole('link', { name: 'Visiter l’espace propriétaire' })).toHaveAttribute('href', ESPACE);
-  await expect(page.locator('.apercu-espace')).toContainText(/fictives/);
+  await expect(page.locator('.apercu-espace')).toContainText(/chiffres fictifs/);
   await expect(page.locator('footer').getByRole('link', { name: 'Espace propriétaire' })).toHaveAttribute('href', ESPACE);
-  await expect(page.locator('.apercu-espace .arcade-mois button')).toHaveCount(6);
+  await expect(page.locator('.apercu-espace .tableau')).toBeVisible();
 });
 
 test('hors des moteurs, et absent du site public', async ({ request }) => {
@@ -160,6 +253,6 @@ test('hors des moteurs, et absent du site public', async ({ request }) => {
 test('site public : aucun fichier ne contient les données d’exemple', () => {
   const fichiers = readdirSync('dist-lancement', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(html|js|json|xml)$/.test(f));
   expect(fichiers.length).toBeGreaterThan(20);
-  const suspects = fichiers.filter((f) => /Camille|bouilloire|données fictives|dates fictives/i.test(readFileSync(join('dist-lancement', f), 'utf8')));
+  const suspects = fichiers.filter((f) => /Camille|bouilloire|données fictives|dates fictives|chiffres fictifs/i.test(readFileSync(join('dist-lancement', f), 'utf8')));
   expect(suspects).toEqual([]);
 });

@@ -1,53 +1,43 @@
 ---
-// Aperçu de l'espace propriétaire sur la page Propriétaires (maquette seulement, données fictives).
-import ArcadeMois from './ArcadeMois.astro';
+// Le tableau de bord du propriétaire, à essayer sur la page Propriétaires (maquette seulement, données fictives).
 import Icone from './Icone.astro';
+import TableauDeBord from './TableauDeBord.astro';
 import { exemples } from '../data/exemple';
 import { logements } from '../data/logements';
 const logement = logements[0];
-const donnees = exemples[logement.slug];
 const promesses = [
   'Le planning des voyageurs, et vos dates à vous',
-  'Les nuits réservées et les montants versés, mois par mois',
   'Les ménages et les petites interventions, notés au fil des séjours',
   'Vos accords à donner et vos documents, au même endroit',
 ];
 ---
-<section class="section section--pierre apercu-espace" aria-labelledby="apercu-titre">
-  <div class="conteneur apercu-espace__grille">
-    <div class="apercu-espace__texte">
-      <h2 id="apercu-titre">Vous savez toujours où en est votre logement.</h2>
-      <p class="lead">Un espace à vous, sur téléphone comme sur ordinateur, pour suivre votre location sans avoir à demander.</p>
-      <ul class="liste-coches" role="list">
-        {promesses.map((p) => <li><Icone nom="coche" taille={18} /> {p}</li>)}
-      </ul>
-      <p><a class="bouton" href="/proprietaires/mon-espace">Visiter l’espace propriétaire</a></p>
+<section class="section apercu-espace" aria-labelledby="apercu-titre">
+  <div class="conteneur">
+    <div class="entete-section apercu-espace__entete">
+      <h2 id="apercu-titre">Votre location, en clair, chaque mois.</h2>
+      <p class="lead">
+        Ce que les plateformes vous ont versé, ce qui a été dépensé, les ménages faits et le temps passé pour vous.
+        Touchez une carte ou un mois : l’exemple répond.
+      </p>
     </div>
-    <div class="apercu-espace__carte">
-      <p class="apercu-espace__nom">{logement.nom}</p>
-      <p><span class="exemple">Exemple, données fictives</span></p>
-      <ArcadeMois donnees={donnees} />
-      <ul class="apercu-espace__lignes" role="list">
-        <li><Icone nom={donnees.carnet[0].icone} taille={20} trait={1.3} /> <span><strong>{donnees.carnet[0].titre}.</strong> {donnees.carnet[0].detail}</span></li>
-        <li><Icone nom="message" taille={20} trait={1.3} /> <span><strong>Votre accord est attendu.</strong> {donnees.accord!.titre}.</span></li>
-      </ul>
+    <TableauDeBord nom={logement.nom} bilans={exemples[logement.slug].bilans} />
+    <div class="apercu-espace__suite">
+      <div>
+        <h3>Et tout le reste dans votre espace</h3>
+        <ul class="liste-coches" role="list">
+          {promesses.map((p) => <li><Icone nom="coche" taille={18} /> {p}</li>)}
+        </ul>
+      </div>
+      <a class="bouton" href="/proprietaires/mon-espace">Visiter l’espace propriétaire</a>
     </div>
   </div>
 </section>
 
 <style>
-  .apercu-espace__grille { display: grid; gap: 3rem clamp(3rem, 7vw, 7rem); align-items: center; }
-  .apercu-espace__texte { display: grid; gap: 1.5rem; max-width: 38rem; }
-  .apercu-espace__carte {
-    display: grid; gap: 0.9rem; min-width: 0; padding: clamp(3.5rem, 2.5rem + 4vw, 6rem) clamp(1.25rem, 0.5rem + 3.5vw, 3rem) clamp(1.5rem, 3vw, 2.5rem);
-    background: #fffdf9; border: 1px solid var(--sable); border-radius: 50% 50% 0 0 / 7rem 7rem 0 0; text-align: center;
-  }
-  .apercu-espace__nom { font-family: var(--f-titre); font-size: var(--t-h3); }
-  .apercu-espace__carte :global(.arcade-mois) { margin-top: 1rem; }
-  .apercu-espace__lignes { list-style: none; margin-top: -0.9rem; padding: 0; text-align: left; }
-  .apercu-espace__lignes li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.9rem; padding: 0.9rem 0; border-bottom: var(--filet); color: var(--encre-douce); font-size: var(--t-petit); }
-  .apercu-espace__lignes li:last-child { border-bottom: 0; padding-bottom: 0; }
-  .apercu-espace__lignes strong { font-weight: 500; color: var(--encre); }
-  .apercu-espace__lignes :global(.icone) { margin-top: 0.2rem; color: var(--bronze); }
-  @media (min-width: 1000px) { .apercu-espace__grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .apercu-espace { overflow: clip; background: linear-gradient(var(--chaux), var(--fondu) 26%, #ecdfcb 62%, var(--pierre)); }
+  .apercu-espace__entete { margin-bottom: clamp(3rem, 2rem + 4vw, 5.5rem); }
+  .apercu-espace__entete .lead { max-width: 42rem; }
+  .apercu-espace__suite { display: grid; gap: 2rem 5rem; justify-items: start; margin-top: clamp(2.5rem, 1.5rem + 3vw, 4.5rem); }
+  .apercu-espace__suite h3 { font-size: var(--t-h3); margin-bottom: 1rem; }
+  @media (min-width: 900px) { .apercu-espace__suite { grid-template-columns: minmax(0, 1fr) auto; align-items: end; } }
 </style>

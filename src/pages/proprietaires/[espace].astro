@@ -17,13 +17,13 @@ export function getStaticPaths() {
 const fonctionnement = [
   { titre: 'Le planning', texte: 'Relié directement à Airbnb et Booking.com, par le lien de calendrier de chaque logement. Les réservations arrivent toutes seules.' },
   { titre: 'L’accès', texte: 'Un lien reçu par e‑mail, sans mot de passe à retenir. Seules les adresses enregistrées par Théo et Kevin en reçoivent un, et chacun ne voit que ses logements.' },
-  { titre: 'Les montants', texte: 'Ajoutés une fois le mois terminé, à partir des relevés d’Airbnb et de Booking.com : les calendriers ne donnent que les dates.' },
-  { titre: 'À décider', texte: 'Qui note les ménages et les interventions, et qui ajoute les relevés chaque mois ? À partir de quelle somme demandez-vous l’accord du propriétaire ?' },
+  { titre: 'Le tableau de bord', texte: 'Les revenus viennent des relevés d’Airbnb et de Booking.com, ajoutés une fois le mois terminé. Les ménages, le temps passé et les dépenses viennent de ce que Théo et Kevin notent au fil des séjours.' },
+  { titre: 'À décider', texte: 'Qui note les ménages et le temps, et qui ajoute les relevés chaque mois ? Quelles dépenses montre-t-on ? À partir de quelle somme demandez-vous l’accord du propriétaire ?' },
 ];
 ---
 <BaseLayout
   title="Espace propriétaire, exemple | Sud Signature"
-  description="Exemple d’espace propriétaire : planning, arrivées, nuits réservées, carnet du logement et documents réunis au même endroit."
+  description="Exemple d’espace propriétaire : revenus, dépenses, ménages, planning, carnet du logement et documents réunis au même endroit."
   horsMoteurs
 >
   <section id="ouverture" class="ouverture-claire ouverture-claire--page espace__ouverture">
@@ -32,6 +32,7 @@ const fonctionnement = [
         <Fil maillons={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Propriétaires', href: '/proprietaires' }, { libelle: 'Mon espace' }]} />
         <h1>Bonjour {prenomExemple}.</h1>
         {logements.map((l, i) => <p class="lead" data-situation={l.slug} aria-live="polite" hidden={i > 0}></p>)}
+        {logements.filter((l) => exemples[l.slug].accord).map((l) => <p data-attente={l.slug}><a class="lien-fleche" href={`#accord-${l.slug}`}>Un accord vous attend</a></p>)}
         <fieldset class="espace__logements">
           <legend>Vos logements</legend>
           {logements.map((l, i) => (

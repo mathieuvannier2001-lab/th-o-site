@@ -1,0 +1,223 @@
+---
+// Tableau de bord d'un logement : une plaque de verre posée sur la lumière. Quatre cartes choisissent ce que montre
+// le graphique (une seule mesure à la fois), six arches choisissent le mois. Données d'exemple : maquette seulement.
+import Icone from './Icone.astro';
+import type { NomIcone } from './icones';
+import type { EspaceExemple } from '../data/exemple';
+import { dire, direCourt, euros, reste, total, type Mesure } from '../lib/bilan';
+interface Props { nom: string; bilans: EspaceExemple['bilans']; chiffres?: boolean }
+const { nom, bilans, chiffres = false } = Astro.props;
+const [premier, ...visibles] = bilans;
+const dernier = visibles.length - 1;
+const choisi = visibles[dernier];
+const depart: Mesure = 'revenus';
+const cartes: { cle: Mesure; nom: string; icone: NomIcone; legende: string; parts: string[] }[] = [
+  { cle: 'revenus', nom: 'Revenus', icone: 'revenus', legende: 'Revenus, en euros', parts: ['Airbnb', 'Booking.com'] },
+  { cle: 'depenses', nom: 'Dépenses', icone: 'depenses', legende: 'Dépenses, en euros', parts: ['Conciergerie', 'Ménage et linge', 'Entretien et petits achats'] },
+  { cle: 'menages', nom: 'Ménages', icone: 'menage', legende: 'Ménages', parts: ['Après un départ', 'Grand ménage'] },
+  { cle: 'temps', nom: 'Temps passé', icone: 'horloge', legende: 'Temps passé, en heures', parts: ['Ménage et linge', 'Accueil et messages', 'Entretien'] },
+];
+/** L'arche la plus pleine s'arrête sous le cintre. */
+const PLEIN = 0.88;
+const plafond = Math.max(...visibles.map((b) => total(b[depart])));
+---
+<div class="tableau" data-bilans={JSON.stringify([premier, ...visibles])} data-plein={PLEIN} style={`--mois: ${dernier}`}>
+  <div class="tableau__scene">
+    <span class="tableau__lueur" aria-hidden="true"></span>
+    <span class="tableau__voute" aria-hidden="true"></span>
+    <div class="tableau__verre">
+      <div class="tableau__bilan">
+        <p class="tableau__logement">{nom}</p>
+        <p><span class="exemple">Exemple, chiffres fictifs</span></p>
+        <p class="tableau__reste"><strong data-reste>{euros(reste(choisi))}</strong> <span data-reste-mois>restent après dépenses</span></p>
+        <p class="tableau__nuits" data-nuits></p>
+        <div class="tableau__partage" aria-hidden="true"><span data-partage style={`--part: ${total(choisi.depenses) / total(choisi.revenus)}`}></span></div>
+        <ul class="tableau__cles" role="list" aria-hidden="true"><li>Dépenses</li><li>Pour vous</li></ul>
+      </div>
+
+      <div class="tableau__cartes" role="group" aria-label="Ce que montre le graphique">
+        <span class="tableau__curseur" aria-hidden="true"></span>
+        {cartes.map((c) => (
+          <button type="button" aria-pressed={String(c.cle === depart)} data-mesure={c.cle} data-legende={c.legende} data-noms={JSON.stringify(c.parts)}>
+            <span class="tableau__nom">{c.nom}<Icone nom={c.icone} taille={20} trait={1.3} /></span>
+            <span class="tableau__valeur" data-valeur>{dire[c.cle](total(choisi[c.cle]))}</span>
+            <span class="tableau__ecart" data-ecart></span>
+          </button>
+        ))}
+      </div>
+
+      <div class="tableau__graphe">
+        <p class="tableau__legende" data-legende-graphe>{cartes[0].legende}</p>
+        <div class="tableau__arches" role="group" aria-label="Choisir un mois">
+          {visibles.map((b, i) => (
+            <button type="button" aria-pressed={String(i === dernier)} style={`--rang: ${i}`}>
+              <span class="tableau__arche" aria-hidden="true"><span data-niveau style={`--niveau: ${(total(b[depart]) / plafond) * PLEIN}`}></span></span>
+              <span class="tableau__court" data-court aria-hidden="true">{direCourt(depart, total(b[depart]))}</span>
+              <span class="tableau__mois" data-mois aria-hidden="true"></span>
+              <span class="sr-only" data-nom-mois></span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="tableau__detail">
+        <h3 data-titre-detail>{cartes[0].nom}</h3>
+        <ul role="list" data-parts>
+          {[0, 1, 2].map((i) => (
+            <li>
+              <span data-part-nom>{cartes[0].parts[i]}</span>
+              <span data-part-valeur>{dire[depart](choisi[depart][i] ?? 0)}</span>
+              <span class="tableau__jauge" aria-hidden="true"><span style={`--part: ${(choisi[depart][i] ?? 0) / total(choisi[depart])}`}></span></span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p class="sr-only" role="status"></p>
+    </div>
+  </div>
+
+  {chiffres && (
+    <details class="tableau__chiffres">
+      <summary><span class="lien-fleche">Voir les chiffres en tableau</span></summary>
+      <div class="tableau__defile" role="region" aria-label={`Chiffres de ${nom}, mois par mois`} tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Mois</th><th scope="col">Revenus</th><th scope="col">Dépenses</th><th scope="col">Reste</th><th scope="col">Nuits</th><th scope="col">Ménages</th><th scope="col">Temps passé</th></tr></thead>
+          <tbody>
+            {visibles.map((b) => (
+              <tr>
+                <th scope="row" data-ligne-mois></th>
+                <td>{euros(total(b.revenus))}</td><td>{euros(total(b.depenses))}</td><td>{euros(reste(b))}</td>
+                <td>{b.nuits}</td><td>{total(b.menages)}</td><td>{dire.temps(total(b.temps))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )}
+  <p class="tableau__note">Chiffres fictifs, pour l’exemple : ni nos tarifs, ni une promesse de revenus.</p>
+</div>
+
+<script>
+  import '../scripts/tableau';
+</script>
+
+<style>
+  .tableau { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; }
+  .tableau__scene { position: relative; isolation: isolate; min-width: 0; }
+  /* Derrière le verre : une voûte au trait et une lueur qui se place sous le mois choisi. */
+  .tableau__voute {
+    position: absolute; z-index: -1; top: clamp(-4.5rem, -1.25rem - 2.4vw, -1.75rem); bottom: 0; left: 50%; width: min(68rem, 92%); translate: -50% 0; pointer-events: none;
+    border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche);
+    -webkit-mask-image: linear-gradient(#000 45%, transparent 96%); mask-image: linear-gradient(#000 45%, transparent 96%);
+  }
+  .tableau__voute::after { content: ''; position: absolute; inset: clamp(1rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2.5rem) 0; border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche); background: linear-gradient(#dcc08d, rgb(222 200 160 / 0.55) 55%, transparent 90%); }
+  .tableau__lueur {
+    position: absolute; z-index: -1; left: -14%; bottom: 22%; width: 52%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgb(214 170 88 / 0.95), rgb(222 184 112 / 0.5) 50%, transparent);
+    transform: translateX(calc(var(--mois) * 29%)); transition: transform 1.1s var(--ease-sortie);
+  }
+
+  .tableau__verre {
+    display: grid; gap: 1.75rem; min-width: 0; padding: clamp(1.5rem, 1rem + 2.4vw, 2.75rem) clamp(1rem, 0.5rem + 2.4vw, 2.75rem);
+    border: 1px solid rgb(255 255 255 / 0.85); border-radius: 2.75rem 2.75rem 0.5rem 0.5rem;
+    background: rgb(253 249 241 / 0.95);
+    box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgb(119 90 43 / 0.08), 0 2.5rem 4.5rem -2.5rem rgb(98 72 32 / 0.38);
+  }
+  /* Sans flou (navigateurs anciens), la plaque reste presque opaque : rien ne transparaît derrière le texte. */
+  @supports (backdrop-filter: blur(1px)) {
+    .tableau__verre {
+      background: linear-gradient(125deg, rgb(255 255 255 / 0.74), rgb(255 252 245 / 0.4) 55%, rgb(255 253 248 / 0.56));
+      backdrop-filter: blur(1.4rem) saturate(1.35);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) { .tableau__verre { background: #fffdf9; backdrop-filter: none; } }
+
+  .tableau__bilan { display: grid; gap: 0.6rem; justify-items: start; align-content: start; }
+  .tableau__logement { font-family: var(--f-titre); font-size: var(--t-h3); line-height: 1.2; }
+  .tableau__reste { display: grid; margin-top: 0.75rem; color: var(--encre-douce); }
+  .tableau__reste strong { font: 400 clamp(3rem, 2.2rem + 3vw, 4.5rem)/1 var(--f-titre); color: var(--encre); white-space: nowrap; }
+  .tableau__nuits { font-size: var(--t-petit); color: var(--encre-douce); }
+  .tableau__partage { position: relative; overflow: hidden; width: 100%; height: 0.75rem; margin-top: 0.35rem; border-radius: 1rem; background: var(--champagne); }
+  /* Les dépenses mangent la barre par la gauche ; le filet clair les sépare de ce qui reste. */
+  .tableau__partage span { position: absolute; inset: 0; background: var(--bronze); border-right: 3px solid #fffaf0; transform: translateX(calc((var(--part) - 1) * 100%)); transition: transform 0.9s var(--ease-sortie); }
+  .tableau__cles { display: flex; gap: 1.5rem; list-style: none; padding: 0; font-size: var(--t-petit); color: var(--encre-douce); }
+  .tableau__cles li::before { content: ''; display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.5rem; border-radius: 50%; background: var(--bronze); }
+  .tableau__cles li + li::before { background: var(--champagne); }
+
+  /* Les cartes : une vitre plus claire glisse jusqu'à celle que l'on choisit. */
+  .tableau__cartes { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; min-width: 0; }
+  .tableau__cartes button {
+    position: relative; display: grid; align-content: start; gap: 0.2rem; min-width: 0; padding: 0.95rem 1rem 0.9rem; text-align: left; cursor: pointer;
+    background: rgb(255 255 255 / 0.34); border: 1px solid rgb(198 165 110 / 0.45); border-radius: 1.4rem 1.4rem 0.3rem 0.3rem;
+    transition: border-color 0.35s var(--ease), background-color 0.35s var(--ease), scale 0.15s var(--ease);
+  }
+  .tableau__cartes button:active { scale: 0.98; }
+  .tableau__cartes button[aria-pressed='true'] { border-color: transparent; background: none; }
+  .tableau__curseur {
+    position: absolute; top: 0; left: 0; width: var(--cl, 0); height: var(--ch, 0); translate: var(--cx, 0) var(--cy, 0); pointer-events: none;
+    background: linear-gradient(160deg, #fff, rgb(255 253 247 / 0.86)); border: 1px solid var(--encre); border-radius: 1.4rem 1.4rem 0.3rem 0.3rem;
+    box-shadow: 0 1rem 1.75rem -1rem rgb(98 72 32 / 0.45);
+  }
+  .tableau[data-pret] .tableau__curseur { transition: translate 0.55s var(--ease-sortie); }
+  .tableau__nom { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: var(--t-petit); color: var(--encre-douce); }
+  .tableau__nom :global(.icone) { flex: none; color: var(--bronze); }
+  .tableau__valeur { font: 400 clamp(1.5rem, 1.25rem + 0.9vw, 2rem)/1.2 var(--f-titre); color: var(--encre); white-space: nowrap; }
+  .tableau__ecart { min-height: 2.7em; font-size: var(--t-mini); line-height: 1.35; color: var(--encre-douce); text-wrap: balance; }
+
+  .tableau__graphe { display: grid; gap: 0.9rem; min-width: 0; align-content: end; }
+  .tableau__legende { font-size: var(--t-petit); color: var(--encre-douce); }
+  .tableau__arches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(0.35rem, 1.3vw, 1.1rem); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .tableau__arches button { display: grid; justify-items: center; min-width: 0; padding: 0; background: none; border: 0; cursor: pointer; }
+  .tableau__arche {
+    position: relative; overflow: hidden; width: 100%; height: clamp(8.5rem, 7rem + 6vw, 13rem); margin-bottom: 0.55rem; isolation: isolate;
+    border: 1px solid rgb(198 165 110 / 0.6); border-bottom-color: var(--bronze); border-radius: var(--arche); background: rgb(255 255 255 / 0.42);
+    transition: border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
+  }
+  .tableau__arche span {
+    position: absolute; inset: 0; background: linear-gradient(#e6d3ae, #d3b683); transform: scaleY(0); transform-origin: bottom;
+    transition: transform 0.95s var(--ease-sortie) calc(var(--rang) * 45ms);
+  }
+  .tableau__arche span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#cba765, #b28c49); opacity: 0; transition: opacity 0.45s var(--ease); }
+  .tableau[data-vue] .tableau__arche span { transform: scaleY(var(--niveau, 0)); }
+  .tableau__arches button[aria-pressed='true'] .tableau__arche { border-color: var(--encre); box-shadow: 0 0 0 1px var(--encre); }
+  .tableau__arches button[aria-pressed='true'] .tableau__arche span::after { opacity: 1; }
+  .tableau__court { font-size: clamp(0.8125rem, 0.72rem + 0.45vw, 1.0625rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tableau__mois { font-size: var(--t-mini); color: var(--encre-douce); border-bottom: 2px solid transparent; }
+  .tableau__arches button[aria-pressed='true'] .tableau__mois { color: var(--encre); font-weight: 500; border-color: var(--champagne); }
+  @media (hover: hover) {
+    .tableau__cartes button:not([aria-pressed='true']):hover { background: rgb(255 255 255 / 0.68); border-color: var(--bronze); }
+    .tableau__arches button:hover .tableau__arche { border-color: var(--encre); }
+  }
+
+  .tableau__detail h3 { font-size: 1.15rem; }
+  .tableau__detail ul { display: grid; gap: 0.75rem; margin-top: 0.9rem; padding: 0; list-style: none; }
+  .tableau__detail li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 1rem; font-size: var(--t-petit); transition: opacity 0.35s var(--ease), visibility 0.35s; }
+  .tableau__detail li[data-vide] { visibility: hidden; opacity: 0; }
+  .tableau__detail [data-part-valeur] { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .tableau__jauge { grid-column: 1 / -1; overflow: hidden; height: 0.4rem; border-radius: 1rem; background: rgb(198 165 110 / 0.28); }
+  .tableau__jauge span { display: block; height: 100%; border-radius: inherit; background: var(--bronze); transform: translateX(calc((var(--part) - 1) * 100%)); transition: transform 0.8s var(--ease-sortie); }
+
+  .tableau__chiffres summary { display: inline-flex; align-items: center; min-height: 2.75rem; list-style: none; cursor: pointer; }
+  .tableau__chiffres summary::-webkit-details-marker { display: none; }
+  .tableau__defile { overflow-x: auto; }
+  .tableau__chiffres table { width: 100%; min-width: 40rem; border-collapse: collapse; font-size: var(--t-petit); font-variant-numeric: tabular-nums; }
+  .tableau__chiffres :is(th, td) { padding: 0.7rem 0.75rem 0.7rem 0; border-bottom: var(--filet); text-align: right; font-weight: 400; }
+  .tableau__chiffres thead th { color: var(--encre-douce); }
+  .tableau__chiffres :is(th, td):first-child { text-align: left; }
+  .tableau__note { font-size: var(--t-petit); color: var(--encre-douce); }
+
+  @media (min-width: 700px) { .tableau__cartes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1000px) {
+    .tableau__verre { grid-template: 'bilan cartes' auto 'bilan graphe' 1fr 'detail graphe' auto / minmax(0, 0.72fr) minmax(0, 1.28fr); gap: 2rem clamp(2.5rem, 4vw, 4rem); }
+    .tableau__bilan { grid-area: bilan; }
+    .tableau__cartes { grid-area: cartes; }
+    .tableau__graphe { grid-area: graphe; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+    .tableau__arches button { grid-template-rows: minmax(0, 1fr) auto auto; }
+    .tableau__arche { height: auto; min-height: 13rem; }
+    .tableau__detail { grid-area: detail; align-self: end; }
+    /* La lueur suit les arches, dans la partie droite du verre. */
+    .tableau__lueur { left: 27%; bottom: 4%; width: 34%; transform: translateX(calc(var(--mois) * 29.5%)); }
+  }
+  @media (max-width: 420px) { .tableau__cartes button { padding-inline: 0.8rem; } }
+</style>

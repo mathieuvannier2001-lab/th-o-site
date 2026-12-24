@@ -44,6 +44,8 @@ import images from 'lucide-static/icons/images.svg?raw';
 import handHeart from 'lucide-static/icons/hand-heart.svg?raw';
 import notebookPen from 'lucide-static/icons/notebook-pen.svg?raw';
 import droplets from 'lucide-static/icons/droplets.svg?raw';
+import wallet from 'lucide-static/icons/wallet.svg?raw';
+import receipt from 'lucide-static/icons/receipt-text.svg?raw';
 import wifi from 'lucide-static/icons/wifi.svg?raw';
 import house from 'lucide-static/icons/house.svg?raw';
 import whatsapp from 'simple-icons/icons/whatsapp.svg?raw';
@@ -59,7 +61,7 @@ export const traits = {
   precedent: chevronLeft, suivant: chevronRight, fermer: x, externe: arrowUpRight, lampe: lamp,
   salleDeBain: bath, couverts: utensils, maison: houseHeart, commercialisation: megaphone,
   annonce: squarePen, horloge: clock, info, transparence: eye, arrivee: doorOpen, citation: quote,
-  coche: check, surface: ruler, galerie: images, soin: handHeart, etude: notebookPen, logement: house,
+  coche: check, surface: ruler, galerie: images, soin: handHeart, etude: notebookPen, logement: house, revenus: wallet, depenses: receipt,
 } as const;
 
 export const marques = { whatsapp, airbnb, booking } as const;

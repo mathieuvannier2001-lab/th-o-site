@@ -75,10 +75,12 @@ tel (`src/data/exemple.ts`). Le site public, lui, n'affiche rien et n'en contien
 
 ## Espace propriétaire (exemple, maquette seulement)
 
-`/proprietaires/mon-espace` est un exemple de démonstration : planning, arrivées, nuits réservées, montants versés, accord,
-carnet et documents. Les données viennent de `src/data/exemple.ts`, rien n'est envoyé ni enregistré ailleurs que dans l'onglet.
+`/proprietaires/mon-espace` est un exemple de démonstration : tableau de bord mensuel (revenus, dépenses, ménages, temps passé),
+planning, arrivées, accord, carnet et documents. Le même tableau de bord s'essaie sur la page Propriétaires
+(`TableauDeBord.astro`, chiffres dans `src/data/exemple.ts`). Les données viennent de `src/data/exemple.ts`, rien n'est envoyé ni enregistré ailleurs que dans l'onglet.
 La page n'est pas construite avec `LANCEMENT=1`. L'espace réel : accès par lien reçu par e-mail, planning lu dans les
-calendriers Airbnb et Booking.com, montants ajoutés chaque mois à partir des relevés. Ce qui reste à décider est en bas
+calendriers Airbnb et Booking.com, revenus ajoutés chaque mois à partir des relevés, dépenses,
+ménages et temps notés par Théo et Kevin. Ce qui reste à décider est en bas
 de la page.
 
 ## Ouvrir un livret d'accueil
