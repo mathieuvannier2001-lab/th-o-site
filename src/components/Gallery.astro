@@ -4,6 +4,7 @@
 import { getImage } from 'astro:assets';
 import ArchImage from './ArchImage.astro';
 import Icone from './Icone.astro';
+import ReperesPhotos from './ReperesPhotos.astro';
 import type { Photo } from '../data/logements';
 
 interface Props {
@@ -21,7 +22,8 @@ const grandes = await Promise.all(
 );
 ---
 <div class="galerie" data-galerie>
-  <ul class="galerie__liste" role="list">
+  <div class="galerie__bande" role="group" aria-roledescription="carrousel" aria-label={`Photos : ${nom}`} data-visite>
+  <ul class="galerie__liste visite__piste" role="list">
     {photos.map((photo, i) => (
       <li class="galerie__item" id={i === 0 ? 'ouverture' : undefined}>
         <button
@@ -50,6 +52,9 @@ const grandes = await Promise.all(
       </li>
     ))}
   </ul>
+  {/* Téléphone et tablette : la bande défile, flèches et compteur le disent. */}
+  <ReperesPhotos total={total} piece={photos[0].piece} />
+  </div>
   <button type="button" class="bouton bouton--clair galerie__tout" data-index="0">
     <Icone nom="galerie" taille={18} /> Voir les {total} photos
   </button>
@@ -192,7 +197,10 @@ const grandes = await Promise.all(
 </script>
 
 <style>
-  .galerie { position: relative; }
+  .galerie, .galerie__bande { position: relative; }
+  /* Sur la bande, la première flèche et le compteur se calent sur la photo, pas sur le bord de l'écran. */
+  .galerie__bande :global(.visite__fleche--prec) { left: calc(var(--gouttiere) + 0.6rem); }
+  .galerie__bande :global(.visite__reperes) { left: calc(var(--gouttiere) + min(78%, 22rem) / 2); }
   .galerie__liste {
     list-style: none; margin: 0; padding: 0 var(--gouttiere);
     display: flex; gap: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain;
@@ -223,6 +231,7 @@ const grandes = await Promise.all(
   @media (min-width: 960px) {
     .galerie { width: min(100% - 2 * var(--gouttiere), 100rem); margin-inline: auto; }
     .galerie__pieces { padding-left: 0; }
+    .galerie__bande :global(:is(.visite__fleche, .visite__reperes)) { display: none; }
     .galerie__liste {
       padding: 0; overflow: visible;
       display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-template-rows: repeat(2, clamp(15.5rem, 21vw, 23rem)); gap: 1rem;

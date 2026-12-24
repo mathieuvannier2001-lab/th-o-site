@@ -39,19 +39,25 @@ test.describe('ordinateur', () => {
     expect(avant.image, 'une arche de couleur').toContain('radial-gradient');
     expect(avant.hauteur, 'l’arche attend sous le bouton').toBe(-100);
     expect(avant.position, 'le bouton n’est pas positionné').toBe('static');
+    // Relevé image par image dans la page : la montée se voit même quand la machine est chargée.
+    await bouton.evaluate((el) => {
+      const suivi = ((window as unknown as { suivi: number[] }).suivi = [] as number[]);
+      const lire = () => {
+        suivi.push(parseFloat(getComputedStyle(el).backgroundPositionY));
+        requestAnimationFrame(lire);
+      };
+      lire();
+    });
     await bouton.hover();
-    await page.waitForTimeout(150);
-    const pendant = await etat();
-    expect(pendant.hauteur, 'l’arche monte, elle n’apparaît pas d’un coup').toBeGreaterThan(-100);
-    expect(pendant.hauteur).toBeLessThan(100);
-    await page.waitForTimeout(600);
+    await expect.poll(async () => (await etat()).hauteur, { message: 'l’arche remplit le bouton' }).toBe(100);
+    const montee = await page.evaluate(() => (window as unknown as { suivi: number[] }).suivi);
+    expect(montee.some((h) => h > -100 && h < 100), 'l’arche monte, elle n’apparaît pas d’un coup').toBe(true);
     const apres = await etat();
     expect(apres.hauteur, 'l’arche remplit le bouton').toBe(100);
     expect(apres.texte).toBe('rgb(248, 244, 238)');
 
     await page.mouse.down();
-    await page.waitForTimeout(200);
-    expect(await bouton.evaluate((el) => getComputedStyle(el).scale)).toBe('0.97');
+    await expect.poll(() => bouton.evaluate((el) => getComputedStyle(el).scale)).toBe('0.97');
     await page.mouse.up();
   });
 

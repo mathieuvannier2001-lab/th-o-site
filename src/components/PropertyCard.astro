@@ -2,6 +2,7 @@
 import { getImage } from 'astro:assets';
 import ArchImage from './ArchImage.astro';
 import Icone from './Icone.astro';
+import ReperesPhotos from './ReperesPhotos.astro';
 import { libelleChambres, type Logement } from '../data/logements';
 
 interface Props {
@@ -17,35 +18,50 @@ interface Props {
 const { logement, niveau = 3, sizes = '(min-width: 960px) 40vw, 92vw', large = false, rangee = false } = Astro.props;
 const Titre = `h${niveau}` as 'h2' | 'h3';
 const photo = logement.photos[0];
-// Visite au survol (souris) : quatre autres pièces, chargées seulement quand la souris arrive sur la carte.
-const apercus = await Promise.all(
-  logement.photos.slice(1, 5).map(async ({ src }) => (await getImage({ src, width: 960, format: 'webp', quality: 72 })).src),
+// Les autres photos arrivent à la demande, quand on avance dans l'arche (src/scripts/visite.ts).
+const suite = await Promise.all(
+  logement.photos.slice(1).map(async ({ src, alt, piece, position }) => {
+    const { srcSet } = await getImage({ src, widths: [640, 1120].filter((l) => l <= src.width), format: 'webp', quality: 74 });
+    return { srcset: srcSet.attribute, alt, piece, position };
+  }),
 );
+const fiche = `/logements/${logement.slug}`;
 ---
 <article
   class:list={['carte-logement', { 'carte-logement--large': large, 'carte-logement--rangee': rangee }]}
   data-logement={logement.slug}
   data-voyageurs={logement.voyageurs}
-  data-apercus={apercus.join(' ')}
   data-voir="Voir"
 >
-  <div class="carte-logement__photo">
-    <ArchImage
-      src={photo.src}
-      alt={photo.alt}
-      sizes={sizes}
-      ratio="4 / 5"
-      position={photo.position}
-      nomTransition={`photo-${logement.slug}`}
-      parallaxe
-    />
+  <div
+    class="carte-logement__photo"
+    role="group"
+    aria-roledescription="carrousel"
+    aria-label={`Photos : ${logement.nom}`}
+    data-visite
+    data-photos={JSON.stringify(suite)}
+  >
+    {/* Même lien que le nom du logement, pour la souris et le doigt : hors du parcours au clavier. */}
+    <a class="carte-logement__vers" href={fiche} tabindex="-1" draggable="false">
+      <ArchImage
+        class="visite__piste"
+        src={photo.src}
+        alt={photo.alt}
+        sizes={sizes}
+        ratio="4 / 5"
+        position={photo.position}
+        nomTransition={`photo-${logement.slug}`}
+        parallaxe
+      />
+    </a>
+    <ReperesPhotos total={logement.photos.length} piece={photo.piece} />
   </div>
   <div class="carte-logement__texte">
     <p class="carte-logement__lieu">
       <Icone nom="lieu" taille={16} /> {logement.ville}
     </p>
     <Titre class="carte-logement__titre">
-      <a class="carte-logement__lien" href={`/logements/${logement.slug}`}>{logement.nom}</a>
+      <a class="carte-logement__lien" href={fiche}>{logement.nom}</a>
     </Titre>
     <p class="carte-logement__accroche">{logement.accroche}</p>
     <ul class="carte-logement__faits" role="list">
@@ -57,58 +73,20 @@ const apercus = await Promise.all(
   </div>
 </article>
 
-<script>
-  // Visite au survol : en glissant la souris de gauche à droite sur la photo, on passe d'une pièce à l'autre.
-  // Souris seulement ; au doigt et au clavier, la fiche du logement montre toutes les photos.
-  for (const carte of document.querySelectorAll<HTMLElement>('.carte-logement[data-apercus]')) {
-    const cadre = carte.querySelector<HTMLElement>('.cadre');
-    const adresses = carte.dataset.apercus?.split(' ').filter(Boolean) ?? [];
-    if (!cadre || !adresses.length) continue;
-    let visite: HTMLElement | undefined;
-    let images: HTMLImageElement[] = [];
-    const preparer = () => {
-      visite = document.createElement('div');
-      visite.className = 'visite-survol';
-      visite.setAttribute('aria-hidden', 'true');
-      images = adresses.map((src) => Object.assign(new Image(), { src, alt: '', decoding: 'async' }));
-      const reperes = document.createElement('div');
-      reperes.className = 'visite-survol__reperes';
-      reperes.append(...Array.from({ length: adresses.length + 1 }, () => document.createElement('i')));
-      visite.append(...images, reperes);
-      cadre.append(visite);
-    };
-    const montrer = (piece: number) => {
-      images.forEach((image, i) => image.toggleAttribute('data-vue', i === piece - 1 && image.complete));
-      visite?.querySelectorAll('i').forEach((repere, i) => repere.toggleAttribute('data-vue', i === piece));
-    };
-    carte.addEventListener(
-      'pointermove',
-      (evenement) => {
-        if (evenement.pointerType !== 'mouse') return;
-        const photo = cadre.getBoundingClientRect();
-        const dedans =
-          evenement.clientX >= photo.left && evenement.clientX <= photo.right &&
-          evenement.clientY >= photo.top && evenement.clientY <= photo.bottom;
-        if (dedans && !visite) preparer();
-        visite?.toggleAttribute('data-ouverte', dedans);
-        if (!dedans) return montrer(0);
-        const part = (evenement.clientX - photo.left) / photo.width;
-        // La couverture occupe le premier tiers ; les autres pièces se partagent la suite.
-        montrer(part < 0.34 ? 0 : Math.min(adresses.length, 1 + Math.floor(((part - 0.34) / 0.66) * adresses.length)));
-      },
-      { passive: true },
-    );
-    carte.addEventListener('pointerleave', () => {
-      visite?.removeAttribute('data-ouverte');
-      montrer(0);
-    });
-  }
-</script>
-
 <style>
   .carte-logement { position: relative; display: grid; gap: 1.5rem; align-content: start; transition: scale 0.2s var(--ease), opacity 0.5s var(--ease); }
-  .carte-logement:active { scale: 0.985; }
-  .carte-logement__photo { position: relative; min-width: 0; }
+  .carte-logement:has(a:active) { scale: 0.985; }
+  /* Au-dessus du lien étendu de la carte : les flèches se cliquent, la photo se fait glisser. */
+  .carte-logement__photo { position: relative; z-index: 2; min-width: 0; }
+  .carte-logement__vers { display: block; -webkit-tap-highlight-color: transparent; }
+  .carte-logement :global(.cadre.visite__piste) {
+    display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+    /* Largeur en pixels entiers : sinon un filet de la photo suivante dépasse au bord. */
+    width: round(down, 100%, 1px);
+  }
+  .carte-logement :global(.visite__piste::-webkit-scrollbar) { display: none; }
+  .carte-logement :global(.visite__piste > *) { flex: 0 0 100%; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; background: var(--sable-clair); }
+  .carte-logement :global(.visite__piste[data-glisse]) { scroll-snap-type: none; cursor: grabbing; }
   .carte-logement__texte { display: grid; gap: 0.6rem; min-width: 0; }
   .carte-logement__lieu { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; font-size: var(--t-petit); color: var(--gris-pierre); }
   .carte-logement__lieu :global(.icone) { color: var(--bronze); }
@@ -140,20 +118,8 @@ const apercus = await Promise.all(
     .carte-logement--rangee .carte-logement__accroche { max-width: 27rem; font-size: var(--t-lead); line-height: 1.5; }
   }
 
-  /* Le zoom au survol vit sur <picture> : l'image garde l'ouverture et la parallaxe (src/styles/mouvement.css). */
-  .carte-logement :global(.cadre picture) { transition: transform 0.8s var(--ease); }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .carte-logement:hover :global(.cadre picture) { transform: scale(1.035); }
+    .carte-logement:hover :global(.cadre.est-revele img) { transform: scale(1.03); }
   }
   .carte-logement:hover .carte-logement__voir { background-size: 100% 1px, 100% 1px; }
-
-  .carte-logement :global(.visite-survol) { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-  .carte-logement :global(.visite-survol img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.4s var(--ease); }
-  .carte-logement :global(.visite-survol img[data-vue]) { opacity: 1; }
-  .carte-logement :global(.visite-survol__reperes) {
-    position: absolute; inset: auto 12% 1.25rem; display: flex; gap: 0.35rem; opacity: 0; transition: opacity 0.4s var(--ease);
-  }
-  .carte-logement :global(.visite-survol[data-ouverte] .visite-survol__reperes) { opacity: 1; }
-  .carte-logement :global(.visite-survol__reperes i) { flex: 1; height: 3px; background: rgb(255 253 249 / 0.6); box-shadow: 0 0 0 0.5px rgb(34 29 24 / 0.18); transition: background-color 0.3s var(--ease); }
-  .carte-logement :global(.visite-survol__reperes i[data-vue]) { background: var(--champagne); }
 </style>

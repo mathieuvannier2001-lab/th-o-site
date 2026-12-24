@@ -59,6 +59,9 @@ if (zones.length && souris.matches && !calme.matches) {
       (evenement) => {
         const photo = (zone.querySelector('.cadre') ?? zone).getBoundingClientRect();
         const { clientX: x, clientY: y } = evenement;
+        // Sur une flèche, le disque laisse la place.
+        const bouton = (evenement.target as Element).closest('button');
+        if (bouton && bouton !== zone) return cacher();
         if (x < photo.left || x > photo.right || y < photo.top || y > photo.bottom) return cacher();
         Object.assign(but, { x, y });
         if (!disque.hasAttribute('data-visible')) {

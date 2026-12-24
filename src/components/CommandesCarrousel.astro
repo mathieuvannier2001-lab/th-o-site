@@ -1,21 +1,18 @@
 ---
-// Flèches et compteur d'une frise qui défile au doigt, à la souris ou au clavier (logements, avis).
+// Flèches et compteur d'une frise qui défile au doigt, à la souris ou au clavier (avis).
 // La frise porte la classe « frise » et l'identifiant donné ici ; ses enfants directs sont les cartes.
-// Avec la classe « frise--telephone » (et telephone ici), elle ne défile que sur téléphone.
 import Icone from './Icone.astro';
 
 interface Props {
   /** Identifiant de la frise. */
   pour: string;
-  /** Nom d'une carte, annoncé avec sa position : « Logement 1 sur 2 ». */
+  /** Nom d'une carte, annoncé avec sa position : « Avis 1 sur 4 ». */
   nom: string;
   total: number;
-  /** Commandes utiles seulement sur téléphone. */
-  telephone?: boolean;
 }
-const { pour, nom, total, telephone = false } = Astro.props;
+const { pour, nom, total } = Astro.props;
 ---
-<div class:list={['selection__commandes', { 'selection__commandes--telephone': telephone }]} data-nom={nom}>
+<div class="selection__commandes" data-nom={nom}>
   <button class="selection__fleche" type="button" data-sens="-1" aria-controls={pour} aria-label={`${nom} précédent`} aria-disabled="true">
     <Icone nom="precedent" taille={20} />
   </button>
@@ -147,17 +144,6 @@ const { pour, nom, total, telephone = false } = Astro.props;
 
   :global(.js) .selection__commandes {
     display: flex; align-items: center; justify-content: var(--place-commandes, center); gap: 1.25rem; margin-top: 1.75rem;
-  }
-  @media (max-width: 759.98px) {
-    /* Dans la frise, pas de parallaxe : elle défile déjà sous le doigt. */
-    :global(.frise .cadre[data-parallaxe] img) { animation: none; scale: none; }
-  }
-  @media (min-width: 760px) {
-    :global(.frise--telephone) {
-      grid-auto-flow: row; grid-auto-columns: auto; gap: clamp(4rem, 9vw, 9rem);
-      margin-inline: 0; padding-inline: 0; overflow: visible; scroll-snap-type: none;
-    }
-    :global(.js) .selection__commandes--telephone { display: none; }
   }
   .selection__fleche {
     display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0;

@@ -4,7 +4,6 @@ import { Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Portes from '../components/Portes.astro';
 import ServicesVifs from '../components/ServicesVifs.astro';
-import CommandesCarrousel from '../components/CommandesCarrousel.astro';
 import PropertyCard from '../components/PropertyCard.astro';
 import Arcade from '../components/Arcade.astro';
 import CoastMap from '../components/CoastMap.astro';
@@ -67,11 +66,9 @@ const entreprise = await entrepriseLocale(Astro.site!);
         <h2 id="logements-titre">Nos logements</h2>
         <p class="lead">Des logements préparés avec soin, à réserver sur Airbnb ou Booking.com.</p>
       </div>
-      <div class="selection frise frise--telephone" id="selection-logements">
-        {logements.map((logement) => <PropertyCard logement={logement} rangee sizes="(min-width: 760px) 56vw, 80vw" />)}
+      <div class="selection">
+        {logements.map((logement) => <PropertyCard logement={logement} rangee sizes="(min-width: 760px) 56vw, 92vw" />)}
       </div>
-      <!-- Téléphone : les logements défilent en carrousel (commandes affichées avec JavaScript). -->
-      <CommandesCarrousel pour="selection-logements" nom="Logement" total={logements.length} telephone />
       <p class="suite"><a class="lien-fleche" href="/logements">Voir tous les logements</a></p>
     </div>
   </section>
