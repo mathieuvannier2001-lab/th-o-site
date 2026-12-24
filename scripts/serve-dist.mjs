@@ -5,9 +5,8 @@
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL(`../${process.env.DOSSIER ?? 'dist'}/`, import.meta.url).pathname;
-const port = Number(process.env.PORT ?? 4321);
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml',
@@ -20,7 +19,7 @@ async function isFile(path) {
   try { return (await stat(path)).isFile(); } catch { return false; }
 }
 
-async function resolve(urlPath) {
+async function resolve(root, urlPath) {
   const clean = normalize(decodeURIComponent(urlPath)).replace(/^(\.\.[/\\])+/, '');
   const base = join(root, clean);
   if (!base.startsWith(root)) return null;
@@ -31,8 +30,10 @@ async function resolve(urlPath) {
   return null;
 }
 
-createServer(async (req, res) => {
-  const url = new URL(req.url ?? '/', `http://localhost:${port}`);
+/** Sert un dossier construit (`dist`, `dist-lancement`). Repris par tests/serveur-espace.ts avec les vraies fonctions. */
+export async function servirFichiers(dossier, req, res) {
+  const root = new URL(`../${dossier}/`, import.meta.url).pathname;
+  const url = new URL(req.url ?? '/', 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
     // Fonctions Netlify : sans calendrier réglé, la vraie fonction répond aussi 204.
     res.writeHead(204);
@@ -43,7 +44,7 @@ createServer(async (req, res) => {
     // Netlify Forms : la soumission est acceptée puis la page d'action est servie.
     req.resume();
     await new Promise((fin) => req.on('end', fin));
-    const cible = await resolve(url.pathname);
+    const cible = await resolve(root, url.pathname);
     if (cible && extname(cible) === '.html') {
       res.writeHead(200, { 'content-type': types['.html'] });
       res.end(await readFile(cible));
@@ -53,7 +54,7 @@ createServer(async (req, res) => {
     }
     return;
   }
-  const file = await resolve(url.pathname);
+  const file = await resolve(root, url.pathname);
   if (!file) {
     const notFound = join(root, '404.html');
     const body = (await isFile(notFound)) ? await readFile(notFound) : 'Not found';
@@ -63,4 +64,9 @@ createServer(async (req, res) => {
   }
   res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
   res.end(await readFile(file));
-}).listen(port, () => console.log(`${root} servi sur http://localhost:${port}`));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [dossier, port] = [process.env.DOSSIER ?? 'dist', Number(process.env.PORT ?? 4321)];
+  createServer((req, res) => servirFichiers(dossier, req, res)).listen(port, () => console.log(`${dossier} servi sur http://localhost:${port}`));
+}

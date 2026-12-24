@@ -102,8 +102,9 @@ const equipe: { [K in Collection]: (v: unknown, o: Outils) => unknown } = {
     }
     return regle;
   },
-  equipe: (v) => {
+  equipe: (v, o) => {
     const x = objet(v);
+    if (o.cle === o.c.qui && (x.parti === true || x.role !== 'associe')) refuser('Vous ne pouvez pas retirer votre propre accès. Demandez à votre associé.');
     const taux = (Array.isArray(x.taux) && x.taux.length <= 60 ? x.taux : []).map((y) => {
       const t = objet(y);
       return { depuis: mois(t.depuis, 'Choisissez le mois de départ du taux.'), heure: t.heure === null ? null : entier(t.heure, 0, 20_000, 'Écrivez un taux horaire entre 0 et 200 €.') };
