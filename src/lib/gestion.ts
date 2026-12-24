@@ -62,11 +62,13 @@ export type Etat = {
   documents: Record<string, Piece_>;
   /** Dernier relevé des calendriers, par logement. */
   releves: Record<string, { le: string; muets: string[] }>;
+  /** Qui a fait quoi, le plus récent d'abord. */
+  historique: { le: string; par: string; texte: string }[];
 };
 
 export const etatVide = (debut: string): Etat => ({
   tva: false, debut, logements: {}, equipe: {}, communs: {}, proprietaires: {}, sejours: {}, ecartes: {}, menages: {}, hors: {}, chronos: {},
-  montants: {}, depenses: {}, temps: {}, taches: {}, valides: {}, accords: {}, demandes: {}, documents: {}, releves: {},
+  montants: {}, depenses: {}, temps: {}, taches: {}, valides: {}, accords: {}, demandes: {}, documents: {}, releves: {}, historique: [],
 });
 
 export type Sejour = {
