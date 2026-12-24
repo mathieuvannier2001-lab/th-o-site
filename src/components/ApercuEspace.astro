@@ -8,6 +8,7 @@ const logement = logements[0];
 const donnees = exemples[logement.slug];
 const promesses = [
   'Le planning des voyageurs, et vos dates à vous',
+  'Les nuits réservées et les montants versés, mois par mois',
   'Les ménages et les petites interventions, notés au fil des séjours',
   'Vos accords à donner et vos documents, au même endroit',
 ];
@@ -43,7 +44,7 @@ const promesses = [
   }
   .apercu-espace__nom { font-family: var(--f-titre); font-size: var(--t-h3); }
   .apercu-espace__carte :global(.arcade-mois) { margin-top: 1rem; }
-  .apercu-espace__lignes { list-style: none; padding: 0; text-align: left; border-top: var(--filet); }
+  .apercu-espace__lignes { list-style: none; margin-top: -0.9rem; padding: 0; text-align: left; }
   .apercu-espace__lignes li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.9rem; padding: 0.9rem 0; border-bottom: var(--filet); color: var(--encre-douce); font-size: var(--t-petit); }
   .apercu-espace__lignes li:last-child { border-bottom: 0; padding-bottom: 0; }
   .apercu-espace__lignes strong { font-weight: 500; color: var(--encre); }

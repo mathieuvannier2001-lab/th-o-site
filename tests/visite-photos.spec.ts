@@ -225,83 +225,11 @@ test('à la souris : tirer la photo passe à la suivante sans ouvrir la fiche', 
   expect(new URL(page.url()).pathname).toBe('/logements');
 });
 
-// L'arche « Je cherche un logement », tout en haut de l'accueil.
-test.describe('accueil : l’arche des logements a les mêmes flèches', () => {
-  const porte = (page: Page) => page.getByRole('group', { name: 'Photos de nos logements' });
-  /** Texte alternatif de la photo que l'on voit (la dernière posée dans l'arche). */
-  const vue = (page: Page) => porte(page).locator('.cadre').evaluate((cadre) => {
-    const visibles = [...cadre.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth && i.closest('[data-vue]') !== null);
-    return visibles.length === 1 ? visibles[0].alt : `${visibles.length} photos`;
-  });
-
-  for (const [taille, ecran] of Object.entries({ ordinateur, telephone, petit: { width: 320, height: 640 } })) {
-    test(`${taille} : visibles, dans l’arche, à la bonne taille`, async ({ page }) => {
-      await page.setViewportSize(ecran);
-      await page.goto('/');
-      const arche = (await porte(page).locator('.cadre').boundingBox())!;
-      const boites = [];
-      for (const sens of ['précédente', 'suivante']) {
-        const fleche = porte(page).getByRole('button', { name: `Photo ${sens}` });
-        await expect(fleche).toBeVisible();
-        const b = (await fleche.boundingBox())!;
-        expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
-        expect(b.x).toBeGreaterThanOrEqual(arche.x);
-        expect(b.x + b.width).toBeLessThanOrEqual(arche.x + arche.width);
-        boites.push(b);
-      }
-      expect(boites[1].x - (boites[0].x + boites[0].width), 'les deux flèches restent séparées').toBeGreaterThanOrEqual(8);
-    });
-  }
-
-  test('elles changent la photo sans ouvrir la page, et font le tour ; le reste de la porte y mène', async ({ page }) => {
-    await page.setViewportSize(ordinateur);
-    await page.goto('/');
-    await page.waitForTimeout(2600);
-    const suivante = porte(page).getByRole('button', { name: 'Photo suivante' });
-    const vues = [await vue(page)];
-    for (let i = 0; i < 4; i++) {
-      await suivante.click();
-      await expect.poll(() => vue(page)).not.toBe(vues.at(-1));
-      vues.push(await vue(page));
-    }
-    expect(new Set(vues).size).toBe(5);
-    await expect(porte(page).getByRole('status')).toHaveText(/^Photo 5 sur 5 : /);
-    await suivante.click();
-    await expect.poll(() => vue(page)).toBe(vues[0]);
-    await porte(page).getByRole('button', { name: 'Photo précédente' }).click();
-    await expect.poll(() => vue(page)).toBe(vues[4]);
-    expect(new URL(page.url()).pathname).toBe('/');
-    const titre = (await page.locator('.porte-entree--voyageur h2').boundingBox())!;
-    await page.mouse.click(titre.x + titre.width / 2, titre.y + titre.height / 2);
-    await expect(page).toHaveURL(/\/logements$/);
-  });
-
-  test('au doigt : glisser change la photo, toucher ouvre la page', async ({ browser }) => {
-    const contexte = await browser.newContext({ viewport: telephone, isMobile: true, hasTouch: true });
-    const page = await contexte.newPage();
-    await page.addInitScript(() => localStorage.setItem('ss-acces', 'ok'));
-    await page.goto('http://localhost:4321/');
-    await page.waitForTimeout(2600);
-    const avant = await vue(page);
-    const b = (await porte(page).locator('.cadre').boundingBox())!;
-    const cdp = await contexte.newCDPSession(page);
-    const [x, y] = [b.x + b.width * 0.75, b.y + b.height * 0.25];
-    const doigt = (type: 'touchStart' | 'touchMove' | 'touchEnd', dx = 0) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x - dx, y }] });
-    await doigt('touchStart');
-    for (let i = 1; i <= 8; i++) { await doigt('touchMove', i * 11); await page.waitForTimeout(16); }
-    await doigt('touchEnd');
-    await expect.poll(() => vue(page)).not.toBe(avant);
-    expect(new URL(page.url()).pathname).toBe('/');
-    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.2);
-    await expect(page).toHaveURL(/\/logements$/);
-    await contexte.close();
-  });
-
-  test('les autres photos ne pèsent rien au chargement', async ({ page }) => {
-    await page.setViewportSize(telephone);
-    await page.goto('/');
-    await page.waitForTimeout(800);
-    expect(await porte(page).locator('img').count()).toBe(1);
-  });
+test('accueil : pas de flèches sur les grandes arches du haut, elles restent sur les deux logements', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.portes .porte-entree')).toHaveCount(2);
+  await expect(page.locator('.portes button, .portes [aria-roledescription]')).toHaveCount(0);
+  const logements = page.locator('.carte-logement');
+  await expect(logements).toHaveCount(2);
+  for (const i of [0, 1]) await expect(logements.nth(i).getByRole('button', { name: /^Photo (précédente|suivante)$/ })).toHaveCount(2);
 });

@@ -1,5 +1,5 @@
 // Espace propriétaire d'exemple : tout se passe dans la page, rien n'est envoyé.
-import { jourParis, type Periode } from '../lib/calendrier';
+import { jourParis, nuits, type Periode } from '../lib/calendrier';
 import { compter, decalerMois, ecrire, enClair, monterCalendrier, phraseSejour } from './calendrier';
 import { ecrireMesDates, jourRelatif, lireMesDates, lireSejours, type Sejour } from './exemple';
 
@@ -48,7 +48,7 @@ for (const panneau of panneaux) {
       );
       const arrive = sens === 'arrivee';
       const detail = !estSejour(p) ? (arrive ? 'Le logement est prêt pour vous.' : 'Ménage et linge dans la foulée.')
-        : arrive ? `${compter(p.voyageurs, 'voyageur')}, réservé sur ${p.plateforme}.` : `${compter(p.voyageurs, 'voyageur')}. Ménage et linge dans la foulée.`;
+        : arrive ? `Séjour de ${compter(nuits(p.du, p.au), 'nuit')}, réservé sur ${p.plateforme}.` : `Séjour ${p.plateforme}. Ménage et linge dans la foulée.`;
       const texte = creer('div');
       texte.append(
         creer('p', { className: 'a-venir__quoi', textContent: `${estSejour(p) ? (arrive ? 'Arrivée' : 'Départ') : arrive ? 'Votre arrivée' : 'Votre départ'}${arrive ? '' : ' avant 11\u00a0h'}` }),
@@ -68,7 +68,7 @@ for (const panneau of panneaux) {
     nature: (nuit) => (estSejour(periodeDe(nuit)) ? 'voyageurs' : 'proprietaire'),
     expliquer: (nuit) => {
       const p = periodeDe(nuit);
-      return `${phraseSejour(p.du, p.au)} ${estSejour(p) ? `${compter(p.voyageurs, 'voyageur')}, réservé sur ${p.plateforme}.` : 'Vos dates, fermées aux voyageurs.'}`;
+      return `${phraseSejour(p.du, p.au)} ${estSejour(p) ? `Réservé sur ${p.plateforme}.` : 'Vos dates, fermées aux voyageurs.'}`;
     },
     consigne: 'Touchez un séjour pour le détail, ou une date libre pour vous la garder.',
     auChoix: (du, au) => {

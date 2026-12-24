@@ -57,8 +57,10 @@ Mettre `LANCEMENT` à `0` et redéployer : le site redevient la maquette privée
 
 ## Brancher le calendrier des disponibilités
 
-Le calendrier des fiches logement reste invisible tant qu'aucun lien n'est réglé. Il lit les liens iCal exportés par
-le channel manager, ou à défaut par Airbnb et Booking.com.
+Le calendrier des fiches logement reste invisible tant qu'aucun lien n'est réglé. Sud Signature n'a pas de channel
+manager : il lit directement les liens iCal exportés par Airbnb et par Booking.com, deux par logement. Ces liens ne
+donnent que des dates, ni montant ni nombre de voyageurs. À vérifier aussi : dans chaque plateforme, le calendrier de
+l'autre est importé, sinon une même nuit peut être réservée deux fois.
 
 1. Dans Netlify : Project configuration, Environment variables. Créer une variable secrète par logement, limitée
    aux fonctions : `CALENDRIER_APPARTEMENT_TRAVERTIN` et `CALENDRIER_STUDIO_ATELIER`.
@@ -73,10 +75,11 @@ tel (`src/data/exemple.ts`). Le site public, lui, n'affiche rien et n'en contien
 
 ## Espace propriétaire (exemple, maquette seulement)
 
-`/proprietaires/mon-espace` est un exemple de démonstration : planning, arrivées, nuits réservées, accord, carnet et
-documents. Les données viennent de `src/data/exemple.ts`, rien n'est envoyé ni enregistré ailleurs que dans l'onglet.
-La page n'est pas construite avec `LANCEMENT=1`. L'espace réel demande un accès sécurisé et dépend du logiciel de
-calendrier de Sud Signature : voir les points à décider en bas de la page.
+`/proprietaires/mon-espace` est un exemple de démonstration : planning, arrivées, nuits réservées, montants versés, accord,
+carnet et documents. Les données viennent de `src/data/exemple.ts`, rien n'est envoyé ni enregistré ailleurs que dans l'onglet.
+La page n'est pas construite avec `LANCEMENT=1`. L'espace réel : accès par lien reçu par e-mail, planning lu dans les
+calendriers Airbnb et Booking.com, montants ajoutés chaque mois à partir des relevés. Ce qui reste à décider est en bas
+de la page.
 
 ## Ouvrir un livret d'accueil
 

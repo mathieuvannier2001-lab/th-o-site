@@ -14,11 +14,11 @@ export function getStaticPaths() {
   return lancement ? [] : [{ params: { espace: 'mon-espace' } }];
 }
 
-const aDecider = [
-  { titre: 'Le planning', texte: 'Quel logiciel relie aujourd’hui vos calendriers Airbnb et Booking.com ? Il propose peut-être déjà un espace propriétaire à reprendre ici.' },
-  { titre: 'L’accès', texte: 'Chaque propriétaire recevrait un lien par e‑mail, sans mot de passe à retenir. Est-ce que cela vous convient ?' },
-  { titre: 'Les montants', texte: 'Faut-il afficher ce que versent les plateformes, ou seulement les nuits réservées ?' },
-  { titre: 'Le carnet', texte: 'Qui note les ménages et les interventions ? À partir de quelle somme demandez-vous l’accord du propriétaire ?' },
+const fonctionnement = [
+  { titre: 'Le planning', texte: 'Relié directement à Airbnb et Booking.com, par le lien de calendrier de chaque logement. Les réservations arrivent toutes seules.' },
+  { titre: 'L’accès', texte: 'Un lien reçu par e‑mail, sans mot de passe à retenir. Seules les adresses enregistrées par Théo et Kevin en reçoivent un, et chacun ne voit que ses logements.' },
+  { titre: 'Les montants', texte: 'Ajoutés une fois le mois terminé, à partir des relevés d’Airbnb et de Booking.com : les calendriers ne donnent que les dates.' },
+  { titre: 'À décider', texte: 'Qui note les ménages et les interventions, et qui ajoute les relevés chaque mois ? À partir de quelle somme demandez-vous l’accord du propriétaire ?' },
 ];
 ---
 <BaseLayout
@@ -58,11 +58,11 @@ const aDecider = [
   <section class="section section--sable" aria-labelledby="decider-titre">
     <div class="conteneur decider">
       <div class="entete-section">
-        <h2 id="decider-titre">À décider ensemble</h2>
-        <p class="lead">Quatre réponses de Théo et Kevin pour passer de cet exemple à un espace réel.</p>
+        <h2 id="decider-titre">Comment ça marchera</h2>
+        <p class="lead">Ce qui est choisi pour l’espace réel, et ce qu’il reste à voir avec Théo et Kevin.</p>
       </div>
       <dl class="decider__liste">
-        {aDecider.map((q) => <div><dt>{q.titre}</dt><dd>{q.texte}</dd></div>)}
+        {fonctionnement.map((q) => <div><dt>{q.titre}</dt><dd>{q.texte}</dd></div>)}
       </dl>
     </div>
   </section>

@@ -76,12 +76,17 @@ test.describe('ordinateur', () => {
     await page.goto('/proprietaires');
     const question = page.locator('.faq__item').first();
     await question.scrollIntoViewIfNeeded();
-    const fermee = await question.evaluate((el) => el.getBoundingClientRect().height);
-    await question.locator('summary').click();
-    await page.waitForTimeout(90);
-    const pendant = await question.evaluate((el) => el.getBoundingClientRect().height);
-    await page.waitForTimeout(700);
-    const ouverte = await question.evaluate((el) => el.getBoundingClientRect().height);
+    // Ouverture puis arrêt du mouvement dans le même geste : la mesure ne dépend pas de la vitesse de la machine.
+    const { fermee, pendant, ouverte } = await question.evaluate((el) => {
+      const hauteur = () => el.getBoundingClientRect().height;
+      const fermee = hauteur();
+      el.querySelector('summary')!.click();
+      const mouvements = el.getAnimations({ subtree: true });
+      for (const m of mouvements) { m.pause(); m.currentTime = 90; }
+      const pendant = hauteur();
+      for (const m of mouvements) m.finish();
+      return { fermee, pendant, ouverte: hauteur() };
+    });
     expect(ouverte).toBeGreaterThan(fermee + 20);
     expect(pendant, 'à mi-course').toBeGreaterThan(fermee + 1);
     expect(pendant, 'à mi-course').toBeLessThan(ouverte - 1);
@@ -89,12 +94,19 @@ test.describe('ordinateur', () => {
 
   test('visionneuse : elle s’ouvre en fondu, la photo suit le doigt, la suivante arrive en glissant', async ({ page }) => {
     await page.goto('/logements/appartement-travertin');
+    await page.locator('dialog.visionneuse').evaluate((el) => el.addEventListener('transitionrun', () => { el.dataset.fondu = ''; }));
     await page.locator('.galerie__bouton').first().click();
     const visionneuse = page.getByRole('dialog', { name: /Photos/ });
-    expect(await animations(visionneuse)).toBeGreaterThan(0);
+    await expect(visionneuse).toHaveAttribute('data-fondu', '');
     await page.waitForTimeout(500);
     const compteur = visionneuse.locator('.visionneuse__compteur');
     const image = visionneuse.locator('.visionneuse__image');
+    // Chaque photo qui arrive lance un mouvement : on les compte, plutôt que de guetter celui en cours.
+    await image.evaluate((el) => {
+      const lancer = el.animate.bind(el);
+      el.dataset.arrivees = '0';
+      el.animate = (...reglages) => { el.dataset.arrivees = String(Number(el.dataset.arrivees) + 1); return lancer(...reglages); };
+    });
     const centre = (await image.boundingBox())!;
     const [x, y] = [centre.x + centre.width / 2, centre.y + centre.height / 2];
 
@@ -109,17 +121,18 @@ test.describe('ordinateur', () => {
     expect(await image.evaluate((el) => getComputedStyle(el).translate)).toMatch(/^(none|0px)/);
 
     // Vrai glissement : photo suivante, qui arrive en glissant.
+    await image.evaluate((el) => { el.dataset.arrivees = '0'; });
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x - 90, y, { steps: 6 });
     expect(await image.evaluate((el) => getComputedStyle(el).translate)).toMatch(/^-90px/);
     await page.mouse.up();
     await expect(compteur).toHaveText(/^2 \//);
-    expect(await animations(image)).toBeGreaterThan(0);
+    await expect(image).toHaveAttribute('data-arrivees', '1');
 
     await visionneuse.getByRole('button', { name: 'Photo suivante' }).click();
     await expect(compteur).toHaveText(/^3 \//);
-    expect(await animations(image)).toBeGreaterThan(0);
+    await expect(image).toHaveAttribute('data-arrivees', '2');
   });
 
   test('visionneuse : pincer à deux doigts pour zoomer ne change pas de photo', async ({ page }) => {

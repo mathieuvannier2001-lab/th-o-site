@@ -1,15 +1,17 @@
 ---
 // L'arcade des mois : une arche par mois, remplie à hauteur des nuits réservées. Trois mois écoulés, le mois en cours,
-// deux à venir. Toucher une arche donne son détail. Données d'exemple : maquette seulement.
+// deux à venir. Toucher une arche donne son détail, avec les montants versés quand le mois est terminé. Données d'exemple : maquette seulement.
 import type { EspaceExemple } from '../data/exemple';
 interface Props { donnees: Pick<EspaceExemple, 'planning' | 'passe'> }
 const { donnees } = Astro.props;
 const EN_COURS = 3;
+/** Le dernier mois terminé s'ouvre d'abord : ses montants sont connus. */
+const CHOISI = EN_COURS - 1;
 ---
 <div class="arcade-mois" data-planning={JSON.stringify(donnees.planning)} data-passe={JSON.stringify(donnees.passe)}>
   <div class="arcade-mois__arches" role="group" aria-label="Nuits réservées, mois par mois">
     {Array.from({ length: 6 }, (_, i) => (
-      <button type="button" aria-pressed={String(i === EN_COURS)} data-a-venir-mois={i > EN_COURS ? '' : undefined} style={`--rang: ${i}`}>
+      <button type="button" aria-pressed={String(i === CHOISI)} data-a-venir-mois={i > EN_COURS ? '' : undefined} style={`--rang: ${i}`}>
         <span class="arcade-mois__arche" aria-hidden="true"><span class="arcade-mois__niveau"></span></span>
         <span class="arcade-mois__nuits" aria-hidden="true"></span>
         <span class="arcade-mois__mois" aria-hidden="true"></span>
@@ -17,7 +19,17 @@ const EN_COURS = 3;
       </button>
     ))}
   </div>
-  <p role="status"></p>
+  <div class="arcade-mois__detail" role="status">
+    <p data-detail></p>
+    <div class="arcade-mois__montants">
+      <dl>
+        <div><dt>Airbnb</dt><dd></dd></div>
+        <div><dt>Booking.com</dt><dd></dd></div>
+        <div><dt>Total versé</dt><dd></dd></div>
+      </dl>
+      <p data-attente>Les montants versés s’ajoutent une fois le mois terminé.</p>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -27,9 +39,11 @@ const EN_COURS = 3;
 
   for (const arcade of document.querySelectorAll<HTMLElement>('.arcade-mois')) {
     const sejours = lireSejours(arcade.dataset.planning!);
-    const passe = JSON.parse(arcade.dataset.passe!) as [number, number][];
+    const passe = JSON.parse(arcade.dataset.passe!) as [number, number, number, number][];
     const premier = `${jourParis(new Date()).slice(0, 7)}-01`;
-    const statut = arcade.querySelector<HTMLElement>('[role="status"]')!;
+    const phrase = arcade.querySelector<HTMLElement>('[data-detail]')!;
+    const montants = arcade.querySelector<HTMLElement>('.arcade-mois__montants')!;
+    const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
     const boutons = [...arcade.querySelectorAll<HTMLButtonElement>('button')];
     const details = boutons.map((bouton, i) => {
       const debut = decalerMois(premier, i - passe.length);
@@ -45,10 +59,13 @@ const EN_COURS = 3;
     });
     const choisir = (index: number) => {
       boutons.forEach((bouton, i) => bouton.setAttribute('aria-pressed', String(i === index)));
-      statut.textContent = details[index];
+      phrase.textContent = details[index];
+      montants.toggleAttribute('data-connus', index < passe.length);
+      const [, , airbnb, booking] = passe[index] ?? [0, 0, 0, 0];
+      montants.querySelectorAll('dd').forEach((dd, i) => { dd.textContent = euros.format([airbnb, booking, airbnb + booking][i]); });
     };
     boutons.forEach((bouton, i) => bouton.addEventListener('click', () => choisir(i)));
-    choisir(passe.length);
+    choisir(passe.length - 1);
     // Les arches se remplissent quand on les voit.
     const veille = new IntersectionObserver(([entree]) => {
       if (!entree.isIntersecting) return;
@@ -79,5 +96,14 @@ const EN_COURS = 3;
   .arcade-mois button[aria-pressed='true'] .arcade-mois__arche { border-color: var(--encre); box-shadow: 0 0 0 1px var(--encre); }
   .arcade-mois button[aria-pressed='true'] .arcade-mois__mois { color: var(--encre); font-weight: 500; border-color: var(--champagne); }
   @media (hover: hover) { .arcade-mois button:hover .arcade-mois__arche { border-color: var(--encre); } }
-  .arcade-mois > p { min-height: 1.65em; font-weight: 500; }
+  .arcade-mois__detail { display: grid; gap: 0.9rem; }
+  .arcade-mois__detail > p { min-height: 1.65em; font-weight: 500; }
+  /* Montants et message d'attente partagent la même place : rien ne saute d'un mois à l'autre. */
+  .arcade-mois__montants { display: grid; }
+  .arcade-mois__montants > * { grid-area: 1 / 1; transition: opacity 0.3s var(--ease), visibility 0.3s; }
+  .arcade-mois__montants:not([data-connus]) dl, .arcade-mois__montants[data-connus] [data-attente] { visibility: hidden; opacity: 0; }
+  .arcade-mois__montants dl { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0 1.25rem; margin: 0; padding: 0.9rem 0; border-block: 1px solid var(--sable); text-align: left; }
+  .arcade-mois__montants dt { font-size: var(--t-petit); color: var(--gris-pierre); }
+  .arcade-mois__montants dd { margin: 0; font-family: var(--f-titre); font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem); line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .arcade-mois__montants [data-attente] { align-self: center; color: var(--gris-pierre); }
 </style>

@@ -20,7 +20,7 @@ test('un propriétaire voit d’un coup d’œil où en est son logement', async
   await expect(page.locator('[data-situation]:visible')).toContainText(/chez vous jusqu’au jeudi 14 janvier/);
   const vue = panneau(page);
   await expect(vue).toHaveCount(1);
-  for (const titre of ['Votre planning', 'À venir', 'Nuits réservées', 'Dans votre logement', 'Vos documents']) {
+  for (const titre of ['Votre planning', 'À venir', 'Nuits et versements', 'Dans votre logement', 'Vos documents']) {
     await expect(vue.getByRole('heading', { name: titre })).toBeVisible();
   }
   await expect(vue.locator('[data-a-venir] li').first()).toContainText(/jeudi 14 janvier.*Départ/s);
@@ -81,10 +81,41 @@ test('arcade des mois : chaque arche se remplit et donne son détail', async ({ 
   const arches = panneau(page).locator('.arcade-mois button');
   await expect(arches).toHaveCount(6);
   const detail = panneau(page).locator('.arcade-mois [role="status"]');
-  await expect(detail).toContainText(/Janvier.*sur 31/);
+  // Le dernier mois terminé s'ouvre d'abord : c'est celui dont on connaît les montants.
+  await expect(arches.nth(2)).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail).toContainText(/Décembre.*sur 31/);
   await arches.nth(1).click();
   await expect(arches.nth(1)).toHaveAttribute('aria-pressed', 'true');
   await expect(detail).toContainText(/Novembre.*nuits.*sur 30.*séjours/);
+});
+
+test('montants versés : par plateforme et au total pour un mois terminé, jamais pour un mois en cours', async ({ page }) => {
+  await ouvrir(page);
+  const arcade = panneau(page).locator('.arcade-mois');
+  const montants = arcade.locator('dl');
+  const lire = async (nom: string) => Number((await montants.locator('div', { hasText: nom }).locator('dd').innerText()).replace(/[^0-9]/g, ''));
+  for (const mois of [0, 1, 2]) {
+    await arcade.getByRole('button').nth(mois).click();
+    await expect(montants).toBeVisible();
+    expect(await lire('Airbnb')).toBeGreaterThan(0);
+    expect(await lire('Airbnb') + await lire('Booking.com')).toBe(await lire('Total'));
+  }
+  const hauteur = (await arcade.boundingBox())!.height;
+  for (const mois of [3, 4]) {
+    await arcade.getByRole('button').nth(mois).click();
+    await expect(montants).toBeHidden();
+    await expect(arcade.getByText(/une fois le mois terminé/)).toBeVisible();
+  }
+  expect((await arcade.boundingBox())!.height, 'rien ne saute en changeant de mois').toBe(hauteur);
+  await expect(panneau(page).getByText('Montants fictifs')).toBeVisible();
+});
+
+test('l’exemple ne promet que ce que les calendriers transmettent : pas de nombre de voyageurs', async ({ page }) => {
+  await ouvrir(page);
+  await panneau(page).locator('[data-jour="2027-01-13"]').click();
+  expect(await page.locator('main').innerText()).not.toMatch(/\d+\s+voyageurs?/);
+  await expect(page.locator('main')).toContainText(/Airbnb et Booking\.com.*sans mot de passe/s);
+  await expect(page.locator('main')).not.toContainText(/Quel logiciel/);
 });
 
 test('accord à donner : la réponse se voit et se reprend', async ({ page }) => {
