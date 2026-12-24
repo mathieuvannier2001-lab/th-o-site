@@ -24,7 +24,12 @@ function lireDate(valeur: string): { jour: string; heure: number } {
   return { jour: jourParis(instant), heure: heureParis(instant) };
 }
 
-export function lireIcal(texte: string): Periode[] {
+/** Une ligne de calendrier : ses nuits, et de quoi reconnaître la réservation. Rien de personnel n'est gardé. */
+export type Evenement = Periode & { uid: string; resume: string; lien?: string };
+
+export const lireIcal = (texte: string): Periode[] => lireEvenements(texte).map(({ du, au }) => ({ du, au }));
+
+export function lireEvenements(texte: string): Evenement[] {
   const contenu = texte.replace(/^\uFEFF/, '').replace(/\r?\n[ \t]/g, '').trim();
   if (!contenu.startsWith('BEGIN:VCALENDAR') || !contenu.endsWith('END:VCALENDAR')) throw new Error('calendrier iCal incomplet');
   const evenements = [...contenu.matchAll(/BEGIN:VEVENT\r?\n([\s\S]*?)END:VEVENT/g)].map((m) => m[1]);
@@ -35,12 +40,14 @@ export function lireIcal(texte: string): Periode[] {
       const debut = champ(e, 'DTSTART');
       if (!debut || champ(e, 'RRULE') || champ(e, 'DURATION')) throw new Error('réservation iCal non prise en charge');
       const du = lireDate(debut).jour;
+      const lien = champ(e, 'DESCRIPTION')?.match(/https:\/\/www\.airbnb\.[a-z.]+\/hosting\/reservations\/details\/[A-Z0-9]+/i)?.[0];
+      const quoi = { uid: champ(e, 'UID') ?? '', resume: champ(e, 'SUMMARY') ?? '', ...(lien && { lien }) };
       const texteFin = champ(e, 'DTEND');
-      if (!texteFin) return { du, au: ajouter(du, 1) };
+      if (!texteFin) return { du, au: ajouter(du, 1), ...quoi };
       const fin = lireDate(texteFin);
       // Un blocage qui finit le soir prend aussi la nuit de ce jour-là.
       const au = fin.heure >= 18 ? ajouter(fin.jour, 1) : fin.jour;
-      return { du, au: au > du ? au : ajouter(du, 1) };
+      return { du, au: au > du ? au : ajouter(du, 1), ...quoi };
     });
 }
 
