@@ -20,7 +20,7 @@ export function getStaticPaths() {
 }
 const { vue, title, description } = Astro.props;
 ---
-<BaseLayout title={title} description={description} classeCorps={vue === 'proprietaire' ? undefined : 'page-gestion'} horsMoteurs>
+<BaseLayout title={title} description={description} classeCorps={vue === 'proprietaire' ? 'page-privee' : 'page-privee page-gestion'} horsMoteurs>
   {vue === 'entree' && <EntreeEspace />}
   {vue === 'gestion' && (
     <EspaceGestion logements={logements}>

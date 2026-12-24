@@ -1,6 +1,6 @@
 // DONNÉES FICTIVES, pour montrer à Théo le planning et l'espace propriétaire sur la maquette privée.
-// À ne lire que si `lancement` est faux (src/lib/mode.ts) : le site public n'en contient rien
-// (tests/espace-proprietaire.spec.ts et tests/exemple-planning.spec.ts le vérifient).
+// À ne lire que si `lancement` est faux (src/lib/mode.ts). Seule exception : le tableau de bord de la page Propriétaires,
+// annoncé comme un exemple (tests/espace-proprietaire.spec.ts et tests/exemple-planning.spec.ts le vérifient).
 // Les dates sont relatives à la semaine en cours, pour que l'exemple ne vieillisse pas.
 import type { NomIcone } from '../components/icones';
 import type { Bilan } from '../lib/bilan';

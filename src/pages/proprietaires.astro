@@ -11,7 +11,6 @@ import Faq from '../components/Faq.astro';
 import CtaFinal from '../components/CtaFinal.astro';
 import { site } from '../data/site';
 import { priseEnCharge } from '../data/services';
-import { lancement } from '../lib/mode';
 import { etapes } from '../data/etapes';
 import { faqProprietaires } from '../data/faq';
 import { communes } from '../data/site';
@@ -71,7 +70,7 @@ const locales = communes.filter((c) => c.slug);
     </div>
   </section>
 
-  {!lancement && <ApercuEspace />}
+  <ApercuEspace />
 
   <Testimonials pourProprietaires />
 

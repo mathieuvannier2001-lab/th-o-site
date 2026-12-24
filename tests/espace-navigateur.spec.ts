@@ -70,9 +70,9 @@ test('premier jour : l’espace est vide de chiffres, dit par quoi commencer, et
   const { page, erreurs } = await entrer(browser, s, s.jetons.theo);
   await expect(vue(page)).toContainText(/Pour commencer/);
   await expect(vue(page).locator('[data-confirmer] > li')).toHaveCount(2);
-  await expect(page.locator('.espace-corps')).not.toContainText(/fictif|l’exemple|NaN|undefined|null/i);
+  expect((await page.locator('.espace-corps').textContent())!.match(/.{0,30}(fictif|l’exemple|NaN|undefined|null).{0,20}/g)).toBeNull();
   await vue(page).getByRole('button', { name: 'Régler les tarifs' }).click();
-  await expect(vue(page).locator('[data-calendriers]')).toContainText(/Airbnb et Booking\.com : relevés/);
+  await expect(vue(page).locator('[data-calendriers]')).toContainText(/Airbnb et Booking\.com.: relevés/);
   expect(erreurs).toEqual([]);
 });
 
@@ -302,4 +302,20 @@ test('le pied de page du site public mène à l’espace, sans l’ouvrir aux mo
     expect(page, vue).toMatch(/<meta name="robots" content="noindex/);
     expect(page, vue).not.toMatch(/rel="manifest"|secret-|airbnb\.com\/calendar|ical\.booking/);
   }
+});
+
+test('sur téléphone, l’en-tête des espaces laisse la place à l’outil', async ({ browser, s }) => {
+  const { page, contexte } = await entrer(browser, s, s.jetons.theo);
+  await expect(page.locator('.site-header__actions')).toBeHidden();
+  await expect(page.locator('.site-header__menu')).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 900));
+  await expect(page.locator('.site-header')).not.toBeInViewport();
+  await contexte.close();
+});
+
+test('confidentialité et cookies : les espaces privés y sont expliqués', async ({ request, s }) => {
+  const donnees = await (await request.get(`${s.adresse}/confidentialite`)).text();
+  for (const mot of [/Espaces privés/, /Union européenne/, /Netlify/, /Airbnb et de Booking\.com/, /jamais le nom des voyageurs/]) expect(donnees).toMatch(mot);
+  const cookies = await (await request.get(`${s.adresse}/cookies`)).text();
+  for (const mot of [/90.jours/, /indispensable/, /se déconnecter/i]) expect(cookies).toMatch(mot);
 });

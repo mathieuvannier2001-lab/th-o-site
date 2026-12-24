@@ -10,7 +10,7 @@ export const montrer = (nom: string, focus = false) => {
     document.getElementById(o.getAttribute('aria-controls')!)!.hidden = !oui;
   }
   if (focus) choisi.focus();
-  choisi.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  choisi.scrollIntoView({ block: 'nearest', inline: 'center' });
 };
 export const aller = (nom: string, focus = false) => { montrer(nom, focus); history.replaceState(history.state, '', `#${nom}`); };
 

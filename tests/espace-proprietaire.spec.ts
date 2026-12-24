@@ -243,16 +243,30 @@ test('la page Propriétaires et le pied de page y mènent, sur la maquette', asy
   await expect(page.locator('.apercu-espace .tableau')).toBeVisible();
 });
 
+test('site public : le tableau de bord s’essaie sur la page Propriétaires, annoncé comme un exemple', async ({ page }) => {
+  await page.goto(`${PUBLIC}/proprietaires`);
+  const apercu = page.locator('.apercu-espace');
+  await expect(apercu).toContainText(/Exemple, chiffres fictifs/);
+  await expect(apercu).toContainText(/ni une promesse de revenus/);
+  // Des chiffres inventés ne portent pas le nom d'un vrai logement.
+  await expect(apercu).not.toContainText(/Travertin|Atelier/);
+  await apercu.getByRole('button', { name: /Ménages/ }).click();
+  await expect(apercu.locator('[data-legende-graphe]')).toHaveText('Ménages');
+  await expect(apercu.getByRole('link', { name: 'Demander mon étude' })).toHaveAttribute('href', '#etude');
+  await expect(apercu.getByRole('link', { name: /Entrer dans votre espace/ })).toHaveAttribute('href', '/espace');
+});
+
 test('hors des moteurs, et absent du site public', async ({ request }) => {
   expect(await (await request.get(ESPACE)).text()).toMatch(/<meta name="robots" content="noindex/);
   expect(await (await request.get('/sitemap-0.xml')).text()).not.toContain('mon-espace');
   expect((await request.get(PUBLIC + ESPACE)).status()).toBe(404);
-  for (const chemin of PAGES) expect(await (await request.get(PUBLIC + chemin)).text(), chemin).not.toMatch(/mon-espace|fictif|fictive/i);
+  for (const chemin of PAGES) expect(await (await request.get(PUBLIC + chemin)).text(), chemin).not.toMatch(chemin === '/proprietaires' ? /mon-espace/i : /mon-espace|fictif|fictive/i);
 });
 
-test('site public : aucun fichier ne contient les données d’exemple', () => {
+test('site public : hors du tableau de bord annoncé comme exemple, aucun fichier ne contient de données inventées', () => {
   const fichiers = readdirSync('dist-lancement', { recursive: true, encoding: 'utf8' }).filter((f) => /\.(html|js|json|xml)$/.test(f));
   expect(fichiers.length).toBeGreaterThan(20);
-  const suspects = fichiers.filter((f) => /Camille|bouilloire|données fictives|dates fictives|chiffres fictifs/i.test(readFileSync(join('dist-lancement', f), 'utf8')));
+  const invente = (f: string) => (f === 'proprietaires.html' ? /Camille|bouilloire|données fictives|dates fictives/i : /Camille|bouilloire|données fictives|dates fictives|chiffres fictifs/i);
+  const suspects = fichiers.filter((f) => invente(f).test(readFileSync(join('dist-lancement', f), 'utf8')));
   expect(suspects).toEqual([]);
 });

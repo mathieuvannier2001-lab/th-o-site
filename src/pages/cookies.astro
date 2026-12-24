@@ -4,7 +4,7 @@ import PageHero from '../components/PageHero.astro';
 import Prose from '../components/Prose.astro';
 import { lancement } from '../lib/mode';
 ---
-<BaseLayout title="Cookies | Sud Signature" description="Informations sur les cookies et traceurs du site Sud Signature : ni cookie publicitaire ni mesure d’audience, donc aucun choix à faire.">
+<BaseLayout title="Cookies | Sud Signature" description="Les cookies du site Sud Signature : ni publicité ni mesure d’audience, seulement un cookie de connexion pour les espaces privés.">
   <PageHero titre="Cookies" fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Cookies' }]} />
   <div class="conteneur">
     <Prose>
@@ -13,6 +13,9 @@ import { lancement } from '../lib/mode';
       <h2>Ce que votre navigateur retient</h2>
       <p>Pendant votre visite, votre navigateur retient que vous avez déjà vu l’animation du logo, pour ne pas la rejouer à chaque page. Cette information reste sur votre appareil et s’efface quand vous fermez l’onglet.</p>
       {!lancement && <p>Sur cette maquette, il retient aussi que vous avez saisi le code d’accès.</p>}
+      <h2>Dans les espaces privés</h2>
+      <p>Quand un propriétaire ou un membre de l’équipe entre dans son espace, un cookie garde sa connexion 90 jours sur cet appareil. Il est indispensable pour entrer, ne suit personne et ne sert à rien d’autre. « Se déconnecter de cet appareil » l’efface.</p>
+      <p>Si le réseau manque, ce qui vient d’être noté attend sur l’appareil, puis s’efface dès que c’est envoyé.</p>
       <h2>Si cela change</h2>
       <p>Si une mesure d’audience soumise à votre accord est ajoutée un jour, le site vous demandera votre choix avant tout dépôt, et cette page expliquera comment le modifier.</p>
     </Prose>

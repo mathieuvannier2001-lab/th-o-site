@@ -4,7 +4,7 @@ import PageHero from '../components/PageHero.astro';
 import Prose from '../components/Prose.astro';
 import { site, lienEmail } from '../data/site';
 ---
-<BaseLayout title="Politique de confidentialité | Sud Signature" description="Comment Sud Signature utilise les informations envoyées par les formulaires du site, combien de temps elles sont conservées et quels sont vos droits.">
+<BaseLayout title="Politique de confidentialité | Sud Signature" description="Comment Sud Signature utilise les informations des formulaires et des espaces privés, combien de temps elles sont conservées et quels sont vos droits.">
   <PageHero titre="Politique de confidentialité" fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Confidentialité' }]} />
   <div class="conteneur">
     <Prose>
@@ -19,6 +19,10 @@ import { site, lienEmail } from '../data/site';
       <p>Les associés de Sud Signature, la personne qui gère le site pour eux et le prestataire technique qui reçoit les formulaires (Netlify).</p>
       <h2>Durée de conservation</h2>
       <p>Trois ans au plus après le dernier échange, pour une demande restée sans suite.</p>
+      <h2>Espaces privés</h2>
+      <p>Les propriétaires accompagnés, la personne au ménage et l’équipe ont chacun un espace, ouvert par un lien personnel. On y trouve : leur nom et, s’ils les ont donnés, leur e-mail et leur téléphone ; les dates de séjour lues dans les calendriers d’Airbnb et de Booking.com, jamais le nom des voyageurs ; les ménages et le temps passé ; les montants, les dépenses, les accords, les demandes de dates et les documents du logement ; la date de leur dernière visite.</p>
+      <p>Ces informations servent à gérer le logement, à en rendre compte à son propriétaire et à tenir la comptabilité de Sud Signature. Chacun ne voit que ce qui le concerne : un propriétaire voit ses logements, la personne au ménage voit les ménages et ses heures, sans aucun montant.</p>
+      <p>Elles sont enregistrées dans l’Union européenne (Francfort) chez Netlify, une société américaine qui héberge aussi le site. Elles sont gardées le temps de l’accompagnement, puis dix ans pour ce qui justifie la comptabilité. Une copie de sécurité quotidienne est gardée deux mois.</p>
       <h2>Vos droits</h2>
       <p>Vous pouvez accéder à vos données, les faire rectifier ou effacer, vous opposer à leur utilisation ou en demander la limitation, en écrivant à <a href={lienEmail}>{site.email.adresse}</a>. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).</p>
     </Prose>

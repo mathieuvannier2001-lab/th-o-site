@@ -70,7 +70,8 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
 
   // 1. En-tête compact sur téléphone : passé 160 px de défilement, la rangée du logo glisse hors de l'écran
   //    et le bouton Menu rejoint les deux appels (retour sous 100 px, pour ne pas clignoter).
-  if (entete && logo) {
+  // Dans un espace privé, il n'y a qu'une rangée : rien à replier.
+  if (entete && logo && !document.body.classList.contains('page-privee')) {
     const etroit = matchMedia('(max-width: 699.98px)');
     let logoAuFocus = false;
     let image = 0;
@@ -222,6 +223,9 @@ const estActif = (href: string) => (href === '/' ? path === '/' : path === href 
      des deux appels, pour qu'un focus clavier n'entraîne aucun défilement. Le logo caché sort de la tabulation. */
   @media (max-width: 699.98px) {
     .site-header__barre { grid-template-rows: 2.75rem auto; }
+    /* Espaces privés : toute la place à l'outil, sans les appels du site. */
+    :global(.page-privee) .site-header { position: relative; }
+    :global(.page-privee) .site-header__actions { display: none; }
     .site-header.est-compact { top: -3.45rem; box-shadow: 0 14px 26px -24px rgb(34 29 24 / 0.6); }
     .est-compact .site-header__barre { grid-template-areas: 'logo logo' 'actions menu'; column-gap: 0.5rem; }
     /* Le premier appel prend sa largeur naturelle : il reste sur une ligne jusqu'aux téléphones de 360 px. */

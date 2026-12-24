@@ -73,28 +73,45 @@ répond pas, le calendrier disparaît au lieu d'afficher une nuit prise comme li
 Sur la maquette, tant qu'aucun lien n'est réglé, le calendrier montre à sa place un planning **fictif**, annoncé comme
 tel (`src/data/exemple.ts`). Le site public, lui, n'affiche rien et n'en contient aucune trace.
 
-## Espace propriétaire (exemple, maquette seulement)
+## Les espaces privés (site public)
 
-`/proprietaires/mon-espace` est un exemple de démonstration : tableau de bord mensuel (revenus, dépenses, ménages, temps passé),
-planning, arrivées, accord, carnet et documents. Le même tableau de bord s'essaie sur la page Propriétaires
-(`TableauDeBord.astro`, chiffres dans `src/data/exemple.ts`). Les données viennent de `src/data/exemple.ts`, rien n'est envoyé ni enregistré ailleurs que dans l'onglet.
-La page n'est pas construite avec `LANCEMENT=1`. L'espace réel : accès par lien reçu par e-mail, planning lu dans les
-calendriers Airbnb et Booking.com, revenus ajoutés chaque mois à partir des relevés, dépenses,
-ménages et temps notés par Théo et Kevin. Ce qui reste à décider est en bas
-de la page.
+Trois espaces derrière `https://sudsignature.fr/espace` : gestion (Théo et Kevin), ménage, propriétaire. On y entre avec un
+lien personnel, sans mot de passe. Le lien vaut 14 jours, l'appareil reste connecté 90 jours.
 
-## Espace de gestion de l'équipe (exemple, maquette seulement)
+**Pour Théo, dans l'ordre :**
 
-`/equipe/gestion` montre le côté de Théo et Kevin : ménages à noter, dépenses et temps, montants du mois à valider,
-marges, documents comptables, accès des propriétaires. Rien n'est envoyé : l'essai reste dans l'onglet (`sessionStorage`).
-La page n'est pas construite avec `LANCEMENT=1` et le plan du site l'ignore.
+1. Ouvrir son lien, puis « Réglages » : tarifs et coûts par logement, régime de TVA, personne au ménage.
+2. « Propriétaires » : ajouter la personne, cocher ses logements, « Créer son lien », le lui envoyer (WhatsApp ou e-mail).
+3. Au quotidien, « À faire » : toucher le temps passé à chaque ménage. Les départs viennent des calendriers.
+4. Le mois fini, « Le mois » : recopier ce qu'Airbnb et Booking.com ont versé, valider. Le propriétaire le voit alors.
+5. « Comptabilité » : factures, relevés et fichiers pour le comptable.
 
-- Chiffres d'exemple : `src/data/exemple-gestion.ts`. Tarifs, coûts et frais communs sont fictifs, à remplacer par les vrais.
-- Calculs : `src/lib/gestion.ts`, en centimes. Exports : `src/lib/gestion-exports.ts` (CSV, colonnes du FEC) et `src/lib/zip.ts`.
-- Documents à imprimer : `src/scripts/gestion-documents.ts`, tous marqués « Exemple fictif, sans valeur comptable ».
+Quand un propriétaire demande des dates, les fermer sur Airbnb **et** Booking.com, puis toucher « C'est fermé ».
+Pour couper un accès : « Propriétaires » ou « Réglages », « Couper l'accès ». C'est immédiat, sur tous ses appareils.
 
-À valider avec le comptable avant tout usage réel : régime de TVA et mention de la franchise, numéros de compte proposés,
-format attendu par son logiciel, numérotation des factures, facturation électronique.
+**Réglages Netlify, secrets, sur le projet du vrai site :**
+
+- `ESPACE_SECRET` : 32 caractères au hasard au moins. Le changer déconnecte tout le monde et coupe les liens d'agenda.
+- `ESPACE_ACTIVATION` : liens de départ de l'équipe, `qui:empreinte SHA-256 du jeton:AAAA-MM-JJ`, séparés par un espace.
+  `qui` vaut `theo`, `kevin` ou `site` (assistance). Un accès coupé dans l'espace ne se rouvre pas ainsi.
+- `CALENDRIER_…` : voir plus haut.
+
+Un changement de variable ne vaut qu'au déploiement suivant.
+
+**Où sont les données :** Netlify Blobs, magasin `espace`, région `eu-central-1`. Une copie par jour, gardée 62 jours
+(`netlify/functions/synchroniser.mts`, qui relève aussi les calendriers toutes les heures).
+
+**Code :** règles et droits dans `src/lib/actions.ts`, ce que chacun reçoit dans `src/serveur/voir.ts`, accès dans
+`src/serveur/acces.ts`. Tests : `tests/espace-serveur.spec.ts` (droits) et `tests/espace-navigateur.spec.ts` (parcours).
+
+À valider avec le comptable avant d'envoyer une facture : régime de TVA et mention de la franchise, numéros de compte
+proposés, format attendu par son logiciel, numérotation, facturation électronique.
+
+## Les exemples de la maquette
+
+`/proprietaires/mon-espace` et `/equipe/gestion` sont les mêmes espaces avec des données **fictives**, dans l'onglet
+seulement (`src/data/exemple.ts`, `src/data/exemple-gestion.ts`). Ils ne sont pas construits avec `LANCEMENT=1`.
+Seule exception : le tableau de bord de la page Propriétaires, annoncé « Exemple, chiffres fictifs ».
 
 ## Ouvrir un livret d'accueil
 
@@ -111,7 +128,8 @@ https://docs.ovhcloud.com/fr/guides/web-cloud/domains/trade-domain
    (rôle Owner ou Developer). Sans membre commun aux deux équipes, il faut passer par le support de Netlify.
 2. Dans le projet : Project configuration, General, Project information, Transfer project.
    Doc : https://docs.netlify.com/manage/projects/transfer-project/
-3. Contrôler ensuite la variable `LANCEMENT`, le domaine et les notifications des formulaires, avec un envoi de test.
+3. Contrôler ensuite les variables, le domaine, les espaces privés (les données suivent le projet, à vérifier avant et après)
+   et les notifications des formulaires, avec un envoi de test.
 
 Si l'invitation n'est pas possible, déployer le même code dans un projet neuf du compte de Sud Signature
 (« Le jour J »), puis y déplacer le domaine.
