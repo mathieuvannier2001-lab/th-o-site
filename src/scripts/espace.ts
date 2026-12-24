@@ -1,11 +1,11 @@
 // Espace propriétaire d'exemple : tout se passe dans la page, rien n'est envoyé.
-import { jourParis, nuits, type Periode } from '../lib/calendrier';
-import { compter, decalerMois, ecrire, enClair, monterCalendrier, phraseSejour } from './calendrier';
-import { ecrireMesDates, jourRelatif, lireMesDates, lireSejours, type Sejour } from './exemple';
+import { jourParis, type Periode } from '../lib/calendrier';
+import { decalerMois, ecrire, enClair, monterCalendrier, phraseSejour } from './calendrier';
+import { ecrireMesDates, jourRelatif, lireMesDates, lireSejours } from './exemple';
+import { expliquer, listerVenues, situer, venueDe, type Venue } from './planning';
 
 const aujourdhui = jourParis(new Date());
 const creer = <K extends keyof HTMLElementTagNameMap>(nom: K, proprietes: Partial<HTMLElementTagNameMap[K]> = {}) => Object.assign(document.createElement(nom), proprietes);
-const estSejour = (p: Periode): p is Sejour => 'plateforme' in p;
 
 for (const temps of document.querySelectorAll<HTMLTimeElement>('time[data-relatif]')) {
   temps.dateTime = jourRelatif(JSON.parse(temps.dataset.relatif!));
@@ -20,56 +20,16 @@ for (const panneau of panneaux) {
   const sejours = lireSejours(panneau.dataset.planning!);
   let miennes = lireMesDates(logement);
   const toutes = () => [...sejours, ...miennes].sort((a, b) => a.du.localeCompare(b.du));
-  const periodeDe = (nuit: string) => toutes().find((p) => nuit >= p.du && nuit < p.au)!;
-
-  // Où en est le logement, en une phrase.
-  const situer = () => {
-    const ici = periodeDe(aujourdhui);
-    const suivante = toutes().find((p) => p.du > aujourdhui || (p.du === aujourdhui && p !== ici));
-    const debut = !ici ? 'Votre logement est libre ce soir.'
-      : estSejour(ici) ? `Des voyageurs sont chez vous jusqu’au ${enClair(ici.au)}.` : `Vous êtes chez vous jusqu’au ${enClair(ici.au)}.`;
-    document.querySelector(`[data-situation="${logement}"]`)!.textContent = suivante ? `${debut} Prochaine arrivée le ${enClair(suivante.du)}.` : debut;
-  };
-
-  const listerVenues = () => {
-    const evenements = toutes().flatMap((p) => [{ sens: 'depart', jour: p.au, p }, { sens: 'arrivee', jour: p.du, p }])
-      .filter((e) => e.jour >= aujourdhui)
-      .sort((a, b) => a.jour.localeCompare(b.jour) || b.sens.localeCompare(a.sens))
-      .slice(0, 4);
-    panneau.querySelector('[data-a-venir]')!.replaceChildren(...evenements.map(({ sens, jour, p }) => {
-      const li = creer('li');
-      li.dataset.sens = sens;
-      const quand = creer('time', { dateTime: jour });
-      quand.append(
-        creer('span', { textContent: ecrire(jour, { weekday: 'short' }), ariaHidden: 'true' }),
-        creer('strong', { textContent: ecrire(jour, { day: 'numeric' }), ariaHidden: 'true' }),
-        creer('span', { textContent: ecrire(jour, { month: 'short' }), ariaHidden: 'true' }),
-        creer('span', { textContent: enClair(jour), className: 'sr-only' }),
-      );
-      const arrive = sens === 'arrivee';
-      const detail = !estSejour(p) ? (arrive ? 'Le logement est prêt pour vous.' : 'Ménage et linge dans la foulée.')
-        : arrive ? `Séjour de ${compter(nuits(p.du, p.au), 'nuit')}, réservé sur ${p.plateforme}.` : `Séjour ${p.plateforme}. Ménage et linge dans la foulée.`;
-      const texte = creer('div');
-      texte.append(
-        creer('p', { className: 'a-venir__quoi', textContent: `${estSejour(p) ? (arrive ? 'Arrivée' : 'Départ') : arrive ? 'Votre arrivée' : 'Votre départ'}${arrive ? '' : ' avant 11\u00a0h'}` }),
-        creer('p', { className: 'a-venir__detail', textContent: detail }),
-      );
-      li.append(quand, texte);
-      return li;
-    }));
-  };
+  const periodeDe = (nuit: string): Venue => venueDe(nuit, toutes())!;
 
   const garder = panneau.querySelector<HTMLButtonElement>('[data-garder]')!;
   let choix: Periode | undefined;
   const calendrier = monterCalendrier({
     racine: panneau.querySelector<HTMLElement>('.cal')!,
     periodes: toutes(),
-    mot: (nuit) => (estSejour(periodeDe(nuit)) ? 'réservé' : 'vos dates'),
-    nature: (nuit) => (estSejour(periodeDe(nuit)) ? 'voyageurs' : 'proprietaire'),
-    expliquer: (nuit) => {
-      const p = periodeDe(nuit);
-      return `${phraseSejour(p.du, p.au)} ${estSejour(p) ? `Réservé sur ${p.plateforme}.` : 'Vos dates, fermées aux voyageurs.'}`;
-    },
+    mot: (nuit) => (periodeDe(nuit).plateforme ? 'réservé' : 'vos dates'),
+    nature: (nuit) => (periodeDe(nuit).plateforme ? 'voyageurs' : 'proprietaire'),
+    expliquer: (nuit) => expliquer(periodeDe(nuit)),
     consigne: 'Touchez un séjour pour le détail, ou une date libre pour vous la garder.',
     auChoix: (du, au) => {
       choix = au ? { du, au } : undefined;
@@ -88,7 +48,11 @@ for (const panneau of panneaux) {
       return li;
     }));
   };
-  const actualiser = () => { situer(); listerVenues(); listerMiennes(); };
+  const actualiser = () => {
+    document.querySelector(`[data-situation="${logement}"]`)!.textContent = situer(toutes(), aujourdhui);
+    listerVenues(panneau.querySelector('[data-a-venir]')!, toutes(), aujourdhui);
+    listerMiennes();
+  };
   function changer(nouvelles: Periode[], message: string) {
     miennes = nouvelles.sort((a, b) => a.du.localeCompare(b.du));
     ecrireMesDates(logement, miennes);

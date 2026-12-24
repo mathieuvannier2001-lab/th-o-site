@@ -2,9 +2,10 @@
 import { sommer } from '../../lib/gestion';
 import { dossierDuMois, ecritures, fichier } from '../../lib/gestion-exports';
 import { zipper } from '../../lib/zip';
-import { html, poser } from '../gabarit';
-import { argent, facture, recapitulatif, releve, synthese, type Document, type Societe } from '../gestion-documents';
-import { $, $$, agir, app, dessiner, surClic, telecharger, zone } from './noyau';
+import { html } from '../gabarit';
+import { argent, facture, recapitulatif, releve, synthese, type Societe } from '../gestion-documents';
+import { monterPapier } from '../papier';
+import { $$, agir, app, dessiner, surClic, telecharger, zone } from './noyau';
 import { vue } from './mois';
 
 export function brancherCompta(societe: Societe) {
@@ -25,36 +26,13 @@ export function brancherCompta(societe: Societe) {
   });
   $$<HTMLInputElement>('[name=tva]').forEach((r) => r.addEventListener('change', () => agir({ ou: 'reglages', cle: 'tva', valeur: r.value === 'oui' }, r.value === 'oui' ? 'TVA à 20 % appliquée partout : marges, factures et écritures.' : 'Pas de TVA : marges, factures et écritures sont à jour.')));
 
-  // Documents : aperçu à l'écran, puis impression ou PDF par le navigateur.
-  const boite = $<HTMLDialogElement>('dialog');
-  let ouvert: Document;
-  let bouton: HTMLElement | null = null;
-  const ouvrirDocument = (nom: string, logement: string) => {
+  const papier = monterPapier();
+  const ouvrirDocument = (nom: string, logement: string, bouton: HTMLElement) => {
     const { c } = app;
     const f = logement ? c.feuille(logement, vue.mois) : null;
-    ouvert = nom === 'facture' ? facture(c, societe, f!) : nom === 'releve' ? releve(c, societe, f!) : nom === 'annee' ? recapitulatif(c, societe, logement, vue.mois) : synthese(c, societe, vue.mois);
-    poser(boite.querySelector('[data-document-ouvert]')!, ouvert.contenu);
-    boite.setAttribute('aria-label', ouvert.titre);
-    boite.showModal();
-    boite.scrollTop = 0;
+    papier(nom === 'facture' ? facture(c, societe, f!) : nom === 'releve' ? releve(c, societe, f!) : nom === 'annee' ? recapitulatif(c, societe, logement, vue.mois) : synthese(c, societe, vue.mois), bouton);
   };
-  boite.addEventListener('close', () => bouton?.focus());
-  boite.addEventListener('click', (e) => { if (e.target === boite) boite.close(); });
-  const impression = document.createElement('div');
-  impression.id = 'impression';
-  document.body.append(impression);
-  const titrePage = document.title;
-  const imprimer = () => {
-    poser(impression, ouvert.contenu);
-    document.body.classList.add('imprime');
-    document.title = ouvert.fichier; // devient le nom du PDF
-    print();
-  };
-  addEventListener('afterprint', () => { document.body.classList.remove('imprime'); document.title = titrePage; impression.replaceChildren(); });
-
-  surClic('ouvrir', (nom, b) => { bouton = b; ouvrirDocument(nom, b.dataset.logement ?? ''); });
-  surClic('fermer', () => boite.close());
-  surClic('imprimer', imprimer);
+  surClic('ouvrir', (nom, b) => ouvrirDocument(nom, b.dataset.logement ?? '', b));
   surClic('fichier', (nom, b) => { const f = fichier[nom as keyof typeof fichier](app.c, b.closest('#vue-menages') ? vue.heures : vue.mois); telecharger(f.nom, f.texte, 'text/csv;charset=utf-8'); });
   surClic('dossier', () => telecharger(`${app.c.base.marque.prefixe}dossier-comptable-${vue.mois}.zip`, zipper(dossierDuMois(app.c, vue.mois)), 'application/zip'));
 }

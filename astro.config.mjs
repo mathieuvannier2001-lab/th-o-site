@@ -13,9 +13,11 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'never',
   build: { format: 'file' },
+  // Dans les scripts de page : ce qui n'est vrai que sur la maquette (données d'exemple) disparaît du site public.
+  vite: { define: { __LANCEMENT__: JSON.stringify(lancement) } },
   integrations: [
     sitemap({
-      filter: (page) => !/\/(merci|404|mon-espace)$|\/(sejour|equipe)\//.test(page),
+      filter: (page) => !/\/(merci|404|mon-espace)$|\/(sejour|equipe|espace)\/|\/espace$/.test(page),
     }),
     typographie(),
     entetes({ lancement }),

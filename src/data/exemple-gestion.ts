@@ -4,6 +4,7 @@
 // Aucun prix n'est réel : tarifs, coûts et abonnements sont à remplacer par les vrais.
 import { exemples, prenomExemple } from './exemple';
 import type { Bilan } from '../lib/bilan';
+import type { Vue } from '../scripts/gestion/source';
 import { ajouter, lundiDe } from '../lib/calendrier';
 import { cleMois, etatVide, finDeMois, moisVoisin, repartir, type Base, type Etat } from '../lib/gestion';
 
@@ -87,3 +88,9 @@ export function etatExemple(aujourdhui: string): Etat {
   etat.taches = { filtres: { logement: 'appartement-travertin', texte: 'Racheter des ampoules pour la salle d’eau' } };
   return etat;
 }
+
+/** L'exemple tel que Théo le trouverait en se connectant. */
+export const departExemple = (base: Base, aujourdhui: string): Vue => ({
+  role: 'equipe', qui: 'theo', nom: 'Théo', aujourdhui, base, etat: etatExemple(aujourdhui),
+  acces: [{ cle: 'proprietaire-camille', role: 'proprietaire', qui: 'camille', nom: prenomExemple, vuLe: `${aujourdhui}T07:30:00Z`, lienJusquau: null }],
+});

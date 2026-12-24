@@ -20,6 +20,7 @@ export type Source = {
   synchroniser: () => Promise<Vue>;
   sortir: () => Promise<void>;
 };
+export const ADRESSES: Record<Role, string> = { equipe: '/espace/gestion', menage: '/espace/menage', proprietaire: '/espace/proprietaire' };
 export class SansReseau extends Error {}
 
 export const contexteDe = (v: Vue): Contexte => ({

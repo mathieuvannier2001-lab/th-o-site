@@ -1,0 +1,13 @@
+/* Commun aux espaces privés : ouverture, saisies en attente de réseau, annonces. */
+[data-espace]:not([data-pret]) .espace-corps, [data-espace][data-pret] .espace-chargement, html:not(.js) :is(.espace-corps, .espace-chargement) { display: none !important; }
+.espace-chargement { color: var(--encre-douce); }
+.espace-attente { margin-bottom: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--bronze); border-radius: var(--rayon); font-size: var(--t-petit); font-weight: 500; }
+.espace-attente[hidden] { display: none; }
+
+/* Annonce : ce qui vient d'être fait, et le moyen de revenir en arrière. */
+.annonce { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; width: fit-content; max-width: 100%; margin: 1.5rem auto 0; padding: 0.5rem 0.75rem 0.5rem 1.1rem; background: var(--encre); color: var(--chaux); border-radius: var(--rayon); font-size: var(--t-petit); box-shadow: 0 1rem 2rem -1rem rgb(34 29 24 / 0.6); }
+.annonce[hidden] { display: none; }
+.annonce[data-erreur] { background: var(--erreur); }
+.annonce p { flex: 1 1 12rem; }
+.annonce button { min-height: 2.75rem; min-width: 2.75rem; padding: 0.25rem 0.6rem; background: none; border: 0; color: inherit; font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.annonce :focus-visible { outline-color: var(--champagne); }

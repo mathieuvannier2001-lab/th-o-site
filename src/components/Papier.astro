@@ -1,0 +1,14 @@
+---
+// Feuille à imprimer ou à enregistrer en PDF : aperçu à l'écran, puis impression du navigateur (src/scripts/papier.ts).
+---
+<dialog class="apercu">
+  <div class="apercu__barre">
+    <button class="bouton" type="button" data-imprimer>Imprimer ou enregistrer en PDF</button>
+    <button class="bouton bouton--clair" type="button" data-fermer>Fermer</button>
+  </div>
+  <div data-document-ouvert></div>
+</dialog>
+
+<style is:global>
+  @import '../styles/papier.css';
+</style>

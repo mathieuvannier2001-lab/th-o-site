@@ -1,6 +1,8 @@
 ---
 // Écran de gestion de Théo et Kevin, commun à l'exemple de la maquette et au vrai espace (src/pages/espace/).
 // Volontairement sobre : du texte, des filets, des chiffres alignés. Tout le contenu vient de src/scripts/gestion.ts.
+import Annonce from './Annonce.astro';
+import Papier from './Papier.astro';
 import { site } from '../data/site';
 import { CATEGORIES } from '../lib/actions';
 import type { Base } from '../lib/gestion';
@@ -28,14 +30,14 @@ const fichiers = [
 ];
 const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prestataire', 'Ménage payé au forfait'], ['linge', 'Blanchisserie'], ['accueil', 'Produits d’accueil'], ['route', 'Déplacement']];
 ---
-<div class="conteneur gestion" data-espace>
+<div class="conteneur gestion" data-espace="equipe">
   <script is:inline type="application/json" data-donnees set:html={JSON.stringify(donnees).replaceAll('<', '\\u003c')}></script>
   <header id="ouverture" class="gestion__tete"><slot name="tete" /></header>
   <noscript><p class="gestion__vide">Cet espace a besoin de JavaScript pour calculer les chiffres.</p></noscript>
-  <p class="gestion__vide gestion__chargement" data-chargement role="status">Ouverture de l’espace…</p>
-  <p class="gestion__attente" data-attente role="status" hidden></p>
+  <p class="espace-chargement" data-chargement role="status">Ouverture de l’espace…</p>
+  <p class="espace-attente" data-attente role="status" hidden></p>
 
-  <div class="gestion__corps">
+  <div class="gestion__corps espace-corps">
     <div class="gestion__onglets" role="tablist" aria-label="Espace de gestion">
       {onglets.map(([cle, nom], i) => (
         <button type="button" role="tab" id={`onglet-${cle}`} aria-controls={`vue-${cle}`} aria-selected={String(i === 0)} tabindex={i ? -1 : 0} data-onglet={cle}>{nom}{i === 0 && <span class="gestion__compte" data-compte></span>}</button>
@@ -279,19 +281,8 @@ const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prest
     </div>
   </div>
 
-  <div class="annonce" data-annonce role="status" hidden>
-    <p></p>
-    <button type="button" data-annuler>Annuler</button>
-    <button type="button" data-fermer-annonce>Fermer</button>
-  </div>
-
-  <dialog class="apercu">
-    <div class="apercu__barre">
-      <button class="bouton" type="button" data-imprimer>Imprimer ou enregistrer en PDF</button>
-      <button class="bouton bouton--clair" type="button" data-fermer>Fermer</button>
-    </div>
-    <div data-document-ouvert></div>
-  </dialog>
+  <Annonce />
+  <Papier />
 </div>
 
 <script>

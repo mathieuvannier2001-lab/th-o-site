@@ -4,7 +4,7 @@ import { duree } from '../../lib/bilan';
 import { monterComptes, type Comptes } from '../../lib/gestion';
 import { html, poser, type Morceau } from '../gabarit';
 import { leJour } from '../gestion-documents';
-import { contexteDe, SansReseau, type Source, type Vue } from './source';
+import { ADRESSES, contexteDe, SansReseau, type Source, type Vue } from './source';
 
 export const racine = document.querySelector<HTMLElement>('[data-espace]')!;
 export const $ = <T extends HTMLElement>(s: string) => racine.querySelector<T>(s)!;
@@ -116,6 +116,8 @@ export async function demander<T>(bouton: HTMLElement | null, faire: () => Promi
 export async function ouvrir(source: Source): Promise<void> {
   app.source = source;
   const vue = await source.lire();
+  // Chacun son écran : un lien de propriétaire n'ouvre pas la gestion, et l'inverse.
+  if (vue.role !== racine.dataset.espace) { location.replace(ADRESSES[vue.role]); return new Promise(() => {}); }
   if (!source.exemple) {
     // Les saisies d'une autre personne passée sur cet appareil ne partent pas en son absence.
     try { attente = (JSON.parse(localStorage.getItem(CLE) ?? '[]') as Envoi[]).filter((e) => e.qui === vue.qui); } catch { attente = []; }
@@ -132,8 +134,10 @@ export async function ouvrir(source: Source): Promise<void> {
     setInterval(relire, 20_000);
   }
   recevoir(vue);
+  racine.dataset.pret = '';
   if (attente.length) void envoyer();
 }
+export const panne = () => { $('[data-chargement]').textContent = 'L’espace ne répond pas. Vérifiez votre réseau, puis rechargez la page.'; };
 export async function sortir() {
   if (attente.length && !confirm('Une saisie n’est pas encore partie. Se déconnecter la perdrait. Continuer ?')) return;
   attente = [];
