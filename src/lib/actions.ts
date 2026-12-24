@@ -273,6 +273,8 @@ function autoriser(a: Action & { ou: Collection }, o: Outils): unknown {
   return reserve();
 }
 
+const enLettres = (mois: string) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mois}-01`));
+
 /** Une ligne d'historique, en clair. */
 function raconter(a: Action & { ou: Collection }, valeur: unknown, avant: unknown, { base }: Contexte, etat: Etat): string {
   const nom = (l?: string) => base.logements.find((x) => x.id === l)?.nom ?? '';
@@ -294,7 +296,7 @@ function raconter(a: Action & { ou: Collection }, valeur: unknown, avant: unknow
     depenses: `Dépense ${retire ? 'supprimée' : 'notée'} : ${v.libelle}`,
     temps: `Temps ${retire ? 'supprimé' : 'noté'} : ${nom(v.logement)}, ${duree(v.minutes ?? 0).replaceAll('\u00a0', ' ')}`,
     taches: `${retire ? 'Supprimé' : v.fait ? 'Fait' : 'À prévoir'} : ${v.texte}`,
-    valides: `Mois ${retire ? 'rouvert' : 'validé'} : ${nom(a.cle.split('|')[0])}, ${a.cle.split('|')[1]}`,
+    valides: `Mois ${retire ? 'rouvert' : 'validé'} : ${nom(a.cle.split('|')[0])}, ${a.ou === 'valides' && enLettres(a.cle.split('|')[1])}`,
     accords: v.reponse && !retire ? `Accord ${v.reponse.oui ? 'donné' : 'refusé'} : ${v.objet}` : `Demande d’accord ${retire ? 'supprimée' : 'enregistrée'} : ${v.objet}`,
     demandes: `Dates du propriétaire ${retire ? 'supprimées' : v.etat === 'faite' ? 'fermées' : v.etat === 'refusee' ? 'refusées' : 'demandées'} : ${nom(v.logement)}`,
     documents: `Document supprimé : ${v.nom}`,

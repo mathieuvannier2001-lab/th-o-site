@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8" />
+<!-- Habillage de la vidéo : une fonction du temps, sans horloge, pour que chaque image soit la même à chaque tournage. -->
+<style>
+  @font-face { font-family: Marcellus; src: url(../../node_modules/@fontsource/marcellus/files/marcellus-latin-400-normal.woff2); }
+  @font-face { font-family: Jost; font-weight: 100 900; src: url(../../node_modules/@fontsource-variable/jost/files/jost-latin-wght-normal.woff2); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: #e9dcc8; color: #221d18; font-family: Jost, sans-serif; -webkit-font-smoothing: antialiased; }
+  body > * { position: absolute; }
+  #texte { left: 84px; top: 0; width: 480px; height: 1080px; }
+  #texte > div { position: absolute; inset: 300px 0 auto; }
+  .chapitre { color: #775a2b; font-size: 29px; font-weight: 500; }
+  h1 { margin-top: 14px; font: 400 56px/1.12 Marcellus, serif; text-wrap: balance; }
+  .phrase { margin-top: 24px; font-size: 33px; line-height: 1.38; color: #4a4239; text-wrap: pretty; }
+  #avance { left: 84px; top: 946px; display: flex; gap: 8px; width: 440px; }
+  #avance i { flex: 1; height: 6px; border-radius: 3px; background: #cdb995; overflow: hidden; }
+  #avance b { display: block; height: 100%; background: #221d18; transform-origin: 0 0; }
+  #mention { left: 84px; top: 968px; font-size: 24px; color: #4a4239; }
+  #cadre { background: #f8f4ee; overflow: hidden; box-shadow: 0 0 0 2px #cdb995, 0 34px 70px -30px rgb(34 29 24 / 0.45); }
+  #cadre img { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  svg { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .bulle { max-width: 330px; padding: 13px 22px 15px; border-radius: 10px; background: #221d18; color: #f8f4ee; font-size: 28px; font-weight: 500; line-height: 1.22; text-wrap: balance; box-shadow: 0 10px 26px -10px rgb(34 29 24 / 0.6); }
+  #doigt { width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgb(34 29 24 / 0.32); border: 4px solid #fffdf9; box-shadow: 0 4px 16px rgb(34 29 24 / 0.5); }
+  #onde { width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; border: 5px solid #775a2b; }
+  #carte { inset: 0; background: #e9dcc8; }
+  .arche { position: absolute; left: 380px; top: 96px; width: 1160px; height: 1100px; border-radius: 580px 580px 0 0; background: #f8f4ee; box-shadow: 0 0 0 2px #c6a56e, 0 0 0 24px #e9dcc8, 0 0 0 26px #dccbb0; }
+  .arche > div { position: absolute; inset: 90px 130px 210px; display: grid; align-content: center; justify-items: center; text-align: center; }
+  .arche img { width: 330px; }
+  .arche h1 { margin-top: 34px; font-size: 82px; }
+  .arche .phrase { font-size: 37px; }
+  .arche ol { margin: 34px auto 0; padding: 0; width: fit-content; list-style: none; text-align: left; font-size: 36px; line-height: 1.3; }
+  .arche li { display: flex; gap: 22px; padding: 15px 0; border-top: 2px solid #e9dcc8; }
+  .arche li b { font: 400 40px/1.1 Marcellus, serif; color: #775a2b; }
+</style>
+<div id="cadre"><img id="avant" /><img id="apres" /></div>
+<svg id="trait"></svg>
+<div id="bulles"></div>
+<div id="onde"></div><div id="doigt"></div>
+<div id="texte"><div></div><div></div></div>
+<div id="avance"></div>
+<p id="mention">Noms et chiffres d’exemple</p>
+<div id="carte"><div class="arche"><div></div></div></div>
+<script>
+  const $ = (s) => document.querySelector(s);
+  /** Espaces insécables du français, comme sur le site. */
+  const typo = (t = '') => t.replace(/ ([?!;:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+  const borne = (x) => Math.min(1, Math.max(0, x));
+  const part = (t, debut, duree) => borne((t - debut) / duree);
+  const sortie = (x) => 1 - (1 - x) ** 4;
+  const passage = (x) => (x < 0.5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2);
+  const entre = (a, b, x) => a + (b - a) * x;
+  const ECRAN = { bureau: { x: 612, y: 76, l: 1236, h: 928, r: 14 }, telephone: { x: 1000, y: 62, l: 512, h: 956, r: 54 } };
+  let film, plans, total;
+
+  /** Durée d'un plan : le temps de lire ce qui vient d'apparaître. */
+  const duree = (p, avant) => {
+    if (p.tenir) return p.tenir;
+    const neuf = avant && avant.titre === p.titre && avant.texte === p.texte ? '' : `${p.titre} ${p.texte ?? ''}`;
+    const mots = `${neuf} ${(p.cibles ?? []).map((c) => c.dit ?? '').join(' ')}`.split(/\s+/).filter((m) => /\p{L}|\d/u.test(m)).length;
+    return Math.max(2.8, 1.7 + mots * 0.215 + (p.clic ? 0.6 : 0));
+  };
+  window.preparer = (f) => {
+    film = f; plans = f.plans;
+    let t = 0;
+    plans.forEach((p, i) => { p.t = t; p.d = Math.round(duree(p, plans[i - 1]) * 30) / 30; t += p.d; });
+    total = t;
+    const chapitres = [...new Set(plans.filter((p) => !p.carte).map((p) => p.chapitre))];
+    film.chapitres = chapitres.map((c) => { const s = plans.filter((p) => p.chapitre === c); return { debut: s[0].t, fin: s.at(-1).t + s.at(-1).d }; });
+    $('#avance').innerHTML = chapitres.map(() => '<i><b></b></i>').join('');
+    return { total, plans: plans.map((p) => ({ t: p.t, d: p.d, titre: p.titre })) };
+  };
+
+  /** Tout ce qui se voit à l'instant t, en nombres. */
+  const etat = (t) => {
+    const i = Math.max(0, plans.findLastIndex((p) => p.t <= t + 1e-6));
+    const p = plans[i], a = plans[i - 1], u = t - p.t;
+    const suite = a && !a.carte && !p.carte;
+    const memeEcran = suite && a.ecran === p.ecran, glisse = memeEcran && a.page === p.page;
+    const bouge = glisse ? passage(part(u, 0, 0.7)) : 1;
+    const memeTexte = suite && a.titre === p.titre && a.texte === p.texte;
+    return {
+      i, glisse, memeEcran, memeTexte,
+      /** L'appareil change : l'ancien s'efface d'abord. */
+      part: +(suite && !memeEcran ? 1 - part(u, 0, 0.2) : 0).toFixed(3),
+      fondu: +(memeEcran ? sortie(part(u, 0, a.clic ? 0.25 : 0.45)) : 1).toFixed(3),
+      entree: +(memeEcran ? 1 : sortie(part(u, suite ? 0.2 : 0, 0.55))).toFixed(3),
+      vue: (glisse ? ['x', 'y', 'k'].map((c) => +entre(a.vue[c], p.vue[c], bouge).toFixed(2 + 2 * (c === 'k'))) : p.vue && [p.vue.x, p.vue.y, p.vue.k]),
+      saut: glisse && a.defile !== p.defile ? +((1 - sortie(part(u, 0, 0.5))) * 46 * Math.sign(p.defile - a.defile)).toFixed(1) : 0,
+      texte: +(memeTexte ? 1 : sortie(part(u, 0.05, 0.5))).toFixed(3),
+      cibles: (p.cibles ?? []).map((_, n) => [sortie(part(u, 0.6 + n * 0.5, 0.4)), passage(part(u, 0.75 + n * 0.5, 0.45)), sortie(part(u, 0.7 + n * 0.5, 0.35))].map((x) => +x.toFixed(3))),
+      /** Les repères s'effacent juste avant la suite. */
+      fin: +part(p.d - u, 0, 0.2).toFixed(3),
+      doigt: p.clic ? [part(u, p.d - 1.15, 0.7), part(u, p.d - 0.38, 0.38)].map((x) => +x.toFixed(3)) : null,
+      avance: film.chapitres.map((c) => +part(t, c.debut, c.fin - c.debut).toFixed(2)),
+    };
+  };
+  window.cle = (t) => JSON.stringify(etat(t));
+
+  const surEcran = (e, vue, b) => { const c = ECRAN[e]; return { x: c.x + (b.x - vue[0]) * vue[2], y: c.y + (b.y - vue[1]) * vue[2], l: b.l * vue[2], h: b.h * vue[2] }; };
+  const poserTexte = (d, p, visible, decalage) => { d.style.opacity = visible; d.style.transform = `translateY(${decalage}px)`; if (d.dataset.n !== String(p.n)) { d.dataset.n = p.n; d.innerHTML = `<p class="chapitre">${p.chapitre}</p><h1>${typo(p.titre)}</h1><p class="phrase">${typo(p.texte)}</p>`; } };
+  const montrer = (img, n) => { if (img.dataset.n !== String(n)) { img.dataset.n = n; img.src = plans[n].image; } };
+
+  window.poser = async (t) => {
+    const e = etat(t), p = plans[e.i], a = plans[e.i - 1];
+    plans.forEach((x, n) => (x.n = n));
+    $('#carte').style.display = p.carte || a?.carte && e.entree < 1 ? '' : 'none';
+    const carte = p.carte ? p : a;
+    if (carte?.carte) {
+      $('#carte').style.opacity = p.carte ? (a ? e.entree : 1) : 1 - e.entree;
+      const d = $('.arche > div');
+      if (d.dataset.n !== String(carte.n)) { d.dataset.n = carte.n; d.innerHTML = `${carte.logo ? `<img src="${film.logo}">` : ''}<h1>${typo(carte.titre)}</h1>${carte.texte ? `<p class="phrase">${typo(carte.texte)}</p>` : ''}${carte.liste ? `<ol>${carte.liste.map((l, n) => `<li>${carte.ordre ? `<b>${n + 1}</b>` : ''}<span>${typo(l)}</span></li>`).join('')}</ol>` : ''}`; }
+      d.style.opacity = p.carte ? e.texte : 1;
+      d.style.transform = `translateY(${p.carte ? (1 - e.texte) * 22 : 0}px)`;
+    }
+    const q = p.carte || e.part ? a : p;
+    const [d0, d1] = $('#texte').children;
+    $('#trait').innerHTML = ''; $('#bulles').innerHTML = '';
+    $('#trait').style.opacity = $('#bulles').style.opacity = e.fin;
+    $('#doigt').style.display = $('#onde').style.display = 'none';
+    document.querySelectorAll('#avance b').forEach((b, n) => (b.style.transform = `scaleX(${e.avance[n]})`));
+    if (q && !q.carte) {
+      const c = ECRAN[q.ecran], s = $('#cadre').style;
+      Object.assign(s, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.l}px`, height: `${c.h}px`, borderRadius: `${c.r}px`, border: q.ecran === 'telephone' ? '10px solid #221d18' : '0', opacity: e.part || (p.carte || a?.carte ? 1 : e.entree), transform: p.carte || a?.carte ? '' : `translateY(${(1 - e.entree) * 26}px)` });
+      const vueDe = (x) => [x.vue.x, x.vue.y, x.vue.k], vue = q === a ? vueDe(a) : e.vue;
+      const bord = q.ecran === 'telephone' ? 10 : 0;
+      const place = (img, decal, v = vue) => (img.style.transform = `translate(${-v[0] * v[2] - bord}px, ${-v[1] * v[2] - bord + decal}px) scale(${v[2]})`);
+      const [av, ap] = [$('#avant'), $('#apres')];
+      montrer(ap, q.n); ap.style.width = `${q.largeur}px`; ap.style.opacity = q === a ? 1 : e.fondu; place(ap, e.saut);
+      av.style.display = e.memeEcran && e.fondu < 1 ? '' : 'none';
+      if (e.memeEcran && e.fondu < 1) { montrer(av, a.n); av.style.width = `${a.largeur}px`; place(av, e.saut ? e.saut - 46 * Math.sign(p.defile - a.defile) : 0, e.glisse ? vue : vueDe(a)); }
+      if (p.carte) poserTexte(d0, a, 1, 0), (d1.style.opacity = 0);
+      else {
+        poserTexte(d0, p, e.texte, (1 - e.texte) * 18);
+        if (a && !a.carte && !e.memeTexte && e.texte < 1) poserTexte(d1, a, borne(1 - e.texte * 2.2), 0); else d1.style.opacity = 0;
+      }
+    }
+    if (!p.carte) {
+      const vue = [p.vue.x, p.vue.y, p.vue.k], c = ECRAN[p.ecran];
+      const zones = p.cibles.map((x) => { const b = surEcran(p.ecran, vue, x.boite), m = x.marge ?? 9; return { x: b.x - m, y: b.y - m, l: b.l + 2 * m, h: b.h + 2 * m }; });
+      const fort = e.cibles.length ? e.cibles[0][0] : 0;
+      let trait = `<defs><mask id="trou"><rect width="1920" height="1080" fill="#fff"/>${zones.map((z, n) => `<rect x="${z.x}" y="${z.y}" width="${z.l}" height="${z.h}" rx="13" fill="#000" opacity="${e.cibles[n][0]}"/>`).join('')}</mask><clipPath id="ecran"><rect x="${c.x}" y="${c.y}" width="${c.l}" height="${c.h}" rx="${c.r}"/></clipPath></defs>
+        <g clip-path="url(#ecran)"><rect width="1920" height="1080" fill="#5c431c" opacity="${0.16 * fort}" mask="url(#trou)"/></g>`;
+      for (const [n, x] of p.cibles.entries()) {
+        const z = zones[n], [anneau, fleche, bulle] = e.cibles[n];
+        trait += `<rect x="${z.x}" y="${z.y}" width="${z.l}" height="${z.h}" rx="13" fill="none" stroke="#fffdf9" stroke-width="10" opacity="${anneau * 0.85}"/><rect x="${z.x}" y="${z.y}" width="${z.l}" height="${z.h}" rx="13" fill="none" stroke="#775a2b" stroke-width="5" opacity="${anneau}"/>`;
+        if (!x.dit) continue;
+        const b = document.createElement('div'); b.className = 'bulle'; b.style.cssText = 'position:absolute;width:max-content'; b.textContent = typo(x.dit); $('#bulles').append(b);
+        const mots = document.createRange(); mots.selectNodeContents(b); b.style.width = `${Math.ceil(mots.getBoundingClientRect().width) + 46}px`; // au plus juste autour des lignes
+        const { offsetWidth: l, offsetHeight: h } = b, cx = z.x + z.l / 2, cy = z.y + z.h / 2, cote = x.cote ?? 'droite', ecart = x.ecart ?? 86, dx = x.dx ?? 0, dy = x.dy ?? 0;
+        let bx, by, de, vers;
+        if (cote === 'droite' || cote === 'gauche') {
+          const g = cote === 'gauche';
+          bx = g ? z.x - ecart - l : z.x + z.l + ecart; by = cy - h / 2 + (x.dy ?? 46);
+          if (p.ecran === 'telephone') bx = g ? c.x - 46 - l : c.x + c.l + 46;
+          bx += dx;
+          de = { x: g ? bx + l + 4 : bx - 4, y: by + h / 2 }; vers = { x: g ? z.x - 10 : z.x + z.l + 10, y: borne((by + h / 2 - z.y) / z.h) * z.h * 0.5 + z.y + z.h * 0.25 };
+        } else {
+          const haut = cote === 'haut';
+          by = haut ? z.y - ecart - h : z.y + z.h + ecart; bx = cx - l / 2 + (x.dx ?? 60); by += dy;
+          de = { x: bx + l / 2 - Math.sign(x.dx ?? 60) * l * 0.18, y: haut ? by + h + 4 : by - 4 }; vers = { x: x.vers ? z.x + z.l * x.vers : cx, y: haut ? z.y - 10 : z.y + z.h + 10 };
+        }
+        bx = Math.min(1920 - 24 - l, Math.max(584, bx)); by = Math.min(1080 - 24 - h, Math.max(24, by));
+        const vx = vers.x - de.x, vy = vers.y - de.y, creux = 0.2 * (x.creux ?? 1);
+        const m = { x: (de.x + vers.x) / 2 - vy * creux, y: (de.y + vers.y) / 2 + vx * creux };
+        const angle = Math.atan2(vers.y - m.y, vers.x - m.x), aile = (s) => `${vers.x - 21 * Math.cos(angle + s)} ${vers.y - 21 * Math.sin(angle + s)}`;
+        const chemin = `M${de.x} ${de.y}Q${m.x} ${m.y} ${vers.x} ${vers.y}`, pointe = `M${aile(0.55)}L${vers.x} ${vers.y}L${aile(-0.55)}`;
+        for (const [couleur, epais] of [['#fffdf9', 13], ['#775a2b', 6]]) trait += `<g fill="none" stroke="${couleur}" stroke-width="${epais}" stroke-linecap="round" stroke-linejoin="round"><path d="${chemin}" pathLength="1" stroke-dasharray="${fleche} 2" opacity="${fleche > 0 ? 1 : 0}"/><path d="${pointe}" opacity="${borne((fleche - 0.85) / 0.15)}"/></g>`;
+        b.style.left = `${bx}px`; b.style.top = `${by}px`; b.style.opacity = bulle; b.style.transform = `scale(${0.94 + 0.06 * bulle})`;
+      }
+      $('#trait').innerHTML = trait;
+      if (e.doigt?.[0]) {
+        const b = surEcran(p.ecran, vue, p.clic), va = passage(e.doigt[0]), x = b.x + b.l / 2 + (1 - va) * 170, y = b.y + b.h / 2 + (1 - va) * 210, appui = e.doigt[1];
+        Object.assign($('#doigt').style, { display: '', left: `${x}px`, top: `${y}px`, opacity: borne(e.doigt[0] * 4) * e.fin, transform: `scale(${1 - 0.22 * Math.sin(Math.PI * borne(appui * 1.4))})` });
+        if (appui) Object.assign($('#onde').style, { display: '', left: `${x}px`, top: `${y}px`, opacity: 1 - appui, transform: `scale(${1 + 1.6 * sortie(appui)})` });
+      }
+    }
+    await document.fonts.ready;
+    await Promise.all([...document.images].filter((i) => i.src && !i.complete).map((i) => i.decode().catch(() => {})));
+  };
+</script>
+</html>

@@ -110,6 +110,11 @@ Un changement de variable ne vaut qu'au déploiement suivant.
 **Code :** règles et droits dans `src/lib/actions.ts`, ce que chacun reçoit dans `src/serveur/voir.ts`, accès dans
 `src/serveur/acces.ts`. Tests : `tests/espace-serveur.spec.ts` (droits) et `tests/espace-navigateur.spec.ts` (parcours).
 
+**La vidéo de présentation** (3 min 38 s, sans voix, données fictives) se refilme après un changement d'écran, pas à la main :
+`LANCEMENT=1 npx astro build --outDir dist-lancement`, puis `TUTORIEL=<dossier> npx playwright test -c scripts/tutoriel`,
+puis `TUTORIEL=<dossier> node scripts/tutoriel/monter.mjs` (ajouter `--apercu` pour une image par étape). Il faut ffmpeg.
+La vidéo sort dans `<dossier>/tutoriel.mp4` ; elle n'est pas gardée dans le dépôt.
+
 À valider avec le comptable avant d'envoyer une facture : régime de TVA et mention de la franchise, numéros de compte
 proposés, format attendu par son logiciel, numérotation, facturation électronique.
 

@@ -242,3 +242,18 @@ test('tout ce que l’équipe pose peut être supprimé ; une personne avec des 
   refuse(theo, { ou: 'equipe', cle: 'nadia', valeur: null }, /des heures/i, occupee);
   refuse(theo, { ou: 'equipe', cle: 'theo', valeur: null }, /votre propre accès/i);
 });
+
+test('l’historique écrit le mois validé en toutes lettres', () => {
+  const dire = (cle: string) => {
+    const { etat } = appliquer(depart(), [{ ou: 'valides', cle, valeur: {} }], theo);
+    const rouvert = appliquer(etat, [{ ou: 'valides', cle, valeur: null }], theo).etat;
+    return [etat.historique[0].texte, rouvert.historique[0].texte];
+  };
+  expect(dire('appartement-travertin|2026-12')).toEqual(['Mois validé : Appartement Travertin, décembre 2026', 'Mois rouvert : Appartement Travertin, décembre 2026']);
+});
+
+test('un ménage se note aussi sur la clé d’un vrai séjour, qui porte sa date', () => {
+  const cle = 'appartement-travertin|2027-01-10';
+  const etat = { ...depart(), sejours: { [cle]: { logement: 'appartement-travertin', arrivee: '2027-01-10', depart: '2027-01-12', plateforme: 'Airbnb' as const } } };
+  expect(appliquer(etat, [{ ou: 'menages', cle, valeur: { qui: ['theo'], minutes: 90 } }], theo).etat.historique[0].texte).toBe('Ménage noté : Appartement Travertin, 1 h 30');
+});
