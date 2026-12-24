@@ -154,8 +154,10 @@ const equipe: { [K in Collection]: (v: unknown, o: Outils) => unknown } = {
   },
   chronos: (v, o) => {
     sejour(o);
-    const { qui } = objet(v);
-    return { qui: typeof qui === 'string' && Object.hasOwn(o.etat.equipe, qui) ? qui : refuser('Dites qui commence.'), debut: o.c.maintenant };
+    const { qui, debut } = objet(v);
+    // Sans réseau, le départ est envoyé plus tard : c'est l'heure du téléphone qui compte, dans les dernières 24 heures.
+    const ecart = typeof debut === 'string' ? Date.parse(o.c.maintenant) - Date.parse(debut) : NaN;
+    return { qui: typeof qui === 'string' && Object.hasOwn(o.etat.equipe, qui) ? qui : refuser('Dites qui commence.'), debut: ecart > 0 && ecart < 86_400_000 ? new Date(debut as string).toISOString() : o.c.maintenant };
   },
   montants: (v, o) => { const s = sejour(o); ouvert(s.logement, s.depart, o); return entier(v, 0, PRIX_MAX, 'Écrivez un montant, par exemple 245,50.'); },
   depenses: (v, o) => {
@@ -231,7 +233,7 @@ function autoriser(a: Action, o: Outils): unknown {
       const m = equipe.menages(a.valeur, o) as Menage;
       return m.qui.includes(c.qui) ? m : refuser('Vous ne pouvez noter que vos heures.');
     }
-    if (a.ou === 'chronos') return a.valeur === null ? null : equipe.chronos({ qui: c.qui }, o);
+    if (a.ou === 'chronos') return a.valeur === null ? null : equipe.chronos({ ...objet(a.valeur), qui: c.qui }, o);
     if (a.ou === 'taches' && !avant && a.valeur !== null) return equipe.taches({ ...objet(a.valeur), fait: false }, o);
     return reserve();
   }

@@ -6,7 +6,7 @@ import { test, expect, PAGES } from './fixtures';
 
 const PUBLIC = 'http://localhost:4322';
 const GESTION = '/equipe/gestion';
-const ONGLETS = ['À faire', 'Le mois', 'Marges', 'Comptabilité', 'Propriétaires'];
+const ONGLETS = ['À faire', 'Ménages', 'Le mois', 'Marges', 'Comptabilité', 'Propriétaires', 'Réglages'];
 const ouvrir = async (page: Page, chemin = GESTION) => {
   await page.clock.setFixedTime(new Date('2027-01-13T10:00:00Z'));
   await page.goto(chemin);
@@ -39,20 +39,133 @@ test('onglets : à la souris, au clavier et par l’adresse', async ({ page }) =
   await expect(vue(page).getByRole('heading', { level: 2 })).toHaveText('Le mois');
 });
 
-test('un ménage se note en un geste, s’annule, et reste noté pendant la visite', async ({ page }) => {
+test('un ménage se note en touchant le temps passé, s’annule, et reste noté pendant la visite', async ({ page }) => {
   await ouvrir(page);
-  const ligne = vue(page).locator('[data-confirmer] > li').first();
-  await ligne.getByLabel('Fait par').selectOption('Kevin');
-  await ligne.getByLabel('Durée').selectOption('75');
-  await ligne.getByRole('button', { name: /^Ménage fait/ }).click();
-  await expect(vue(page).locator('[data-confirmer] > li')).toHaveCount(1);
+  const cartes = vue(page).locator('[data-confirmer] > li');
+  // Un seul geste : la personne habituelle est déjà choisie, la durée habituelle est mise en avant.
+  await expect(cartes.first().getByRole('checkbox', { checked: true })).toHaveCount(1);
+  await cartes.first().locator('.duree[data-usuelle]').click();
+  await expect(cartes).toHaveCount(1);
   const annonce = page.locator('[data-annonce]');
-  await expect(annonce).toContainText(/Ménage noté.*Kevin.*1.h.15/s);
+  await expect(annonce).toContainText(/Ménage noté/);
   await annonce.getByRole('button', { name: 'Annuler' }).click();
-  await expect(vue(page).locator('[data-confirmer] > li')).toHaveCount(2);
-  await vue(page).locator('[data-confirmer] > li').first().getByRole('button', { name: /^Ménage fait/ }).click();
+  await expect(cartes).toHaveCount(2);
+  // À deux : le temps est celui de chacun, et l'écran le dit.
+  for (const c of await cartes.first().getByRole('checkbox', { checked: true }).all()) await c.uncheck({ force: true });
+  await cartes.first().getByRole('checkbox', { name: 'Théo' }).check({ force: true });
+  await expect(cartes.first().locator('[data-chacun]')).toBeHidden();
+  await cartes.first().getByRole('checkbox', { name: 'Kevin' }).check({ force: true });
+  await expect(cartes.first().locator('[data-chacun]')).toBeVisible();
+  await cartes.first().getByRole('button', { name: /^1.h.15/ }).click();
+  await expect(annonce).toContainText(/Théo et Kevin.*1.h.15 chacun/s);
   await page.reload();
-  await expect(vue(page).locator('[data-confirmer] > li')).toHaveCount(1);
+  await expect(cartes).toHaveCount(1);
+});
+
+test('sans personne de choisi, le ménage n’est pas noté et l’écran dit pourquoi', async ({ page }) => {
+  await ouvrir(page);
+  const carte = vue(page).locator('[data-confirmer] > li').first();
+  for (const c of await carte.getByRole('checkbox', { checked: true }).all()) await c.uncheck({ force: true });
+  await carte.locator('.duree').first().click();
+  await expect(page.locator('[data-annonce]')).toContainText(/qui a fait le ménage/);
+  await expect(vue(page).locator('[data-confirmer] > li')).toHaveCount(2);
+});
+
+test('heures précises, chrono, pas de ménage, et ce qui n’était pas un séjour', async ({ page }) => {
+  await ouvrir(page);
+  const cartes = vue(page).locator('[data-confirmer] > li');
+  const carte = cartes.first();
+  await carte.getByText('Noter les heures précises').click();
+  await carte.getByLabel('De', { exact: true }).fill('11:20');
+  await carte.getByLabel('À', { exact: true }).fill('11:20');
+  await carte.getByRole('button', { name: 'Noter ces heures' }).click();
+  await expect(carte).toContainText(/fin doit venir après/);
+  await carte.getByLabel('À', { exact: true }).fill('13:05');
+  await carte.getByRole('button', { name: 'Noter ces heures' }).click();
+  await expect(page.locator('[data-annonce]')).toContainText(/1.h.45/);
+  await page.locator('[data-annonce]').getByRole('button', { name: 'Annuler' }).click();
+  // Le chrono continue page fermée.
+  await cartes.first().getByRole('button', { name: /^Je commence/ }).click();
+  await expect(cartes.first()).toContainText(/a commencé à 11.h.00/);
+  await page.clock.setFixedTime(new Date('2027-01-13T11:22:00Z'));
+  await page.reload();
+  await cartes.first().getByRole('button', { name: /^C’est fini/ }).click();
+  await expect(page.locator('[data-annonce]')).toContainText(/1.h.20/);
+  await expect(cartes).toHaveCount(1);
+  await cartes.first().getByRole('button', { name: /^Ce n’était pas/ }).click();
+  await expect(cartes).toHaveCount(0);
+  await expect(vue(page)).toContainText(/Tout est noté/);
+  await onglet(page, 'Ménages').click();
+  await vue(page).getByRole('button', { name: 'C’était bien un séjour' }).click();
+  await onglet(page, 'À faire').click();
+  await cartes.first().getByRole('button', { name: /^Pas de ménage/ }).click();
+  await expect(cartes).toHaveCount(0);
+});
+
+test('ménages : les heures de chacun, une correction, un grand ménage, le planning à envoyer', async ({ page }) => {
+  await ouvrir(page, `${GESTION}#menages`);
+  await expect(vue(page).getByLabel('Mois', { exact: true })).toHaveValue('2027-01');
+  const heures = vue(page).locator('[data-heures-mois] tbody tr');
+  const avant = await heures.allInnerTexts();
+  expect(avant.length).toBeGreaterThan(0);
+  const liste = vue(page).locator('[data-menages-mois] > li');
+  const combien = await liste.count();
+  await liste.first().getByRole('button', { name: /^Corriger/ }).click();
+  await liste.first().locator('.duree').last().click();
+  await expect(page.locator('[data-annonce]')).toContainText(/Ménage noté/);
+  expect(await heures.allInnerTexts()).not.toEqual(avant);
+  const form = vue(page).getByRole('form', { name: 'Ajouter un ménage hors séjour' });
+  await form.getByLabel('Temps de chacun').selectOption('180');
+  await form.getByRole('checkbox', { name: 'Kevin' }).check({ force: true });
+  await form.getByRole('button', { name: 'Noter ce ménage' }).click();
+  await expect(liste).toHaveCount(combien + 1);
+  await expect(vue(page).locator('[data-heures-mois]')).toContainText(/Kevin.*3.h/s);
+  await vue(page).locator('[data-menages-mois] > li').filter({ hasText: 'grand ménage' }).first().getByRole('button', { name: /^Retirer/ }).click();
+  await expect(liste).toHaveCount(combien);
+  await expect(vue(page).locator('[data-planning]')).toContainText(/départ à 11.h/);
+  expect(decodeURIComponent((await vue(page).getByRole('link', { name: 'Envoyer sur WhatsApp' }).getAttribute('href'))!)).toMatch(/Ménages du 13 janvier/);
+});
+
+test('réglages : un nouveau tarif ne touche pas les mois d’avant', async ({ page }) => {
+  await ouvrir(page, `${GESTION}#reglages`);
+  const form = vue(page).getByRole('form', { name: /^Tarifs/ });
+  await expect(form.getByLabel(/^Commission/)).toHaveValue('20');
+  await form.getByLabel(/^Commission/).fill('abc');
+  await form.getByRole('button', { name: 'Enregistrer ces tarifs' }).click();
+  await expect(form.getByLabel(/^Commission/)).toHaveAttribute('aria-invalid', 'true');
+  await form.getByLabel(/^Commission/).fill('22,5');
+  await form.getByLabel('À partir de').selectOption('2027-01');
+  await form.getByRole('button', { name: 'Enregistrer ces tarifs' }).click();
+  await expect(vue(page).locator('[data-tarifs]')).toContainText(/22,5.%/);
+  await onglet(page, 'Le mois').click();
+  await vue(page).locator('#mois-logement').selectOption('appartement-travertin');
+  await vue(page).getByLabel('Mois', { exact: true }).selectOption('2026-12');
+  await expect(vue(page).locator('[data-zone="releve"]')).toContainText(/Commission, 20.%/);
+  await vue(page).getByLabel('Mois', { exact: true }).selectOption('2027-01');
+  await expect(vue(page).locator('[data-zone="releve"]')).toContainText(/Commission, 22,5.%/);
+});
+
+test('réglages : équipe, frais communs, et rien qui parte tout seul', async ({ page }) => {
+  const envois: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET') envois.push(r.url()); });
+  await ouvrir(page, `${GESTION}#reglages`);
+  const personne = vue(page).getByRole('form', { name: 'Ajouter une personne' });
+  await personne.getByLabel('Prénom').fill('Nadia');
+  await personne.getByLabel(/^Payée à l’heure/).fill('14,50');
+  await personne.getByRole('button', { name: 'Ajouter à l’équipe' }).click();
+  await expect(vue(page).locator('[data-equipe-liste]')).toContainText(/Nadia.*14,50/s);
+  await vue(page).getByRole('button', { name: 'Créer son lien pour Nadia' }).click();
+  await expect(vue(page).locator('[data-lien-cree]')).toContainText(/Lien de Nadia/);
+  const frais = vue(page).getByRole('form', { name: 'Ajouter des frais' });
+  await frais.getByLabel('Quoi').fill('Site internet');
+  await frais.getByLabel('Montant par mois').fill('9');
+  await frais.getByLabel('Catégorie').selectOption({ label: 'Publicité, site internet' });
+  await expect(frais.getByLabel('À partir de')).toHaveValue('2027-01');
+  await frais.getByRole('button', { name: 'Ajouter ces frais' }).click();
+  await expect(vue(page).locator('[data-communs]')).toContainText(/Site internet, 9,00/);
+  await vue(page).getByText('Historique : qui a noté quoi').click();
+  await expect(vue(page).locator('[data-historique] > li').first()).toContainText(/Site internet/);
+  expect(envois).toEqual([]);
 });
 
 test('une dépense avec son ticket : refusée si incomplète, notée sinon, et comptée au bon endroit', async ({ page }) => {
@@ -67,6 +180,7 @@ test('une dépense avec son ticket : refusée si incomplète, notée sinon, et c
   await form.getByRole('button', { name: 'Noter la dépense' }).click();
   await expect(vue(page).locator('[data-notes]')).toContainText(/Double des clés.*12,90/s);
   await expect(vue(page).locator('[data-notes]')).toContainText('ticket.jpg');
+  await expect(form.getByLabel('Quoi')).toHaveValue('');
   await onglet(page, 'Marges').click();
   await page.getByLabel('Période').selectOption('2027-01');
   await expect(vue(page).locator('[data-tableau-marges]')).toContainText('Achat à notre charge');
@@ -74,7 +188,7 @@ test('une dépense avec son ticket : refusée si incomplète, notée sinon, et c
 
 test('le mois : les montants se corrigent, le mois se valide, puis se verrouille', async ({ page }) => {
   await ouvrir(page, `${GESTION}#mois`);
-  await vue(page).getByLabel('Logement').selectOption('studio-atelier');
+  await vue(page).locator('#mois-logement').selectOption('studio-atelier');
   const saisies = vue(page).getByRole('textbox', { name: /^Versé pour le séjour/ });
   await expect(saisies).toHaveCount(8);
   const revenus = vue(page).locator('[data-releve="revenus"]');
@@ -193,27 +307,37 @@ test('documents : lisibles à l’écran, une seule feuille à l’impression, m
   }
 });
 
-test('propriétaires : inviter, retirer l’accès et se raviser, demander un accord, sans rien envoyer', async ({ page }) => {
+test('propriétaires : ajouter, créer son lien, couper l’accès, demander un accord, sans rien envoyer', async ({ page }) => {
   const envois: string[] = [];
   page.on('request', (r) => { if (r.method() !== 'GET') envois.push(r.url()); });
   await ouvrir(page, `${GESTION}#proprietaires`);
-  const acces = vue(page).locator('[data-acces] > li');
-  await expect(acces).toHaveCount(2);
-  const form = vue(page).getByRole('form', { name: 'Inviter un propriétaire' });
-  await form.getByLabel('Prénom').fill('<b>Alix</b>');
+  const liste = vue(page).locator('[data-acces] > li');
+  await expect(liste).toHaveCount(1);
+  const form = vue(page).getByRole('form', { name: 'Ajouter un propriétaire' });
+  await form.getByLabel('Nom', { exact: true }).fill('<b>Alix</b>');
+  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(form).toContainText(/Choisissez au moins un logement/);
+  await form.getByLabel('Studio Atelier').check();
+  await form.getByLabel(/^E.mail/).fill('alix@');
+  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(form.getByLabel(/^E.mail/)).toHaveAttribute('aria-invalid', 'true');
   await form.getByLabel(/^E.mail/).fill('alix@example.com');
-  await form.getByRole('button', { name: 'Préparer l’invitation' }).click();
-  await expect(acces).toHaveCount(3);
-  await expect(acces.last()).toContainText('<b>Alix</b>');
+  await form.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(liste).toHaveCount(2);
+  await expect(liste.last()).toContainText('<b>Alix</b>');
+  await expect(liste.last()).toContainText('Pas encore de lien');
+  await liste.last().getByRole('button', { name: /^Créer son lien/ }).click();
+  await expect(liste.last().locator('[data-lien-cree]')).toBeVisible();
   await expect(page.locator('[data-annonce]')).toContainText(/rien n’est envoyé/i);
-  await acces.first().getByRole('button', { name: /^Retirer l’accès/ }).click();
-  await expect(acces).toHaveCount(2);
-  await page.locator('[data-annonce]').getByRole('button', { name: 'Annuler' }).click();
-  await expect(acces).toHaveCount(3);
+  // Couper un accès ne s'annule pas : le bouton demande une seconde fois.
+  await liste.last().getByRole('button', { name: /^Couper l’accès/ }).click();
+  await expect(liste.last()).toContainText('Lien prêt');
+  await liste.last().getByRole('button', { name: 'Toucher encore pour confirmer' }).click();
+  await expect(liste.last()).toContainText('Pas encore de lien');
   const accord = vue(page).getByRole('form', { name: 'Demander un accord' });
   await accord.getByLabel('Pour quoi').fill('Changer le matelas');
   await accord.getByLabel('Montant').fill('249');
-  await accord.getByRole('button', { name: 'Préparer la demande' }).click();
+  await accord.getByRole('button', { name: 'Demander' }).click();
   await expect(vue(page).locator('[data-accords]')).toContainText(/Changer le matelas.*249,00/s);
   expect(envois).toEqual([]);
 });

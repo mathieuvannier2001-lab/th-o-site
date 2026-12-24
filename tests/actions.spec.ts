@@ -47,6 +47,14 @@ test('ménage : les saisies impossibles sont refusées avec une phrase claire', 
   expect(agir(theo, { ou: 'menages', cle: 's2', valeur: { aucun: true } }).etat.menages.s2).toMatchObject({ qui: [], minutes: 0, aucun: true });
 });
 
+test('chrono : part de maintenant, ou de l’heure notée sans réseau, jamais du futur ni d’avant-hier', () => {
+  const debut = (v?: string) => agir(theo, { ou: 'chronos', cle: 's2', valeur: { qui: 'theo', debut: v } }).etat.chronos.s2.debut;
+  expect(debut()).toBe(theo.maintenant);
+  expect(debut('2027-02-10T08:12:00.000Z')).toBe('2027-02-10T08:12:00.000Z');
+  for (const faux of ['2027-02-10T10:00:00Z', '2027-02-08T08:00:00Z', 'hier']) expect(debut(faux)).toBe(theo.maintenant);
+  expect(agir(nadia, { ou: 'chronos', cle: 's2', valeur: { qui: 'lou' } }).etat.chronos.s2.qui).toBe('nadia');
+});
+
 test('valider un mois : seulement terminé, complet et avec des tarifs ; ensuite plus rien n’y bouge', () => {
   const cle = `${T}|2027-01`;
   refuse(theo, { ou: 'valides', cle: `${T}|2027-02`, valeur: true }, /pas terminé/i);

@@ -210,7 +210,7 @@ test('ménage à deux, à l’heure ou au forfait : heures et coûts justes', ()
   expect(f.minutes.menage).toBe(260);
   expect(f.minutes.equipe).toBe(100);
   expect(c.heures(['2027-01'])).toEqual([
-    { qui: 'theo', nom: 'Théo', menages: 1, minutes: 100, du: null }, { qui: 'nadia', nom: 'Nadia', menages: 1, minutes: 100, du: 2500 }, { qui: 'lou', nom: 'Lou', menages: 1, minutes: 60, du: null },
+    { qui: 'theo', nom: 'Théo', menages: 1, minutes: 100, du: null }, { qui: 'nadia', nom: 'Nadia', menages: 1, minutes: 100, du: 2500 }, { qui: 'lou', nom: 'Lou', menages: 1, minutes: 60, du: 2800 },
   ]);
   expect(f.pieces.map((p) => [p.fournisseur, p.ttc])).toEqual([['Nadia', 2500], ['Lou', 2800]]);
 });

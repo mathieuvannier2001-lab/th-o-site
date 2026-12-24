@@ -1,0 +1,304 @@
+---
+// Écran de gestion de Théo et Kevin, commun à l'exemple de la maquette et au vrai espace (src/pages/espace/).
+// Volontairement sobre : du texte, des filets, des chiffres alignés. Tout le contenu vient de src/scripts/gestion.ts.
+import { site } from '../data/site';
+import { CATEGORIES } from '../lib/actions';
+import type { Base } from '../lib/gestion';
+
+interface Props {
+  logements: { slug: string; nom: string }[];
+  /** Exemple : ce que le serveur donnerait dans le vrai espace. */
+  base?: Base;
+}
+const { logements, base } = Astro.props;
+const exemple = Boolean(base);
+const donnees = { base, societe: { nom: site.raisonSociale, adresse: site.adresse.affichage, capital: site.societe.capital, immatriculation: site.societe.immatriculation } };
+const onglets = [['a-faire', 'À faire'], ['menages', 'Ménages'], ['mois', 'Le mois'], ['marges', 'Marges'], ['comptabilite', 'Comptabilité'], ['proprietaires', 'Propriétaires'], ['reglages', 'Réglages']];
+const documents = [
+  { cle: 'facture', nom: exemple ? 'Facture' : 'Projet de facture', texte: 'Commission, ménages et achats avancés, pour chaque propriétaire.' },
+  { cle: 'releve', nom: 'Relevé', texte: 'Le mois du propriétaire : séjours, revenus versés, ce qu’il lui reste.' },
+  { cle: 'annee', nom: 'Récapitulatif de l’année', texte: 'Mois par mois, pour préparer la déclaration du propriétaire.' },
+];
+const fichiers = [
+  { cle: 'ventes', nom: 'Journal des ventes', texte: 'Une ligne par facture : commission, ménage, TVA, total.' },
+  { cle: 'achats', nom: 'Journal des achats', texte: 'Ménage payé, blanchisserie, produits, frais communs, achats avancés.' },
+  { cle: 'ecritures', nom: 'Écritures comptables', texte: 'Débit et crédit, dans l’ordre des colonnes du FEC, pour le logiciel du comptable.' },
+  { cle: 'temps', nom: 'Ménages et temps passé', texte: 'Qui a fait quoi, quand, et en combien de temps.' },
+  { cle: 'marges', nom: 'Marges', texte: 'Par logement et pour l’ensemble, du facturé au résultat.' },
+];
+const prix = [['menage', 'Ménage et linge, facturé au propriétaire'], ['prestataire', 'Ménage payé au forfait'], ['linge', 'Blanchisserie'], ['accueil', 'Produits d’accueil'], ['route', 'Déplacement']];
+---
+<div class="conteneur gestion" data-espace>
+  <script is:inline type="application/json" data-donnees set:html={JSON.stringify(donnees).replaceAll('<', '\\u003c')}></script>
+  <header id="ouverture" class="gestion__tete"><slot name="tete" /></header>
+  <noscript><p class="gestion__vide">Cet espace a besoin de JavaScript pour calculer les chiffres.</p></noscript>
+  <p class="gestion__vide gestion__chargement" data-chargement role="status">Ouverture de l’espace…</p>
+  <p class="gestion__attente" data-attente role="status" hidden></p>
+
+  <div class="gestion__corps">
+    <div class="gestion__onglets" role="tablist" aria-label="Espace de gestion">
+      {onglets.map(([cle, nom], i) => (
+        <button type="button" role="tab" id={`onglet-${cle}`} aria-controls={`vue-${cle}`} aria-selected={String(i === 0)} tabindex={i ? -1 : 0} data-onglet={cle}>{nom}{i === 0 && <span class="gestion__compte" data-compte></span>}</button>
+      ))}
+    </div>
+
+    <div class="gestion__vues">
+      <section role="tabpanel" id="vue-a-faire" aria-labelledby="onglet-a-faire">
+        <h2>À faire</h2>
+        <div data-zone="commencer"></div>
+        <div class="bloc"><h3>Ménages à noter</h3><div data-zone="confirmer"></div></div>
+        <div data-zone="demandes"></div>
+        <div class="bloc"><h3>Mois à valider</h3><div data-zone="valider"></div></div>
+        <div class="bloc"><h3>Les dix prochains jours</h3><div data-zone="prochains"></div></div>
+        <div class="bloc">
+          <h3>À prévoir</h3><div data-zone="taches"></div>
+          <form class="ajout" data-form="tache" aria-label="Ajouter une chose à prévoir">
+            <div class="champ"><label for="tac-texte">Chose à prévoir</label><input id="tac-texte" name="texte" type="text" required maxlength="200" autocomplete="off" aria-describedby="tac-texte-erreur" data-manquant="Écrivez ce qu’il faut prévoir." /><p class="champ__erreur" id="tac-texte-erreur" hidden></p></div>
+            <div class="champ"><label for="tac-logement">Logement</label><select id="tac-logement" name="logement" data-logements></select></div>
+            <button class="bouton bouton--clair" type="submit">Ajouter</button>
+          </form>
+        </div>
+        <div class="deux">
+          <form class="fiche" data-form="depense" aria-labelledby="form-depense">
+            <h3 id="form-depense">Noter une dépense</h3>
+            <div class="champ"><label for="dep-logement">Logement</label><select id="dep-logement" name="logement" data-logements></select></div>
+            <div class="champ"><label for="dep-quoi">Quoi</label><input id="dep-quoi" name="quoi" type="text" required maxlength="60" autocomplete="off" aria-describedby="dep-quoi-erreur" data-manquant="Dites ce qui a été acheté." /><p class="champ__erreur" id="dep-quoi-erreur" hidden></p></div>
+            <div class="cote">
+              <div class="champ"><label for="dep-montant">Montant payé</label><div class="champ__saisie"><input id="dep-montant" name="montant" type="text" inputmode="decimal" required autocomplete="off" aria-describedby="dep-montant-erreur" data-manquant="Écrivez le montant du ticket." /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id="dep-montant-erreur" hidden></p></div>
+              <div class="champ"><label for="dep-date">Date</label><input id="dep-date" name="date" type="date" required aria-describedby="dep-date-erreur" data-passe data-manquant="Choisissez la date du ticket." /><p class="champ__erreur" id="dep-date-erreur" hidden></p></div>
+            </div>
+            <fieldset class="groupe-choix"><legend>Qui paie au final</legend>
+              <label class="choix"><input type="radio" name="charge" value="proprietaire" checked /> Le propriétaire, au même prix</label>
+              <label class="choix"><input type="radio" name="charge" value="equipe" /> À notre charge</label>
+            </fieldset>
+            <div class="champ"><label for="dep-ticket">Photo du ticket <span class="champ__facultatif">(facultatif)</span></label><input id="dep-ticket" name="ticket" type="file" accept="image/*,application/pdf" /></div>
+            <button class="bouton bouton--clair" type="submit">Noter la dépense</button>
+          </form>
+          <form class="fiche" data-form="temps" aria-labelledby="form-temps">
+            <h3 id="form-temps">Noter du temps</h3>
+            <div class="champ"><label for="tps-logement">Logement</label><select id="tps-logement" name="logement" data-logements></select></div>
+            <div class="champ"><label for="tps-travail">Travail</label><select id="tps-travail" name="travail"><option value="accueil">Accueil et messages</option><option value="entretien">Entretien</option></select></div>
+            <div class="champ"><label for="tps-detail">Précision <span class="champ__facultatif">(facultatif)</span></label><input id="tps-detail" name="detail" type="text" maxlength="60" autocomplete="off" /></div>
+            <div class="cote">
+              <div class="champ"><label for="tps-duree">Durée</label><select id="tps-duree" name="duree" data-durees="30"></select></div>
+              <div class="champ"><label for="tps-qui">Fait par</label><select id="tps-qui" name="qui" data-equipe></select></div>
+            </div>
+            <div class="champ"><label for="tps-date">Date</label><input id="tps-date" name="date" type="date" required aria-describedby="tps-date-erreur" data-passe data-manquant="Choisissez une date." /><p class="champ__erreur" id="tps-date-erreur" hidden></p></div>
+            <button class="bouton bouton--clair" type="submit">Noter le temps</button>
+          </form>
+        </div>
+        <div class="bloc" data-zone="notes"></div>
+      </section>
+
+      <section role="tabpanel" id="vue-menages" aria-labelledby="onglet-menages" hidden>
+        <h2>Ménages</h2>
+        <div class="filtres"><div class="champ"><label for="menages-mois">Mois</label><select id="menages-mois" data-choix="heures"></select></div></div>
+        <div class="bloc"><h3>Heures de chacun</h3><div data-zone="heures"></div></div>
+        <button class="gestion__geste" type="button" data-fichier="temps">Télécharger les heures du mois<span class="sr-only"> pour un tableur</span></button>
+        <div class="bloc"><h3>Ménages notés</h3><div data-zone="menages-mois"></div></div>
+        <div data-zone="ecartes"></div>
+        <div class="deux">
+          <form class="fiche" data-form="hors" aria-labelledby="form-hors">
+            <h3 id="form-hors">Ajouter un ménage hors séjour</h3>
+            <div class="champ"><label for="hor-libelle">Quoi</label><input id="hor-libelle" name="libelle" type="text" required maxlength="60" value="Grand ménage" autocomplete="off" aria-describedby="hor-libelle-erreur" data-manquant="Dites de quel ménage il s’agit." /><p class="champ__erreur" id="hor-libelle-erreur" hidden></p></div>
+            <div class="champ"><label for="hor-logement">Logement</label><select id="hor-logement" name="logement" data-logements></select></div>
+            <div class="cote">
+              <div class="champ"><label for="hor-date">Date</label><input id="hor-date" name="date" type="date" required aria-describedby="hor-date-erreur" data-passe data-manquant="Choisissez une date." /><p class="champ__erreur" id="hor-date-erreur" hidden></p></div>
+              <div class="champ"><label for="hor-duree">Temps de chacun</label><select id="hor-duree" name="duree" data-durees="120"></select></div>
+            </div>
+            <div data-zone="hors-qui"></div>
+            <fieldset class="groupe-choix"><legend>Facturé au propriétaire</legend>
+              <label class="choix"><input type="radio" name="facture" value="oui" checked /> Oui, au prix d’un ménage</label>
+              <label class="choix"><input type="radio" name="facture" value="non" /> Non</label>
+            </fieldset>
+            <button class="bouton bouton--clair" type="submit">Noter ce ménage</button>
+          </form>
+          <div>
+            <h3>Planning des deux prochaines semaines</h3><div data-zone="planning"></div>
+            <h3 class="gestion__suite">Dans votre agenda</h3><div data-zone="agenda"></div>
+          </div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="vue-mois" aria-labelledby="onglet-mois" hidden>
+        <h2>Le mois</h2>
+        <p class="gestion__chapeau">Recopiez ce qu’Airbnb et Booking.com ont versé pour chaque séjour, relisez, validez. Le propriétaire voit le mois à ce moment-là, pas avant.</p>
+        <div class="filtres">
+          <div class="champ"><label for="mois-logement">Logement</label><select id="mois-logement" data-choix="logement"></select></div>
+          <div class="champ"><label for="mois-mois">Mois</label><select id="mois-mois" data-choix="mois"></select></div>
+        </div>
+        <div class="deux deux--large">
+          <div><h3>Séjours terminés</h3><div data-zone="sejours"></div><div data-zone="mois-notes"></div></div>
+          <div><h3>Ce que verra le propriétaire</h3><div data-zone="releve"></div></div>
+        </div>
+        <details class="bloc gestion__pieces"><summary>Ajouter un séjour à la main</summary>
+          <p class="gestion__vide">Pour une réservation prise en dehors des plateformes, ou plus ancienne que les calendriers.</p>
+          <form class="fiche fiche--courte" data-form="sejour" aria-label="Ajouter un séjour à la main">
+            <div class="champ"><label for="sej-logement">Logement</label><select id="sej-logement" name="logement" data-logements></select></div>
+            <div class="cote">
+              <div class="champ"><label for="sej-arrivee">Arrivée</label><input id="sej-arrivee" name="arrivee" type="date" required aria-describedby="sej-arrivee-erreur" data-manquant="Choisissez une date." /><p class="champ__erreur" id="sej-arrivee-erreur" hidden></p></div>
+              <div class="champ"><label for="sej-depart">Départ</label><input id="sej-depart" name="depart" type="date" required aria-describedby="sej-depart-erreur" data-manquant="Choisissez une date." /><p class="champ__erreur" id="sej-depart-erreur" hidden></p></div>
+            </div>
+            <div class="champ"><label for="sej-plateforme">Réservé sur</label><select id="sej-plateforme" name="plateforme"><option>Airbnb</option><option>Booking.com</option><option value="Autre">Autrement</option></select></div>
+            <button class="bouton bouton--clair" type="submit">Ajouter le séjour</button>
+          </form>
+        </details>
+      </section>
+
+      <section role="tabpanel" id="vue-marges" aria-labelledby="onglet-marges" hidden>
+        <h2>Marges</h2>
+        <div class="filtres"><div class="champ"><label for="marges-periode">Période</label><select id="marges-periode" data-choix="periode"></select></div></div>
+        <div data-zone="marges-tete"></div>
+        <div class="bloc"><h3>Du facturé au résultat</h3><div class="defile" role="region" aria-label="Tableau des marges" tabindex="0" data-zone="marges-tableau"></div><div data-zone="marges-phrase"></div></div>
+        <div class="bloc"><h3>Résultat de chaque mois</h3><div data-zone="marges-mois"></div></div>
+        <div class="bloc"><h3>Le détail</h3><div data-zone="marges-detail"></div></div>
+        <details class="bloc gestion__pieces"><summary>Voir toutes les dépenses prises en compte</summary><div data-zone="marges-pieces"></div></details>
+      </section>
+
+      <section role="tabpanel" id="vue-comptabilite" aria-labelledby="onglet-comptabilite" hidden>
+        <h2>Comptabilité</h2>
+        <p class="gestion__chapeau">Tout ce que votre comptable vous demandera, prêt à envoyer. Les comptes proposés et la TVA sont à valider avec lui.</p>
+        <div class="filtres">
+          <div class="champ"><label for="compta-mois">Mois</label><select id="compta-mois" data-choix="mois"></select></div>
+          <fieldset class="groupe-choix tva"><legend>Votre régime</legend>
+            <label class="choix"><input type="radio" name="tva" value="non" checked /> Franchise, sans TVA</label>
+            <label class="choix"><input type="radio" name="tva" value="oui" /> TVA à 20 %</label>
+          </fieldset>
+        </div>
+        <div class="deux deux--large">
+          <div>
+            <h3>À imprimer ou garder en PDF</h3>
+            <ul class="lignes" role="list">
+              {documents.map((d) => (
+                <li class="ligne ligne--doc"><p><strong>{d.nom}</strong><span>{d.texte}</span></p>
+                  <div class="gestion__gestes">{logements.map((l) => <button class="gestion__geste" type="button" data-ouvrir={d.cle} data-logement={l.slug} aria-label={`Ouvrir ${d.nom} ${l.nom}`}>{l.nom}</button>)}</div></li>
+              ))}
+              <li class="ligne ligne--doc"><p><strong>Synthèse des marges</strong><span>Une page interne, pour faire le point à deux.</span></p>
+                <div class="gestion__gestes"><button class="gestion__geste" type="button" data-ouvrir="synthese" aria-label="Ouvrir Synthèse des marges">Ouvrir</button></div></li>
+            </ul>
+            <h3 class="gestion__suite">Pour un tableur ou un logiciel</h3>
+            <ul class="lignes" role="list">
+              {fichiers.map((f) => (
+                <li class="ligne ligne--doc"><p><strong>{f.nom}</strong><span>{f.texte}</span></p>
+                  <div class="gestion__gestes"><button class="gestion__geste" type="button" data-fichier={f.cle} aria-label={`Télécharger ${f.nom}`}>Télécharger</button></div></li>
+              ))}
+            </ul>
+            <button class="bouton gestion__suite" type="button" data-dossier>Tout le dossier du mois (.zip)</button>
+          </div>
+          <div><h3>Contrôle du mois</h3><div data-zone="controle"></div></div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="vue-proprietaires" aria-labelledby="onglet-proprietaires" hidden>
+        <h2>Propriétaires</h2>
+        <p class="gestion__chapeau">Chacun entre par un lien personnel et ne voit que ses logements : revenus, dépenses, ménages, temps et planning. Jamais vos coûts, vos marges ni les logements des autres.</p>
+        <div class="bloc"><h3>Vos propriétaires</h3><div data-zone="acces"></div></div>
+        <div class="bloc"><h3>Accords demandés</h3><div data-zone="accords"></div></div>
+        <div class="deux">
+          <form class="fiche" data-form="proprietaire" aria-labelledby="form-proprietaire">
+            <h3 id="form-proprietaire">Ajouter un propriétaire</h3>
+            <input type="hidden" name="cle" value="" />
+            <div class="champ"><label for="pro-nom">Nom</label><input id="pro-nom" name="nom" type="text" required autocomplete="off" maxlength="60" aria-describedby="pro-nom-erreur" data-manquant="Écrivez son nom." /><p class="champ__erreur" id="pro-nom-erreur" hidden></p></div>
+            <div class="champ"><label for="pro-email">E‑mail <span class="champ__facultatif">(facultatif)</span></label><input id="pro-email" name="email" type="email" autocomplete="off" maxlength="120" aria-describedby="pro-email-erreur" /><p class="champ__erreur" id="pro-email-erreur" hidden></p></div>
+            <div class="champ"><label for="pro-telephone">Téléphone <span class="champ__facultatif">(facultatif)</span></label><input id="pro-telephone" name="telephone" type="tel" autocomplete="off" maxlength="30" /></div>
+            <fieldset class="groupe-choix"><legend>Ses logements</legend><div data-cases-logements></div><p class="champ__erreur" id="pro-logements-erreur" hidden></p></fieldset>
+            <div class="gestion__gestes"><button class="bouton bouton--clair" type="submit">Enregistrer</button><button class="gestion__geste" type="button" data-retirer-proprietaire hidden>Retirer de la liste</button></div>
+          </form>
+          <form class="fiche" data-form="accord" aria-labelledby="form-accord">
+            <h3 id="form-accord">Demander un accord</h3>
+            <div class="champ"><label for="acc-logement">Logement</label><select id="acc-logement" name="logement" data-logements></select></div>
+            <div class="champ"><label for="acc-objet">Pour quoi</label><input id="acc-objet" name="objet" type="text" required autocomplete="off" maxlength="60" aria-describedby="acc-objet-erreur" data-manquant="Dites ce que vous voulez faire." /><p class="champ__erreur" id="acc-objet-erreur" hidden></p></div>
+            <div class="champ"><label for="acc-montant">Montant</label><div class="champ__saisie"><input id="acc-montant" name="montant" type="text" inputmode="decimal" required autocomplete="off" aria-describedby="acc-montant-erreur" data-manquant="Écrivez le montant prévu." /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id="acc-montant-erreur" hidden></p></div>
+            <button class="bouton bouton--clair" type="submit">Demander</button>
+          </form>
+          <form class="fiche" data-form="depot" aria-labelledby="form-depot">
+            <h3 id="form-depot">Déposer un document</h3>
+            <div class="champ"><label for="doc-logement">Logement</label><select id="doc-logement" name="logement" data-logements></select></div>
+            <div class="champ"><label for="doc-fichier">Fichier, en PDF ou en photo</label><input id="doc-fichier" name="fichier" type="file" required accept="image/*,application/pdf" aria-describedby="doc-fichier-erreur" data-manquant="Choisissez un fichier." /><p class="champ__erreur" id="doc-fichier-erreur" hidden></p></div>
+            <button class="bouton bouton--clair" type="submit">Ajouter le document</button>
+          </form>
+          <div data-zone="depots"></div>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="vue-reglages" aria-labelledby="onglet-reglages" hidden>
+        <h2>Réglages</h2>
+        <div class="bloc"><h3>Vos tarifs</h3><div data-zone="tarifs-etat"></div></div>
+        <form class="fiche fiche--large" data-form="tarifs" aria-labelledby="form-tarifs">
+          <h3 id="form-tarifs">Tarifs</h3>
+          <p class="gestion__vide">Un nouveau tarif s’applique à partir du mois choisi. Les mois d’avant gardent l’ancien. Laissez vide ce qui ne vous concerne pas.</p>
+          <div class="grille">
+            <div class="champ"><label for="tar-commission">Commission sur les revenus</label><div class="champ__saisie"><input id="tar-commission" name="commission" type="text" inputmode="decimal" autocomplete="off" aria-describedby="tar-commission-erreur" /><span class="champ__suffixe" aria-hidden="true">%</span></div><p class="champ__erreur" id="tar-commission-erreur" hidden></p></div>
+            {prix.map(([cle, nom]) => (
+              <div class="champ"><label for={`tar-${cle}`}>{nom}</label><div class="champ__saisie"><input id={`tar-${cle}`} name={cle} type="text" inputmode="decimal" autocomplete="off" aria-describedby={`tar-${cle}-erreur`} /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id={`tar-${cle}-erreur`} hidden></p></div>
+            ))}
+            <div class="champ"><label for="tar-duree">Durée habituelle du ménage</label><select id="tar-duree" name="dureeMenage"></select></div>
+            <div class="champ"><label for="tar-accueil-temps">Accueil et messages, par séjour</label><select id="tar-accueil-temps" name="dureeAccueil"><option value="0">Ne pas compter</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 h</option></select></div>
+            <div class="champ"><label for="tar-depuis">À partir de</label><select id="tar-depuis" name="depuis" data-depuis></select></div>
+          </div>
+          <div class="champ"><label for="tar-consignes">Consignes de ménage <span class="champ__facultatif">(vues par la personne au ménage)</span></label><textarea id="tar-consignes" name="consignes" rows="3" maxlength="600"></textarea></div>
+          <button class="bouton" type="submit">Enregistrer ces tarifs</button>
+        </form>
+
+        <div class="bloc"><h3>L’équipe</h3><div data-zone="equipe"></div></div>
+        <form class="fiche fiche--large" data-form="personne" aria-labelledby="form-personne">
+          <h3 id="form-personne">Ajouter une personne</h3>
+          <div class="grille">
+            <div class="champ"><label for="per-nom">Prénom</label><input id="per-nom" name="nom" type="text" required autocomplete="off" maxlength="40" aria-describedby="per-nom-erreur" data-manquant="Écrivez son prénom." /><p class="champ__erreur" id="per-nom-erreur" hidden></p></div>
+            <div class="champ"><label for="per-role">Rôle</label><select id="per-role" name="role"><option value="menage">Ménage : ne voit aucun montant</option><option value="associe">Associé : voit tout</option></select></div>
+            <div class="champ"><label for="per-heure">Payée à l’heure <span class="champ__facultatif">(vide : au forfait)</span></label><div class="champ__saisie"><input id="per-heure" name="heure" type="text" inputmode="decimal" autocomplete="off" aria-describedby="per-heure-erreur" /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id="per-heure-erreur" hidden></p></div>
+          </div>
+          <button class="bouton bouton--clair" type="submit">Ajouter à l’équipe</button>
+        </form>
+
+        <div class="bloc"><h3>Frais communs, chaque mois</h3><div data-zone="communs"></div></div>
+        <form class="fiche fiche--large" data-form="commun" aria-labelledby="form-commun">
+          <h3 id="form-commun">Ajouter des frais</h3>
+          <div class="grille">
+            <div class="champ"><label for="com-libelle">Quoi</label><input id="com-libelle" name="libelle" type="text" required autocomplete="off" maxlength="80" aria-describedby="com-libelle-erreur" data-manquant="Dites de quels frais il s’agit." /><p class="champ__erreur" id="com-libelle-erreur" hidden></p></div>
+            <div class="champ"><label for="com-compte">Catégorie</label><select id="com-compte" name="compte">{CATEGORIES.map((c) => <option value={c.compte}>{c.nom}</option>)}</select></div>
+            <div class="champ"><label for="com-montant">Montant par mois</label><div class="champ__saisie"><input id="com-montant" name="montant" type="text" inputmode="decimal" required autocomplete="off" aria-describedby="com-montant-erreur" data-manquant="Écrivez le montant payé chaque mois." /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id="com-montant-erreur" hidden></p></div>
+            <div class="champ"><label for="com-tva">TVA sur la facture</label><select id="com-tva" name="tva"><option value="oui">Oui, 20 %</option><option value="non">Non</option></select></div>
+            <div class="champ"><label for="com-depuis">À partir de</label><select id="com-depuis" name="depuis" data-depuis></select></div>
+          </div>
+          <button class="bouton bouton--clair" type="submit">Ajouter ces frais</button>
+        </form>
+
+        <div class="bloc"><h3>Calendriers Airbnb et Booking.com</h3><div data-zone="calendriers"></div></div>
+        <div class="bloc"><h3>Début du suivi</h3>
+          <div class="champ champ--court"><label for="reg-debut">Premier mois à suivre</label><select id="reg-debut" data-debut></select></div>
+        </div>
+        <div class="bloc"><h3>Dans votre agenda</h3><div data-zone="agenda-reglages"></div></div>
+        <details class="bloc gestion__pieces"><summary>Historique : qui a noté quoi</summary><div data-zone="historique"></div></details>
+        <div class="bloc"><h3>Vos données</h3>
+          <p class="gestion__vide">{exemple ? 'Dans le vrai espace, une copie est gardée chaque jour pendant deux mois.' : 'Une copie est gardée chaque jour pendant deux mois. Vous pouvez aussi garder la vôtre.'}</p>
+          <div class="gestion__gestes gestion__gestes--suite"><button class="gestion__geste" type="button" data-copie>Télécharger toutes les données</button>
+            {exemple ? <button class="gestion__geste" type="button" data-effacer>Remettre l’exemple à zéro</button> : <button class="gestion__geste" type="button" data-sortir>Se déconnecter de cet appareil</button>}</div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="annonce" data-annonce role="status" hidden>
+    <p></p>
+    <button type="button" data-annuler>Annuler</button>
+    <button type="button" data-fermer-annonce>Fermer</button>
+  </div>
+
+  <dialog class="apercu">
+    <div class="apercu__barre">
+      <button class="bouton" type="button" data-imprimer>Imprimer ou enregistrer en PDF</button>
+      <button class="bouton bouton--clair" type="button" data-fermer>Fermer</button>
+    </div>
+    <div data-document-ouvert></div>
+  </dialog>
+</div>
+
+<script>
+  import '../scripts/gestion';
+</script>
+
+<style is:global>
+  @import '../styles/formulaires.css';
+  @import '../styles/gestion.css';
+</style>

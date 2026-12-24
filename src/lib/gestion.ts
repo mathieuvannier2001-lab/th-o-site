@@ -89,6 +89,8 @@ export type Feuille = {
   pret: boolean;
   tarif: Tarif;
   sejours: Sejour[]; hors: (MenageHors & { id: string })[]; autres: Autre[]; pieces: Piece[];
+  /** Ce que ce mois doit à chaque personne payée, à l'heure ou au ménage. */
+  dus: Record<string, number>;
   nuits: number; menages: number; menagesFactures: number;
   facture: { commission: Montant; menage: Montant; avances: number; tva: number; ttc: number };
   minutes: { menage: number; accueil: number; entretien: number; equipe: number };
@@ -214,7 +216,7 @@ export function monterComptes(base: Base, etat: Etat, aujourdhui: string) {
     const ca = commission.ht + menage.ht;
     const couts = somme(cout) + somme(autres.map((a) => a.cout));
     feuilles.set(cleMois(l.id, m), {
-      logement: l.id, mois: m, enCours: m === courant, valide: cleMois(l.id, m) in etat.valides, complet: sejours.every((s) => s.montant !== null && s.fait),
+      logement: l.id, mois: m, enCours: m === courant, valide: cleMois(l.id, m) in etat.valides, complet: sejours.every((s) => s.montant !== null && s.fait), dus: Object.fromEntries([...parPersonne].map(([qui, x]) => [qui, x.ttc])),
       pret: tarif.commission !== null && tarif.menage !== null, tarif,
       sejours, hors, autres: [...autres, ...aPart], pieces, nuits: somme(sejours.map((s) => s.nuits)), menages: somme(tous), menagesFactures: somme(factures),
       facture: { commission, menage, avances, tva: commission.ttc - commission.ht + menage.ttc - menage.ht, ttc: commission.ttc + menage.ttc + avances },
@@ -251,13 +253,13 @@ export function monterComptes(base: Base, etat: Etat, aujourdhui: string) {
     ]).filter((e) => e.jour >= aujourdhui && compterNuits(aujourdhui, e.jour) <= n).sort((a, b) => (a.jour === b.jour ? (a.sens < b.sens ? 1 : -1) : a.jour < b.jour ? -1 : 1)),
     /** Prochaine arrivée dans le même logement après un départ. */
     arriveeApres: (s: { logement: string; depart: string; id: string }) => retenus.find((x) => x.logement === s.logement && x.id !== s.id && x.arrivee >= s.depart)?.arrivee ?? null,
-    /** Heures de ménage d'un ou plusieurs mois, par personne : minutes, nombre de ménages, et ce qui est dû à l'heure. */
+    /** Heures de ménage d'un ou plusieurs mois, par personne : minutes, nombre de ménages, et ce qui lui est dû (null : associé). */
     heures: (ms: string[]) => {
-      const lignes = toutes().filter((f) => ms.includes(f.mois)).flatMap((f) => [...f.sejours.map((s) => s.fait), ...f.hors].filter((x) => x && !x.aucun).map((x) => ({ x: x!, m: f.mois })));
-      return [...new Set(lignes.flatMap(({ x }) => x.qui))].map((qui) => {
-        const siennes = lignes.filter(({ x }) => x.qui.includes(qui));
-        const dus = siennes.map(({ x, m }) => { const h = paye(qui) ? enVigueur(etat.equipe[qui]?.taux, m)?.heure ?? null : null; return h === null ? null : Math.round((h * x.minutes) / 60); });
-        return { qui, nom: nomDe(qui), menages: siennes.length, minutes: somme(siennes.map(({ x }) => x.minutes)), du: dus.some((d) => d !== null) ? somme(dus.map((d) => d ?? 0)) : null };
+      const fs = toutes().filter((f) => ms.includes(f.mois));
+      const faits = fs.flatMap((f) => [...f.sejours.map((s) => s.fait), ...f.hors]).filter((m) => m !== null && !m.aucun);
+      return [...new Set(faits.flatMap((m) => m!.qui))].map((qui) => {
+        const siens = faits.filter((m) => m!.qui.includes(qui));
+        return { qui, nom: nomDe(qui), menages: siens.length, minutes: somme(siens.map((m) => m!.minutes)), du: paye(qui) ? somme(fs.map((f) => f.dus[qui] ?? 0)) : null };
       }).sort((a, b) => b.minutes - a.minutes);
     },
   };
