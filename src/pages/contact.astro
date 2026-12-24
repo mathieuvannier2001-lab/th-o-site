@@ -7,6 +7,7 @@ import CoastMap from '../components/CoastMap.astro';
 import Secteurs from '../components/Secteurs.astro';
 import { site, lienEmail } from '../data/site';
 import { entrepriseLocale } from '../lib/seo';
+import table from '../assets/logements/appartement/coin-repas-sejour.jpg';
 
 const entreprise = await entrepriseLocale(Astro.site!);
 
@@ -26,6 +27,9 @@ const coordonnees = [
     titre="Parlons de votre logement ou de votre séjour."
     intro="Une question, un projet, une demande de réservation ? Choisissez le moyen qui vous convient : nous vous répondons sous 24 à 48 h."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Contact' }]}
+    image={table}
+    position="60% 80%"
+    alt="Table dressée devant le séjour lumineux d’un appartement à Lunel, avec un bouquet de fleurs"
   />
 
   <section class="contact" aria-label="Coordonnées et formulaire">
@@ -42,7 +46,7 @@ const coordonnees = [
                   href={c.href}
                   target={c.icone === 'lieu' ? '_blank' : undefined}
                   rel={c.icone === 'lieu' ? 'noopener' : undefined}
-                >{c.texte}</a>
+                ><Fragment set:html={c.texte.replace('@', '<wbr>@').replace(/, (?=\d{5})/, ',<br> ')} /></a>
               </span>
               {c.icone === 'email' && <button type="button" class="coordonnees__copier" data-copier={c.texte}><span aria-live="polite">Copier</span><span class="sr-only"> l’adresse e-mail</span></button>}
             </li>
@@ -104,7 +108,7 @@ const coordonnees = [
   .coordonnees li:hover .coordonnees__icone { background: var(--encre); color: var(--champagne-clair); }
   .coordonnees__texte { display: grid; gap: 0.1rem; min-width: 0; }
   .coordonnees__libelle { font-size: var(--t-mini); color: var(--gris-pierre); }
-  .coordonnees a { font-weight: 500; font-size: 1.1rem; overflow-wrap: anywhere; text-decoration-color: var(--champagne); }
+  .coordonnees a { font-weight: 500; font-size: 1.1rem; overflow-wrap: anywhere; text-wrap: balance; text-decoration-color: var(--champagne); }
   /* Toute la ligne se touche, icône comprise. */
   .coordonnees a::after { content: ''; position: absolute; inset: 0; }
   .contact__formulaire {

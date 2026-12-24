@@ -62,3 +62,17 @@ export const estOccupee = (nuit: string, periodes: Periode[]) => periodes.some((
 export const dernierDepart = (arrivee: string, periodes: Periode[]) => periodes.find((p) => p.du > arrivee)?.du ?? null;
 
 export const nuits = (du: string, au: string) => Math.round((Date.parse(au) - Date.parse(du)) / 86_400_000);
+
+/** Lundi de la semaine d'un jour. */
+export const lundiDe = (jour: string) => ajouter(jour, -((new Date(`${jour}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+/** Nuits d'un mois (AAAA-MM) prises dans ces périodes, et séjours concernés. */
+export function bilanDuMois(mois: string, periodes: Periode[]) {
+  const [annee, rang] = mois.split('-').map(Number);
+  const jours = new Date(Date.UTC(annee, rang, 0)).getUTCDate();
+  const debut = `${mois}-01`;
+  const fin = ajouter(debut, jours);
+  const concernees = periodes.filter((p) => p.du < fin && p.au > debut);
+  const prises = concernees.reduce((total, p) => total + nuits(p.du > debut ? p.du : debut, p.au < fin ? p.au : fin), 0);
+  return { jours, nuits: prises, sejours: concernees.length };
+}

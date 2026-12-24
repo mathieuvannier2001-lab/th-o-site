@@ -68,6 +68,16 @@ le channel manager, ou à défaut par Airbnb et Booking.com.
 Ces liens montrent les réservations : jamais dans le dépôt, dans un mail groupé ou dans une capture. Si un seul lien ne
 répond pas, le calendrier disparaît au lieu d'afficher une nuit prise comme libre.
 
+Sur la maquette, tant qu'aucun lien n'est réglé, le calendrier montre à sa place un planning **fictif**, annoncé comme
+tel (`src/data/exemple.ts`). Le site public, lui, n'affiche rien et n'en contient aucune trace.
+
+## Espace propriétaire (exemple, maquette seulement)
+
+`/proprietaires/mon-espace` est un exemple de démonstration : planning, arrivées, nuits réservées, accord, carnet et
+documents. Les données viennent de `src/data/exemple.ts`, rien n'est envoyé ni enregistré ailleurs que dans l'onglet.
+La page n'est pas construite avec `LANCEMENT=1`. L'espace réel demande un accès sécurisé et dépend du logiciel de
+calendrier de Sud Signature : voir les points à décider en bas de la page.
+
 ## Ouvrir un livret d'accueil
 
 Compléter `src/data/livrets.ts`, relire, puis passer `pret: true` : la page `/sejour/<logement>` est alors servie,

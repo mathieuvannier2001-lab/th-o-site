@@ -1,6 +1,6 @@
 ---
 import { Picture } from 'astro:assets';
-import { largeursPhoto } from '../data/photos';
+import { largeursPhoto, sizesCadre } from '../data/photos';
 
 interface Props {
   src: ImageMetadata;
@@ -26,6 +26,7 @@ const {
   src, alt, sizes, ratio = '3 / 4', loading = 'lazy', priorite = false, forme = 'arche',
   position = 'center', class: classe, revele = true, parallaxe = false, nomTransition,
 } = Astro.props;
+const place = sizesCadre(src, sizes, ratio);
 const style = [`--ratio: ${ratio}`, nomTransition && `view-transition-name: ${nomTransition}; view-transition-class: photo${forme === 'arche' ? ' arche' : ''}`]
   .filter(Boolean)
   .join('; ');
@@ -39,8 +40,8 @@ const style = [`--ratio: ${ratio}`, nomTransition && `view-transition-name: ${no
   <Picture
     src={src}
     alt={alt}
-    widths={largeursPhoto(src, sizes)}
-    sizes={sizes}
+    widths={largeursPhoto(src, place)}
+    sizes={place}
     formats={['avif', 'webp']}
     loading={priorite ? 'eager' : loading}
     fetchpriority={priorite ? 'high' : undefined}

@@ -1,27 +1,11 @@
 ---
-// Flèches, pièce et compteur posés sur les photos d'un logement (carte, galerie sur téléphone).
-// Le parent porte data-visite et contient la piste (.visite__piste) : voir src/scripts/visite.ts.
+// Flèches posées sur les photos d'un logement : carte, galerie sur téléphone, arche de l'accueil.
+// La position dans la série est annoncée aux lecteurs d'écran seulement ; rien n'est écrit sur la photo.
 import Icone from './Icone.astro';
-
-interface Props {
-  total: number;
-  /** Pièce de la première photo. */
-  piece: string;
-}
-const { total, piece } = Astro.props;
 ---
 <button class="visite__fleche visite__fleche--prec" type="button" data-sens="-1" aria-label="Photo précédente"><Icone nom="precedent" taille={22} /></button>
 <button class="visite__fleche visite__fleche--suiv" type="button" data-sens="1" aria-label="Photo suivante"><Icone nom="suivant" taille={22} /></button>
-<p class="visite__reperes" aria-hidden="true">
-  <Icone nom="galerie" taille={17} />
-  <span data-piece-vue>{piece}</span>
-  <span class="visite__compte"><span data-position>1</span> / {total}</span>
-</p>
 <span class="sr-only" role="status" data-annonce></span>
-
-<script>
-  import '../scripts/visite';
-</script>
 
 <style>
   .visite__fleche {
@@ -39,12 +23,5 @@ const { total, piece } = Astro.props;
     .visite__fleche--prec:hover :global(.icone) { translate: -2px 0; }
     .visite__fleche--suiv:hover :global(.icone) { translate: 2px 0; }
   }
-  .visite__reperes {
-    position: absolute; bottom: 1rem; left: 50%; translate: -50% 0; z-index: 3; pointer-events: none;
-    display: flex; align-items: center; gap: 0.55rem; margin: 0; padding: 0.45rem 0.95rem; white-space: nowrap;
-    background: var(--chaux); color: var(--encre); font-size: var(--t-petit); line-height: 1.3; box-shadow: 0 0.35rem 1.1rem rgb(34 29 24 / 0.14);
-  }
-  .visite__reperes :global(.icone) { color: var(--bronze); }
-  .visite__compte { font-variant-numeric: tabular-nums; font-weight: 500; }
-  :global(html:not(.js)) :is(.visite__fleche, .visite__reperes) { display: none; }
+  :global(html:not(.js)) .visite__fleche { display: none; }
 </style>

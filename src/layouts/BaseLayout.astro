@@ -44,6 +44,8 @@ const imagePartage = new URL(apercu.chemin, Astro.site).href;
     <meta name="description" content={description} />
     {(!lancement || horsMoteurs) && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonique} />
+    {/* Dans la page même : lue dans une feuille externe, elle arrive parfois trop tard et la transition est sautée. */}
+    <style is:inline>@view-transition { navigation: auto; } @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }</style>
     <script is:inline>
       (function () {
         var racine = document.documentElement;
@@ -71,10 +73,16 @@ const imagePartage = new URL(apercu.chemin, Astro.site).href;
           if (porte && avant && new URL(avant).pathname === '/') racine.classList.add('arrivee-porte');
           var photo = document.querySelector('.entete-page__image img, .galerie__item img');
           if (photo && !photo.complete) racine.classList.add('photo-en-route');
-          document.querySelectorAll('[data-revele]').forEach(function (el) {
-            var r = el.getBoundingClientRect();
-            if (r.bottom > 0 && r.top < innerHeight) el.classList.add('est-revele');
-          });
+          var ouvrir = function () {
+            if (!racine.classList.contains('arrivee-fondue')) return;
+            document.querySelectorAll('[data-revele]').forEach(function (el) {
+              var r = el.getBoundingClientRect();
+              if (r.bottom > 0 && r.top < innerHeight) el.classList.add('est-revele');
+            });
+          };
+          ouvrir();
+          // La page peut arriver en plusieurs fois : ce qui est lu pendant la transition s'ouvre aussi d'emblée.
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ouvrir);
           e.viewTransition.finished.finally(function () { racine.classList.remove('arrivee-fondue'); });
         });
       })();

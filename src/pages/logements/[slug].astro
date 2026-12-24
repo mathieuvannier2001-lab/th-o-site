@@ -94,7 +94,9 @@ const caracteristiques = [
 
     <aside class="fiche__reservation" id="reserver" aria-labelledby="reserver-titre">
       <h2 id="reserver-titre">Réserver ce logement</h2>
-      <p>La réservation, les disponibilités et les tarifs se font sur les plateformes.</p>
+      <p data-sans-dispo>La réservation, les disponibilités et les tarifs se font sur les plateformes.</p>
+      <p data-avec-dispo hidden>Choisissez vos dates dans le <a href="#disponibilites">calendrier</a>, puis réservez sur Airbnb ou Booking.com.</p>
+      <p class="fiche__dates" data-rappel-dates hidden></p>
       <BookingLinks logement={logement} />
     </aside>
   </div>
@@ -104,7 +106,7 @@ const caracteristiques = [
       <div class="conteneur">
         <h2 id="autres-titre" class="fiche__autres-titre">Découvrir aussi</h2>
         <div class="fiche__autres">
-          {autres.map((autre) => <PropertyCard logement={autre} sizes="(min-width: 760px) 50vw, 92vw" rangee />)}
+          {autres.map((autre) => <PropertyCard logement={autre} rangee />)}
         </div>
       </div>
     </section>
@@ -138,8 +140,8 @@ const caracteristiques = [
   .fiche__bloc { display: grid; gap: 1.1rem; }
   .fiche__bloc h2 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); }
   .fiche__description { display: grid; gap: 0.9rem; max-width: 40rem; color: var(--encre-douce); }
-  .fiche__equipements { list-style: none; padding: 0; display: grid; gap: 0.9rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
-  .fiche__equipements li { display: flex; align-items: center; gap: 0.75rem; }
+  .fiche__equipements { list-style: none; padding: 0; display: grid; gap: 0.9rem 1.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fiche__equipements li { display: flex; align-items: center; gap: 0.75rem; line-height: 1.35; }
   .fiche__equipements :global(.icone) { color: var(--bronze); flex: none; }
   .fiche__infos { list-style: none; padding: 0; display: grid; gap: 0.7rem; }
   .fiche__infos li { display: grid; grid-template-columns: 1.25rem 1fr; gap: 0.7rem; color: var(--encre-douce); }
@@ -150,13 +152,15 @@ const caracteristiques = [
     border: 1px solid var(--sable); border-radius: 3rem 3rem 0 0; background: #fffdf9;
   }
   .fiche__reservation h2 { font-size: var(--t-h3); }
-  .fiche__reservation > p:first-of-type { color: var(--encre-douce); font-size: var(--t-petit); }
+  .fiche__reservation > p { color: var(--encre-douce); font-size: var(--t-petit); }
+  .fiche__reservation > .fiche__dates { padding: 0.75rem 1rem; background: var(--pierre); color: var(--encre); font-size: var(--t-corps); font-weight: 500; line-height: 1.45; }
 
   .fiche__autres-titre { margin-bottom: 2.5rem; }
   .fiche__autres { display: grid; gap: 3rem; }
 
   @media (min-width: 700px) {
     .fiche__caracteristiques { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+    .fiche__equipements { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); }
   }
   @media (min-width: 960px) {
     .fiche__corps { grid-template-columns: minmax(0, 1fr) 22rem; }

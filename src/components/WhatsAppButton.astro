@@ -56,8 +56,8 @@ import { site } from '../data/site';
 <script>
   const bouton = document.querySelector<HTMLElement>('.whatsapp-flottant');
   if (bouton) {
-    // Zones où le bouton s'efface en entier : il y a déjà un moyen de contact, ou l'on est en train d'écrire.
-    const zones = [...document.querySelectorAll<HTMLElement>('form[data-valider], .appel, .site-footer')];
+    // Zones où le bouton s'efface en entier : il y a déjà un moyen de contact, ou l'on écrit, ou l'on touche des cases serrées.
+    const zones = [...document.querySelectorAll<HTMLElement>('form[data-valider], .appel, .site-footer, .cal, .arcade-mois')];
     // Commandes qu'il ne doit jamais recouvrir, où qu'elles soient. Les grandes surfaces cliquables
     // (photos de galerie) restent utilisables même si un coin est couvert : elles ne comptent pas.
     const commandes = [

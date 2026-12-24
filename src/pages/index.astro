@@ -36,7 +36,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
   <section class="presentation" data-section="presentation" aria-labelledby="presentation-titre">
     <!-- La mer naît du sable de l'ouverture (même teinte, sans couture), puis s'arrête au seuil d'une arche. -->
     <div class="mer" data-lumiere>
-      <Picture src={bordDeMer.src} alt={bordDeMer.alt} widths={[640, 1080, 1600, 2400]} sizes="100vw" formats={['avif', 'webp']} loading="lazy" decoding="async" />
+      <Picture src={bordDeMer.src} alt={bordDeMer.alt} widths={[640, 1080, 1600, 2400]} sizes="(max-width: 699px) 220vw, 100vw" formats={['avif', 'webp']} loading="lazy" decoding="async" />
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 100V96C260 -18 740 -18 1000 96V100Z" /></svg>
     </div>
     <div class="conteneur presentation__mot">
@@ -67,7 +67,7 @@ const entreprise = await entrepriseLocale(Astro.site!);
         <p class="lead">Des logements préparés avec soin, à réserver sur Airbnb ou Booking.com.</p>
       </div>
       <div class="selection">
-        {logements.map((logement) => <PropertyCard logement={logement} rangee sizes="(min-width: 760px) 56vw, 92vw" />)}
+        {logements.map((logement) => <PropertyCard logement={logement} rangee />)}
       </div>
       <p class="suite"><a class="lien-fleche" href="/logements">Voir tous les logements</a></p>
     </div>

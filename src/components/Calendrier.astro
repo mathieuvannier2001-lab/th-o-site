@@ -1,0 +1,88 @@
+---
+// Calendrier au mois. Les mois, le statut et les choix viennent de src/scripts/calendrier.ts.
+// Emplacements : « legende » (éléments de liste) et, par défaut, les actions sous le choix des dates.
+import Icone from './Icone.astro';
+interface Props { titre: string; idTitre: string }
+const { titre, idTitre } = Astro.props;
+---
+<div class="cal">
+  <div class="cal__entete">
+    <h2 id={idTitre}>{titre}</h2>
+    <div class="cal__navigation">
+      <button type="button" data-sens="-1" aria-label="Mois précédent"><Icone nom="precedent" taille={20} /></button>
+      <button type="button" data-sens="1" aria-label="Mois suivant"><Icone nom="suivant" taille={20} /></button>
+    </div>
+  </div>
+  <div class="cal__mois"></div>
+  <ul class="cal__legende" role="list"><slot name="legende" /></ul>
+  <div class="cal__choix">
+    <p role="status"></p>
+    <div class="cal__actions">
+      <slot />
+      <button type="button" class="cal__effacer" hidden>Effacer les dates</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cal { display: grid; gap: 1.25rem; --bande-voyageurs: #e4d2ae; --bande-proprietaire: #b39c80; }
+  .cal h2 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); }
+  .cal__entete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .cal__navigation { display: flex; gap: 0.5rem; }
+  .cal__navigation button {
+    display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; cursor: pointer;
+    background: transparent; border: 1px solid var(--sable); border-radius: var(--rayon); transition: border-color 0.2s var(--ease);
+  }
+  .cal__navigation button:hover:enabled { border-color: var(--encre); }
+  .cal__navigation button:disabled { opacity: 0.35; cursor: default; }
+  .cal__mois { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 2.5rem; align-items: start; min-height: 21rem; }
+  .cal__mois :global(table) { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .cal__mois :global(caption) { padding-bottom: 0.75rem; text-align: left; font-family: var(--f-titre); font-size: 1.2rem; }
+  .cal__mois :global(caption::first-letter) { text-transform: uppercase; }
+  .cal__mois :global(th) { padding: 0.35rem 0; font-size: var(--t-petit); font-weight: 400; color: var(--gris-pierre); }
+  .cal__mois :global(td) { padding: 0.1rem 0; text-align: center; }
+  .cal__mois :global(button) {
+    width: 100%; height: 2.75rem; padding: 0; cursor: pointer; background: transparent; border: 1px solid transparent;
+    border-radius: var(--rayon); font-variant-numeric: tabular-nums; transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+  }
+  .cal__mois :global(button:hover:not([aria-disabled='true'])) { border-color: var(--encre); }
+  .cal__mois :global(button[aria-disabled='true']) { color: #766b5e; cursor: default; }
+  .cal__mois :global(button[data-occupe]) { text-decoration: line-through; }
+  .cal__mois :global(button[data-occupe][aria-disabled='true']), .cal__legende :global([data-legende='occupe']) {
+    background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(198 165 110 / 0.28) 5px 6px);
+  }
+  .cal__mois :global(button[aria-current]) { box-shadow: inset 0 -2px var(--champagne); }
+
+  /* Planning du propriétaire : une bande par séjour, du soir d'arrivée au matin du départ. */
+  .cal__mois :global(td:is([data-matin], [data-soir])) { --m: transparent; --s: transparent; position: relative; }
+  .cal__mois :global(td:is([data-matin], [data-soir]) button) { position: relative; }
+  .cal__mois :global(td:is([data-matin], [data-soir]) button:not([aria-pressed='true'])) { color: var(--encre); }
+  .cal__mois :global(td:is([data-matin], [data-soir])::before) {
+    /* Un demi-pixel de chaque côté : aucun liseré entre deux jours d'un même séjour. */
+    content: ''; position: absolute; inset: 0 -0.5px;
+    background:
+      linear-gradient(var(--m), var(--m)) left / calc(50% - 1px) 2.2rem no-repeat,
+      linear-gradient(var(--s), var(--s)) right / calc(50% - 1px) 2.2rem no-repeat;
+  }
+  .cal__mois :global(td[data-matin='voyageurs']) { --m: var(--bande-voyageurs); }
+  .cal__mois :global(td[data-soir='voyageurs']) { --s: var(--bande-voyageurs); }
+  .cal__mois :global(td[data-matin='proprietaire']) { --m: var(--bande-proprietaire); }
+  .cal__mois :global(td[data-soir='proprietaire']) { --s: var(--bande-proprietaire); }
+  .cal__mois :global(td[data-suite]::before) { background: linear-gradient(var(--s), var(--s)) center / 100% 2.2rem no-repeat; }
+
+  /* Le séjour choisi : une bande sable, fermée par deux arches d'encre. */
+  .cal__mois :global(td[data-sejour]) { background: linear-gradient(var(--sable-clair), var(--sable-clair)) center / 100% calc(100% - 0.2rem) no-repeat; }
+  .cal__mois :global(td[data-sejour='arrivee']) { background-size: 50% calc(100% - 0.2rem); background-position: right; }
+  .cal__mois :global(td[data-sejour='depart']) { background-size: 50% calc(100% - 0.2rem); background-position: left; }
+  .cal__mois :global(button[aria-pressed='true']) { background: var(--encre); color: var(--chaux); border-radius: var(--arche); text-decoration: none; }
+
+  .cal__legende { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: var(--t-petit); color: var(--encre-douce); }
+  .cal__legende :global(li) { display: flex; align-items: center; gap: 0.5rem; }
+  .cal__legende :global([data-legende]) { width: 1.35rem; height: 1.35rem; border: 1px solid var(--sable); border-radius: var(--rayon); }
+  .cal__legende :global([data-legende='voyageurs']) { background: var(--bande-voyageurs); }
+  .cal__legende :global([data-legende='proprietaire']) { background: var(--bande-proprietaire); }
+  .cal__choix { display: grid; gap: 1rem; padding-top: 1.25rem; border-top: var(--filet); }
+  .cal__choix > p { font-weight: 500; min-height: 1.65em; }
+  .cal__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+  .cal__effacer { min-height: 2.75rem; padding: 0.5rem 0; background: none; border: 0; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+</style>

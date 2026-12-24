@@ -1,7 +1,7 @@
-// Photos d'un logement : flèches, glissement au doigt ou à la souris, pièce et compteur.
+// Photos d'un logement : flèches, glissement au doigt ou à la souris, position annoncée aux lecteurs d'écran.
 // Deux usages : la carte (l'arche est la piste, les photos suivantes arrivent à la demande) et la
 // galerie de la fiche sur téléphone (la bande existe déjà). Sans ce script, la première photo et son lien restent.
-type PhotoVisite = { srcset: string; alt: string; piece: string; position?: string };
+type PhotoVisite = { srcset: string; alt: string; position?: string };
 
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -11,8 +11,6 @@ for (const visite of document.querySelectorAll<HTMLElement>('[data-visite]')) {
 }
 
 function relier(visite: HTMLElement, piste: HTMLElement) {
-  const piece = visite.querySelector<HTMLElement>('[data-piece-vue]')!;
-  const position = visite.querySelector<HTMLElement>('[data-position]')!;
   const annonce = visite.querySelector<HTMLElement>('[data-annonce]')!;
   const aVenir: PhotoVisite[] = JSON.parse(visite.dataset.photos ?? '[]');
   const couverture = piste.querySelector('img')!;
@@ -21,9 +19,7 @@ function relier(visite: HTMLElement, piste: HTMLElement) {
   const places = aVenir.map(() => Object.assign(document.createElement('span'), { className: 'visite__vue' }));
   piste.append(...places);
   const vues = [...piste.children] as HTMLElement[];
-  const infos = aVenir.length
-    ? [{ alt: couverture.alt, piece: piece.textContent! }, ...aVenir]
-    : vues.map((vue) => ({ alt: vue.querySelector('img')!.alt, piece: vue.querySelector<HTMLElement>('[data-piece]')!.dataset.piece! }));
+  const textes = aVenir.length ? [couverture.alt, ...aVenir.map(({ alt }) => alt)] : vues.map((vue) => vue.querySelector('img')!.alt);
 
   const demandees = new Set<number>();
   const charger = async (index: number) => {
@@ -51,9 +47,7 @@ function relier(visite: HTMLElement, piste: HTMLElement) {
   const marquer = (index: number) => {
     if (index === courante) return;
     courante = index;
-    piece.textContent = infos[index].piece;
-    position.textContent = String(index + 1);
-    annonce.textContent = `Photo ${index + 1} sur ${vues.length} : ${infos[index].alt}`;
+    annonce.textContent = `Photo ${index + 1} sur ${vues.length} : ${textes[index]}`;
     for (const i of [index, index + 1, index - 1]) void charger(i);
   };
   const place = (index: number) =>

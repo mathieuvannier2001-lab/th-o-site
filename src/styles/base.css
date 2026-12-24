@@ -140,10 +140,12 @@ p { text-wrap: pretty; }
 /* Contenus provisoires (maquette) */
 .provisoire {
   display: inline-block; vertical-align: middle;
-  font-family: var(--f-texte); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.02em; line-height: 1;
+  font-family: var(--f-texte); font-size: var(--t-mini); font-weight: 500; letter-spacing: 0.02em; line-height: 1;
   color: var(--bronze); border: 1px dashed currentColor; border-radius: 999px; padding: 0.28em 0.6em 0.32em;
   white-space: nowrap;
 }
+/* Données d'exemple (maquette) : planning et espace propriétaire. */
+.exemple { display: inline-block; padding: 0.35em 0.7em 0.4em; background: var(--encre); color: var(--chaux); font-size: var(--t-mini); font-weight: 500; line-height: 1.1; white-space: nowrap; }
 .nuit .provisoire, .site-footer .provisoire { color: var(--champagne); }
 
 /* Arche : le motif signature (arceaux de Montpellier) */

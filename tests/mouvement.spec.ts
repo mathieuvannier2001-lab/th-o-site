@@ -1,3 +1,7 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
 
@@ -92,6 +96,15 @@ test('transitions entre pages : la photo d’une carte et la première photo de 
   expect(tous).toContain('entete');
 });
 
+test('transitions entre pages : l’autorisation est écrite dans la page, avant toute feuille de style externe', async ({ request }) => {
+  // Lue trop tard, dans une feuille externe, le navigateur saute la transition environ une fois sur cinq.
+  const html = await (await request.get('/a-propos')).text();
+  const place = html.search(/<style>\s*@view-transition\s*\{\s*navigation:\s*auto/);
+  expect(place).toBeGreaterThan(0);
+  expect(place).toBeLessThan(html.indexOf('rel="stylesheet"'));
+  expect(html).toMatch(/prefers-reduced-motion:\s*reduce\)\s*\{\s*@view-transition\s*\{\s*navigation:\s*none/);
+});
+
 test('arrivée par transition : les photos déjà à l’écran sont ouvertes d’emblée, sans rideau', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1600 });
   // Note chaque ouverture animée d'une photo de carte, dès la création de chaque page.
@@ -111,6 +124,49 @@ test('arrivée par transition : les photos déjà à l’écran sont ouvertes d�
   await expect(page.locator('.carte-logement .cadre').first()).toHaveClass(/est-revele/);
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => (window as unknown as { rideaux: string[] }).rideaux)).toEqual([]);
+});
+
+test('arrivée sur une page reçue en deux fois : les cartes lues ensuite s’ouvrent aussi sans rideau', async ({ page }) => {
+  // Petit serveur local : /logements arrive jusqu'à la fin de l'ouverture, puis le reste 0,6 s plus tard.
+  const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.avif': 'image/avif', '.jpg': 'image/jpeg' };
+  const serveur = createServer((requete, reponse) => {
+    const chemin = decodeURIComponent(new URL(requete.url!, 'http://local').pathname);
+    const fichier = ['', '.html'].map((fin) => join('dist', chemin + fin)).find((f) => existsSync(f) && statSync(f).isFile());
+    if (!fichier) return void reponse.writeHead(404).end();
+    reponse.writeHead(200, { 'content-type': types[extname(fichier)] ?? 'application/octet-stream' });
+    const contenu = readFileSync(fichier);
+    if (chemin !== '/logements') return void reponse.end(contenu);
+    const coupe = contenu.indexOf('</section>', contenu.indexOf('id="ouverture"')) + '</section>'.length;
+    reponse.write(contenu.subarray(0, coupe));
+    setTimeout(() => reponse.end(contenu.subarray(coupe)), 600);
+  });
+  await new Promise<void>((pret) => serveur.listen(0, '127.0.0.1', pret));
+  const adresse = `http://127.0.0.1:${(serveur.address() as AddressInfo).port}`;
+  try {
+    await page.setViewportSize({ width: 1280, height: 1600 });
+    await page.addInitScript(() => {
+      localStorage.setItem('ss-acces', 'ok');
+      const w = window as unknown as { rideaux: number; lues: number };
+      w.rideaux = 0;
+      addEventListener('pagereveal', (e) => (w.lues = (e as any).viewTransition ? document.querySelectorAll('.carte-logement').length : -1));
+      addEventListener('transitionrun', (e) => {
+        if (e.propertyName.includes('mask-position') && (e.target as Element).closest('.carte-logement')) w.rideaux += 1;
+      });
+    });
+    // Une photo lente : sans préparation, elle ouvrirait son rideau une fois la transition finie.
+    await page.route(/\.(avif|webp|jpg)$/, async (route) => { await new Promise((f) => setTimeout(f, 500)); await route.continue(); });
+    await page.goto(`${adresse}/a-propos`);
+    await page.locator('.site-header a[href="/logements"]').first().click();
+    await page.waitForURL('**/logements');
+    await expect(page.locator('.carte-logement .cadre').first()).toHaveClass(/est-revele/);
+    await page.waitForTimeout(400);
+    const { lues, rideaux } = await page.evaluate(() => ({ lues: (window as any).lues, rideaux: (window as any).rideaux }));
+    expect(lues, 'les cartes arrivent après le début de la transition').toBe(0);
+    expect(rideaux).toBe(0);
+  } finally {
+    serveur.closeAllConnections();
+    serveur.close();
+  }
 });
 
 test('arrivée directe : les photos à l’écran s’ouvrent en rideau', async ({ page }) => {

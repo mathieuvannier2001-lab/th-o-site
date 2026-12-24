@@ -3,7 +3,12 @@
 // l'autre s'efface ; sa photo se déploie ensuite en tête de la page ouverte (même nom de transition).
 import { getImage } from 'astro:assets';
 import ArchImage from './ArchImage.astro';
+import FlechesPhotos from './FlechesPhotos.astro';
 import { SIZES_OUVERTURE, largeursPhoto } from '../data/photos';
+import chambre from '../assets/logements/appartement/chambre.jpg';
+import coinRepas from '../assets/logements/appartement/coin-repas.jpg';
+import litTv from '../assets/logements/studio/lit-tv.jpg';
+import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
 import porteProprietaire from '../assets/logements/appartement/sejour-canape.jpg';
 import porteVoyageur from '../assets/logements/studio/ambiance.jpg';
 
@@ -24,12 +29,27 @@ const portes = await Promise.all(
     return { ...porte, suite: suite.srcSet.attribute };
   }),
 );
+// Arche des logements : quatre autres photos de nos deux logements, chargées seulement si on les demande.
+const autresPhotos = await Promise.all(
+  [
+    { src: sejour, position: '70% 50%', alt: 'Appartement Travertin, séjour avec canapé clair et tables basses' },
+    { src: litTv, position: '50% 50%', alt: 'Studio Atelier, lit double face à la télévision, sous les poutres' },
+    { src: coinRepas, position: '35% 50%', alt: 'Appartement Travertin, table dressée et bouquet de fleurs' },
+    { src: chambre, position: '40% 50%', alt: 'Appartement Travertin, chambre avec lit double et coussins sombres' },
+  ].map(async ({ src, position, alt }) => {
+    const { srcSet } = await getImage({ src, widths: [480, 800, 1120], format: 'webp', quality: 74 });
+    return { srcset: srcSet.attribute, position, alt };
+  }),
+);
 ---
 <div class="portes">
   {portes.map((porte) => (
     <article class:list={['porte-entree', `porte-entree--${porte.nom}`]} data-suite={porte.suite} data-suite-sizes={SIZES_OUVERTURE}>
       <span class="rayon" aria-hidden="true"></span>
-      <div class="porte-entree__arche">
+      <div
+        class="porte-entree__arche"
+        {...(porte.nom === 'voyageur' ? { role: 'group', 'aria-roledescription': 'carrousel', 'aria-label': 'Photos de nos logements', 'data-photos': JSON.stringify(autresPhotos) } : {})}
+      >
         <span class="porte-entree__trait" aria-hidden="true"></span>
         <ArchImage
           src={porte.src}
@@ -41,6 +61,7 @@ const portes = await Promise.all(
           priorite
           revele={false}
         />
+        {porte.nom === 'voyageur' && <FlechesPhotos />}
       </div>
       <div class="porte-entree__texte" style={`view-transition-name: texte-${porte.nom}; view-transition-class: texte`}>
         <h2>{porte.titre}</h2>
@@ -51,6 +72,8 @@ const portes = await Promise.all(
 </div>
 
 <script>
+  import '../scripts/porte-photos';
+
   // Dès qu'on désigne une porte, ou quand la page a fini de charger, la photo de la page suivante arrive.
   const reseau = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   for (const porte of document.querySelectorAll<HTMLElement>('.porte-entree')) {
@@ -71,7 +94,7 @@ const portes = await Promise.all(
   .portes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.35rem, 2.9vw, 2.9rem); align-items: end; }
   /* --l : lumière de la porte, 1 éclairée, 0 effacée. */
   .porte-entree { --l: 1; position: relative; display: grid; transition: scale 0.2s var(--ease); }
-  .porte-entree:active { scale: 0.985; }
+  .porte-entree:has(a:active) { scale: 0.985; }
   .porte-entree > * { grid-area: 1 / 1; }
   .porte-entree__arche { position: relative; }
   .porte-entree--proprietaire { --ratio-force: 9 / 18.6; }
@@ -85,9 +108,15 @@ const portes = await Promise.all(
   }
   /* Le sable monte dans l'arche : la photo s'y dissout, le texte s'y pose. */
   .porte-entree :global(.cadre)::after {
-    content: ''; position: absolute; inset: 0;
+    content: ''; position: absolute; inset: 0; z-index: 2;
     background: linear-gradient(to top, var(--fondu) 21%, rgb(240 230 215 / 0.9) 29%, rgb(240 230 215 / 0.45) 38%, transparent 50%);
   }
+  /* Les autres photos se posent l'une sur l'autre, sous le sable. */
+  .porte-entree--voyageur :global(.cadre picture) { position: absolute; inset: 0; }
+  .porte-entree--voyageur :global(.cadre picture:not([data-vue])) { visibility: hidden; }
+  .porte-entree--voyageur :global(.cadre picture[data-vue]) { z-index: 1; visibility: visible; }
+  .porte-entree--voyageur :global(.cadre picture[data-sort]) { visibility: visible; }
+  .porte-entree :global(.visite__fleche) { top: 40%; }
   /* Arche champagne tracée autour de la photo, concentrique (rayon géant ramené à la demi-largeur). */
   .porte-entree__trait {
     position: absolute; inset: -0.7rem -0.7rem 0; z-index: 1; pointer-events: none;
@@ -127,6 +156,9 @@ const portes = await Promise.all(
     .portes { margin-inline: calc(var(--gouttiere) * -0.25); --ratio-force: 9 / 16.5; }
     .porte-entree--proprietaire { --ratio-force: 9 / 18; }
     .porte-entree__trait { inset: -0.4rem -0.4rem 0; }
+    .porte-entree :global(.visite__fleche) { width: 2.75rem; height: 2.75rem; margin-top: -1.375rem; }
+    .porte-entree :global(.visite__fleche--prec) { left: 0.4rem; }
+    .porte-entree :global(.visite__fleche--suiv) { right: 0.4rem; }
     .porte-entree :global(.cadre)::after { background: linear-gradient(to top, var(--fondu) 32%, rgb(240 230 215 / 0.88) 42%, transparent 60%); }
   }
   @media (max-width: 599px) {
@@ -140,6 +172,7 @@ const portes = await Promise.all(
     .porte-entree__trait { animation: tracer 1.1s var(--ease-porte) 0.15s both; }
     .porte-entree :global(.cadre) { animation: ouvrir 1.25s var(--ease-porte) 0.4s both; }
     .porte-entree--voyageur .porte-entree__trait { animation-delay: 0.33s; }
+    .porte-entree :global(.visite__fleche) { animation: apparaitre 0.7s var(--ease) 1.5s backwards; }
     .porte-entree--voyageur :global(.cadre) { animation-delay: 0.58s; }
     .rayon { animation-delay: 0.75s; }
     /* « backwards » : une fois apparu, le texte ne garde aucune transformation, qui enfermerait le lien

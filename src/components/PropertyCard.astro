@@ -1,8 +1,8 @@
 ---
 import { getImage } from 'astro:assets';
 import ArchImage from './ArchImage.astro';
+import FlechesPhotos from './FlechesPhotos.astro';
 import Icone from './Icone.astro';
-import ReperesPhotos from './ReperesPhotos.astro';
 import { libelleChambres, type Logement } from '../data/logements';
 
 interface Props {
@@ -15,14 +15,16 @@ interface Props {
   /** En grand, une rangée par logement, côtés alternés dès la tablette. */
   rangee?: boolean;
 }
-const { logement, niveau = 3, sizes = '(min-width: 960px) 40vw, 92vw', large = false, rangee = false } = Astro.props;
+const { logement, niveau = 3, large = false, rangee = false } = Astro.props;
+// Place réelle de la photo : sept colonnes sur douze en rangée, cinq sur onze seule sur sa ligne (84rem au plus).
+const { sizes = rangee ? '(min-width: 1424px) 49rem, (min-width: 760px) 57vw, 92vw' : large ? '(min-width: 760px) 44vw, 92vw' : '(min-width: 960px) 40vw, 92vw' } = Astro.props;
 const Titre = `h${niveau}` as 'h2' | 'h3';
 const photo = logement.photos[0];
 // Les autres photos arrivent à la demande, quand on avance dans l'arche (src/scripts/visite.ts).
 const suite = await Promise.all(
-  logement.photos.slice(1).map(async ({ src, alt, piece, position }) => {
-    const { srcSet } = await getImage({ src, widths: [640, 1120].filter((l) => l <= src.width), format: 'webp', quality: 74 });
-    return { srcset: srcSet.attribute, alt, piece, position };
+  logement.photos.slice(1).map(async ({ src, alt, position }) => {
+    const { srcSet } = await getImage({ src, widths: [640, 1120, 1600].filter((l) => l <= src.width), format: 'webp', quality: 74 });
+    return { srcset: srcSet.attribute, alt, position };
   }),
 );
 const fiche = `/logements/${logement.slug}`;
@@ -54,7 +56,7 @@ const fiche = `/logements/${logement.slug}`;
         parallaxe
       />
     </a>
-    <ReperesPhotos total={logement.photos.length} piece={photo.piece} />
+    <FlechesPhotos />
   </div>
   <div class="carte-logement__texte">
     <p class="carte-logement__lieu">
@@ -72,6 +74,10 @@ const fiche = `/logements/${logement.slug}`;
     <span class="carte-logement__voir" aria-hidden="true">Voir le logement</span>
   </div>
 </article>
+
+<script>
+  import '../scripts/visite';
+</script>
 
 <style>
   .carte-logement { position: relative; display: grid; gap: 1.5rem; align-content: start; transition: scale 0.2s var(--ease), opacity 0.5s var(--ease); }

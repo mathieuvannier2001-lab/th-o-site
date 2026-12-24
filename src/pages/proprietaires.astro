@@ -1,5 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ApercuEspace from '../components/ApercuEspace.astro';
+import ArchImage from '../components/ArchImage.astro';
 import PageHero from '../components/PageHero.astro';
 import Icone from '../components/Icone.astro';
 import Testimonials from '../components/Testimonials.astro';
@@ -8,7 +10,8 @@ import StudyForm from '../components/StudyForm.astro';
 import Faq from '../components/Faq.astro';
 import CtaFinal from '../components/CtaFinal.astro';
 import { site } from '../data/site';
-import { benefices } from '../data/services';
+import { priseEnCharge } from '../data/services';
+import { lancement } from '../lib/mode';
 import { etapes } from '../data/etapes';
 import { faqProprietaires } from '../data/faq';
 import { communes } from '../data/site';
@@ -40,15 +43,17 @@ const locales = communes.filter((c) => c.slug);
         <h2 id="benefices-titre">Ce que nous prenons en charge</h2>
         <p class="lead">Une gestion complète et suivie, pensée pour mettre votre logement en valeur sans vous en occuper au quotidien.</p>
       </div>
-      <ul class="benefices" role="list">
-        {benefices.map((benefice) => (
-          <li data-lumiere>
-            <span class="benefices__cle" aria-hidden="true"><Icone nom={benefice.icone} taille={26} trait={1.25} /></span>
-            <h3>{benefice.titre}</h3>
-            <p>{benefice.texte}</p>
-          </li>
+      <div class="prise-en-charge">
+        {priseEnCharge.map((temps) => (
+          <article class="temps">
+            <ArchImage src={temps.photo.src} alt={temps.photo.alt} position={temps.photo.position} sizes="(min-width: 900px) 28vw, 34vw" ratio="4 / 5" class="temps__photo" parallaxe />
+            <h3>{temps.titre}</h3>
+            <dl>
+              {temps.benefices.map((b) => <div><dt>{b.titre}</dt><dd>{b.texte}</dd></div>)}
+            </dl>
+          </article>
         ))}
-      </ul>
+      </div>
       <p class="note-maquette benefices__note">
         Aucun montant de revenus n’est promis : chaque logement est étudié individuellement.
       </p>
@@ -65,6 +70,8 @@ const locales = communes.filter((c) => c.slug);
       <Steps etapes={etapes} />
     </div>
   </section>
+
+  {!lancement && <ApercuEspace />}
 
   <Testimonials pourProprietaires />
 
@@ -115,34 +122,19 @@ const locales = communes.filter((c) => c.slug);
 </BaseLayout>
 
 <style>
-  .benefices { list-style: none; padding: 0; display: grid; border-top: 1px solid #d6c6aa; }
-  .benefices li {
-    --halo: 16rem; --clarte: #fffdf6; display: grid; grid-template-columns: 3.25rem 1fr; gap: 0.35rem 1.25rem; align-content: start;
-    padding: 1.6rem 0; border-bottom: 1px solid #d6c6aa;
-  }
-  .benefices li > * { position: relative; }
-  .benefices__cle {
-    grid-row: span 2; display: grid; place-items: center; width: 3.25rem; height: 4rem; padding-top: 0.35rem;
-    border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche); color: var(--bronze);
-    transition: background-color 0.45s var(--ease), color 0.45s var(--ease);
-  }
-  .benefices h3 { font-size: 1.4rem; }
-  .benefices p { color: var(--encre-douce); }
+  /* Trois arches, trois temps : la photo en tête sur ordinateur, à côté du titre sur téléphone. */
+  .prise-en-charge { display: grid; gap: 3rem; }
+  .temps { display: grid; grid-template-columns: minmax(6.5rem, 30%) minmax(0, 1fr); gap: 1.25rem 1.5rem; align-items: end; align-content: start; }
+  .temps h3 { font-size: clamp(1.7rem, 1.2rem + 1.5vw, 2.5rem); padding-bottom: 0.5rem; }
+  .temps dl { grid-column: 1 / -1; margin: 0; border-top: 1px solid #d6c6aa; }
+  .temps dl > div { display: grid; gap: 0.25rem; padding: 1.1rem 0; border-bottom: 1px solid #d6c6aa; }
+  .temps dt { font-weight: 500; font-size: 1.125rem; }
+  .temps dd { margin: 0; color: var(--encre-douce); }
   .benefices__note { margin-top: 2rem; }
-  @media (hover: hover) { .benefices li:hover .benefices__cle { background: var(--encre); color: var(--champagne-clair); } }
-  @media (min-width: 700px) {
-    .benefices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .benefices li { padding: 2rem clamp(1.5rem, 3vw, 3rem) 2rem 0; }
-    .benefices li:nth-child(even) { padding-inline: clamp(1.5rem, 3vw, 3rem) 0; border-left: 1px solid #d6c6aa; }
-  }
-  @media (min-width: 1100px) {
-    .benefices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .benefices li, .benefices li:nth-child(even) {
-      grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; gap: 0.8rem; padding: 2.5rem 1.75rem 3rem; border-left: 1px solid #d6c6aa;
-    }
-    .benefices li:nth-child(4n + 1) { padding-left: 0; border-left: 0; }
-    .benefices li:nth-child(4n) { padding-right: 0; }
-    .benefices__cle { grid-row: auto; margin-bottom: 0.75rem; }
+  @media (min-width: 900px) {
+    .prise-en-charge { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 4rem); }
+    .temps { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+    .temps h3 { padding: 0; }
   }
 
   .methode__entete { align-content: start; justify-items: start; }

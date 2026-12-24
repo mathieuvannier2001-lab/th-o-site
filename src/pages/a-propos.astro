@@ -9,6 +9,7 @@ import Arcade from '../components/Arcade.astro';
 import { engagements } from '../data/services';
 import { site } from '../data/site';
 import { ambiance } from '../data/credits';
+import chambre from '../assets/logements/appartement/chambre-niche.jpg';
 import sejour from '../assets/logements/appartement/sejour-vue-large.jpg';
 
 const qualite = [
@@ -25,13 +26,17 @@ const qualite = [
     titre="Deux associés, une même idée de l’hospitalité."
     intro="Une conciergerie à taille humaine, pour les propriétaires qui veulent une gestion attentive et les voyageurs qui aiment être bien reçus."
     fil={[{ libelle: 'Accueil', href: '/' }, { libelle: 'À propos' }]}
+    image={sejour}
+    position="50% 70%"
+    alt="Séjour d’un appartement accompagné par Sud Signature à Lunel : canapé clair, parquet et table en bois"
   />
 
   <section class="histoire" aria-labelledby="histoire-titre">
     <div class="conteneur histoire__grille">
       <ArchImage
-        src={sejour}
-        alt="Séjour d’un appartement accompagné par Sud Signature à Lunel"
+        src={chambre}
+        alt="Chambre préparée pour une arrivée : lit aux tons sable, plaid et serviettes roulées"
+        position="50% 40%"
         sizes="(min-width: 960px) 30vw, 92vw"
         ratio="4 / 5"
         class="histoire__image"
@@ -75,7 +80,7 @@ const qualite = [
 
   <section class="vision" aria-labelledby="vision-titre">
     <div class="vision__image">
-      <ArchImage src={ambiance.palavasPlage.src} alt={ambiance.palavasPlage.alt} sizes="100vw" ratio="16 / 9" forme="aucune" revele={false} parallaxe />
+      <ArchImage src={ambiance.palavasPlage.src} alt={ambiance.palavasPlage.alt} sizes="(max-width: 699px) 160vw, 100vw" ratio="16 / 9" forme="aucune" revele={false} parallaxe />
     </div>
     <div class="conteneur vision__texte">
       <h2 id="vision-titre">Notre vision de l’hospitalité</h2>
@@ -105,10 +110,12 @@ const qualite = [
 </BaseLayout>
 
 <style>
-  .histoire { padding-bottom: var(--section); }
+  .histoire { padding-block: clamp(2rem, 5vw, 5rem) var(--section); }
   .histoire__grille { display: grid; gap: 2.5rem 5rem; align-items: center; }
   .histoire__grille :global(.histoire__image) { width: min(100%, 26rem); }
   .histoire__texte { display: grid; gap: 1.1rem; max-width: 36rem; }
+  /* Sur téléphone, le texte d'abord : l'ouverture montre déjà une photo. */
+  @media (max-width: 959.98px) { .histoire__texte { order: -1; } }
   @media (min-width: 960px) { .histoire__grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
 
   /* Deux arches côte à côte, en attendant les portraits : les initiales, et la lumière qui suit la main. */

@@ -46,6 +46,8 @@ const { titre, texte, section = 'contact' } = Astro.props;
   .appel__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.75rem; }
   .appel__actions :global(.lien-nuit) { align-self: center; color: var(--champagne-clair); text-underline-offset: 0.3em; }
   @media (min-width: 75rem) { .appel__arche { display: block; } }
+  /* Sans l'arche, l'appel et le pied de page (même nuit) se suivent sans grand vide. */
+  @media (max-width: 74.98rem) { .appel { padding-bottom: clamp(1.5rem, 4vw, 3rem); } }
   .appel:has(:global(.bouton--champagne:is(:hover, :focus-visible))) .appel__lueur { opacity: 0.85; transform: none; }
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {

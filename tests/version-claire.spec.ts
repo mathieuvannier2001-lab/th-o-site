@@ -48,7 +48,7 @@ test.describe('accueil', () => {
     await page.goto('/');
     await page.waitForTimeout(2600);
     const portes = page.locator('.porte-entree');
-    const lumiere = (i: number) => portes.nth(i).locator('img').evaluate((el) => Number(getComputedStyle(el).opacity));
+    const lumiere = (i: number) => portes.nth(i).locator('img').first().evaluate((el) => Number(getComputedStyle(el).opacity));
     expect(await lumiere(0)).toBeCloseTo(1, 1);
     await portes.nth(1).hover();
     await expect.poll(() => lumiere(0)).toBeLessThan(0.75);

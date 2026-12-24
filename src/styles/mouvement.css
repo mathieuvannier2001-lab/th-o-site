@@ -2,11 +2,8 @@
    Garde-fous : rien n'est caché sans JavaScript (classe .js posée dans <head>), ni en mouvement réduit,
    ni si le script des révélations ne s'est pas lancé au bout de 3 s (.sans-revelations). */
 
-/* 1. Transitions entre pages (navigateurs compatibles ; ailleurs, navigation classique). */
-@view-transition { navigation: auto; }
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-}
+/* 1. Transitions entre pages (navigateurs compatibles ; ailleurs, navigation classique).
+   L'autorisation « @view-transition » est écrite dans l'en-tête de BaseLayout.astro. */
 .site-header { view-transition-name: entete; }
 ::view-transition-old(root) { animation: 0.26s var(--ease) both vt-sortie; }
 ::view-transition-new(root) { animation: 0.52s var(--ease-sortie) 0.06s both vt-entree; }

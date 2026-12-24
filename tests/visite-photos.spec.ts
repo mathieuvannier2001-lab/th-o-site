@@ -19,12 +19,16 @@ const affichee = (photos: Locator) =>
     return image?.complete && image.naturalWidth > 0 ? image.alt : '';
   });
 
+/** Textes visibles posés sur les photos (hors textes réservés aux lecteurs d'écran). */
+const textesVus = (photos: Locator) =>
+  photos.locator('p, span').evaluateAll((els) => els.filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 2 && el.textContent!.trim()).map((el) => el.textContent!.trim()));
+
 for (const [taille, ecran] of Object.entries({ ordinateur, telephone })) {
-  test(`${taille} : flèches et compteur visibles d’emblée dans l’arche`, async ({ page }) => {
+  test(`${taille} : flèches visibles d’emblée dans l’arche, sans étiquette sur la photo`, async ({ page }) => {
     await page.setViewportSize(ecran);
     for (const chemin of ['/', '/logements', '/conciergerie-lunel']) {
       await page.goto(chemin);
-      for (const [nom, total, piece] of [['Appartement Travertin', 12, 'Coin repas'], ['Studio Atelier', 6, 'Coin nuit']] as const) {
+      for (const nom of ['Appartement Travertin', 'Studio Atelier']) {
         const photos = visite(page, nom);
         await centrer(photos);
         const arche = (await photos.locator('.cadre').boundingBox())!;
@@ -37,8 +41,7 @@ for (const [taille, ecran] of Object.entries({ ordinateur, telephone })) {
           expect(b.x + b.width).toBeLessThanOrEqual(arche.x + arche.width);
           expect(await fleche.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
         }
-        await expect(photos.locator('.visite__reperes')).toHaveText(new RegExp(`${piece}\\s*1\\s*/\\s*${total}`));
-        await expect(photos.locator('.visite__reperes')).toBeVisible();
+        expect(await textesVus(photos), `${chemin} ${nom} : rien d’écrit sur la photo`).toEqual([]);
       }
     }
   });
@@ -51,13 +54,12 @@ test('les flèches changent la photo sans quitter la page, et font le tour', asy
   await centrer(photos);
   await photos.getByRole('button', { name: 'Photo suivante' }).click();
   await expect.poll(() => affichee(photos)).toMatch(/^Séjour avec canapé/);
-  await expect(photos.locator('.visite__reperes')).toHaveText(/Séjour\s*2\s*\/\s*12/);
   await expect(photos.getByRole('status')).toHaveText(/^Photo 2 sur 12 : Séjour avec canapé/);
   await photos.getByRole('button', { name: 'Photo précédente' }).click();
   await expect.poll(() => affichee(photos)).toMatch(/^Vue du coin repas/);
   await photos.getByRole('button', { name: 'Photo précédente' }).click();
   await expect.poll(() => affichee(photos)).toMatch(/^Douche carrelée/);
-  await expect(photos.locator('.visite__reperes')).toHaveText(/12\s*\/\s*12/);
+  await expect(photos.getByRole('status')).toHaveText(/^Photo 12 sur 12/);
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => affichee(photos)).toMatch(/^Vue du coin repas/);
   expect(new URL(page.url()).pathname).toBe('/logements');
@@ -93,7 +95,7 @@ test('au doigt : glisser sur la photo passe à la suivante', async ({ browser })
   }
   await doigt('touchEnd');
   await expect.poll(() => affichee(photos)).toMatch(/^Séjour avec canapé/);
-  await expect(photos.locator('.visite__reperes')).toHaveText(/2\s*\/\s*12/);
+  await expect(photos.getByRole('status')).toHaveText(/^Photo 2 sur 12/);
   expect(new URL(page.url()).pathname).toBe('/');
   await contexte.close();
 });
@@ -153,20 +155,19 @@ test('sans JavaScript : la photo et son lien restent, sans flèches inertes', as
   await page.goto('http://localhost:4322/logements');
   await expect(page.locator('.carte-logement .cadre img').first()).toBeVisible();
   await expect(page.locator('.visite__fleche:visible')).toHaveCount(0);
-  await expect(page.locator('.visite__reperes:visible')).toHaveCount(0);
   await contexte.close();
 });
 
-test('fiche sur téléphone : la galerie a les mêmes flèches et le même compteur', async ({ page }) => {
+test('fiche sur téléphone : la galerie a les mêmes flèches, sans étiquette', async ({ page }) => {
   await page.setViewportSize(telephone);
   await page.goto('/logements/appartement-travertin');
   const galerie = page.getByRole('group', { name: 'Photos : Appartement Travertin' });
-  await expect(galerie.locator('.visite__reperes')).toHaveText(/Coin repas\s*1\s*\/\s*12/);
+  expect(await textesVus(galerie)).toEqual([]);
   await galerie.getByRole('button', { name: 'Photo suivante' }).click();
-  await expect(galerie.locator('.visite__reperes')).toHaveText(/Séjour\s*2\s*\/\s*12/);
+  await expect(galerie.getByRole('status')).toHaveText(/^Photo 2 sur 12/);
   await expect(page.locator('.visionneuse')).toBeHidden();
   await galerie.locator('.galerie__liste').evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }));
-  await expect(galerie.locator('.visite__reperes')).toHaveText(/12\s*\/\s*12/);
+  await expect(galerie.getByRole('status')).toHaveText(/^Photo 12 sur 12/);
 
   // Sur ordinateur, la mosaïque montre déjà cinq photos et le bouton « Voir les 12 photos ».
   await page.setViewportSize(ordinateur);
@@ -194,7 +195,7 @@ test('chaque photo remplit l’arche, une seule fois, sans laisser voir la suiva
     await centrer(photos);
     for (let i = 2; i <= 4; i++) {
       await photos.getByRole('button', { name: 'Photo suivante' }).click();
-      await expect(photos.locator('.visite__reperes')).toHaveText(new RegExp(`${i}\\s*/\\s*12`));
+      await expect(photos.getByRole('status')).toHaveText(new RegExp(`^Photo ${i} sur 12`));
     }
     await expect.poll(() => affichee(photos)).toMatch(/^Cuisine/);
     const releve = await photos.locator('.cadre').evaluate((cadre) => ({
@@ -222,4 +223,85 @@ test('à la souris : tirer la photo passe à la suivante sans ouvrir la fiche', 
   await expect.poll(() => affichee(photos)).toMatch(/^Séjour avec canapé/);
   await page.waitForTimeout(700);
   expect(new URL(page.url()).pathname).toBe('/logements');
+});
+
+// L'arche « Je cherche un logement », tout en haut de l'accueil.
+test.describe('accueil : l’arche des logements a les mêmes flèches', () => {
+  const porte = (page: Page) => page.getByRole('group', { name: 'Photos de nos logements' });
+  /** Texte alternatif de la photo que l'on voit (la dernière posée dans l'arche). */
+  const vue = (page: Page) => porte(page).locator('.cadre').evaluate((cadre) => {
+    const visibles = [...cadre.querySelectorAll('img')].filter((i) => i.complete && i.naturalWidth && i.closest('[data-vue]') !== null);
+    return visibles.length === 1 ? visibles[0].alt : `${visibles.length} photos`;
+  });
+
+  for (const [taille, ecran] of Object.entries({ ordinateur, telephone, petit: { width: 320, height: 640 } })) {
+    test(`${taille} : visibles, dans l’arche, à la bonne taille`, async ({ page }) => {
+      await page.setViewportSize(ecran);
+      await page.goto('/');
+      const arche = (await porte(page).locator('.cadre').boundingBox())!;
+      const boites = [];
+      for (const sens of ['précédente', 'suivante']) {
+        const fleche = porte(page).getByRole('button', { name: `Photo ${sens}` });
+        await expect(fleche).toBeVisible();
+        const b = (await fleche.boundingBox())!;
+        expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+        expect(b.x).toBeGreaterThanOrEqual(arche.x);
+        expect(b.x + b.width).toBeLessThanOrEqual(arche.x + arche.width);
+        boites.push(b);
+      }
+      expect(boites[1].x - (boites[0].x + boites[0].width), 'les deux flèches restent séparées').toBeGreaterThanOrEqual(8);
+    });
+  }
+
+  test('elles changent la photo sans ouvrir la page, et font le tour ; le reste de la porte y mène', async ({ page }) => {
+    await page.setViewportSize(ordinateur);
+    await page.goto('/');
+    await page.waitForTimeout(2600);
+    const suivante = porte(page).getByRole('button', { name: 'Photo suivante' });
+    const vues = [await vue(page)];
+    for (let i = 0; i < 4; i++) {
+      await suivante.click();
+      await expect.poll(() => vue(page)).not.toBe(vues.at(-1));
+      vues.push(await vue(page));
+    }
+    expect(new Set(vues).size).toBe(5);
+    await expect(porte(page).getByRole('status')).toHaveText(/^Photo 5 sur 5 : /);
+    await suivante.click();
+    await expect.poll(() => vue(page)).toBe(vues[0]);
+    await porte(page).getByRole('button', { name: 'Photo précédente' }).click();
+    await expect.poll(() => vue(page)).toBe(vues[4]);
+    expect(new URL(page.url()).pathname).toBe('/');
+    const titre = (await page.locator('.porte-entree--voyageur h2').boundingBox())!;
+    await page.mouse.click(titre.x + titre.width / 2, titre.y + titre.height / 2);
+    await expect(page).toHaveURL(/\/logements$/);
+  });
+
+  test('au doigt : glisser change la photo, toucher ouvre la page', async ({ browser }) => {
+    const contexte = await browser.newContext({ viewport: telephone, isMobile: true, hasTouch: true });
+    const page = await contexte.newPage();
+    await page.addInitScript(() => localStorage.setItem('ss-acces', 'ok'));
+    await page.goto('http://localhost:4321/');
+    await page.waitForTimeout(2600);
+    const avant = await vue(page);
+    const b = (await porte(page).locator('.cadre').boundingBox())!;
+    const cdp = await contexte.newCDPSession(page);
+    const [x, y] = [b.x + b.width * 0.75, b.y + b.height * 0.25];
+    const doigt = (type: 'touchStart' | 'touchMove' | 'touchEnd', dx = 0) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x - dx, y }] });
+    await doigt('touchStart');
+    for (let i = 1; i <= 8; i++) { await doigt('touchMove', i * 11); await page.waitForTimeout(16); }
+    await doigt('touchEnd');
+    await expect.poll(() => vue(page)).not.toBe(avant);
+    expect(new URL(page.url()).pathname).toBe('/');
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height * 0.2);
+    await expect(page).toHaveURL(/\/logements$/);
+    await contexte.close();
+  });
+
+  test('les autres photos ne pèsent rien au chargement', async ({ page }) => {
+    await page.setViewportSize(telephone);
+    await page.goto('/');
+    await page.waitForTimeout(800);
+    expect(await porte(page).locator('img').count()).toBe(1);
+  });
 });

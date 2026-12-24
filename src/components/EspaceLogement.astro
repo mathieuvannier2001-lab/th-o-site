@@ -1,0 +1,159 @@
+---
+// Espace propriétaire : le tableau de bord d'un logement (maquette, données fictives de src/data/exemple.ts).
+import ArcadeMois from './ArcadeMois.astro';
+import Calendrier from './Calendrier.astro';
+import Icone from './Icone.astro';
+import type { Logement } from '../data/logements';
+import type { EspaceExemple } from '../data/exemple';
+import { site } from '../data/site';
+interface Props { logement: Logement; donnees: EspaceExemple; actif: boolean }
+const { logement, donnees, actif } = Astro.props;
+const { slug, nom } = logement;
+const { accord, carnet } = donnees;
+const documents = ['Contrat de conciergerie', 'État des lieux, avec photos', 'Déclaration en meublé de tourisme'];
+---
+<div class="panneau" data-panneau={slug} data-planning={JSON.stringify(donnees.planning)} role="group" aria-label={nom} hidden={!actif}>
+  <div class="conteneur panneau__haut">
+    <div class="panneau__planning">
+      <Calendrier titre="Votre planning" idTitre={`planning-${slug}`}>
+        <Fragment slot="legende">
+          <li><span data-legende="voyageurs"></span> Voyageurs</li>
+          <li><span data-legende="proprietaire"></span> Vos dates</li>
+          <li><span data-legende="libre"></span> Libre</li>
+        </Fragment>
+        <button type="button" class="bouton" data-garder hidden>Me garder ces dates</button>
+      </Calendrier>
+      <div class="panneau__mes-dates" hidden>
+        <h3>Vos dates</h3>
+        <ul role="list" data-mes-dates></ul>
+        <p><a class="lien-fleche" href={`/logements/${slug}#disponibilites`}>Voir le résultat sur la fiche du logement</a></p>
+      </div>
+
+      <section class="accord" aria-labelledby={`accord-${slug}`}>
+        <h2 id={`accord-${slug}`}>{accord ? 'Votre accord est attendu' : 'Vos accords'}</h2>
+        {accord ? (
+          <>
+            <div class="accord__demande">
+              <p class="accord__titre">{accord.titre}</p>
+              <p>{accord.texte}</p>
+              <div class="accord__actions">
+                <button type="button" class="bouton" data-accorder>Donner mon accord</button>
+                <a class="bouton bouton--clair" href={site.whatsapp.lien} target="_blank" rel="noopener">En parler avec Théo</a>
+              </div>
+            </div>
+            <div class="accord__reponse">
+              <p role="status" data-fait={accord.fait}></p>
+              <button type="button" class="accord__annuler" hidden>Annuler</button>
+            </div>
+          </>
+        ) : <p>Rien n’attend votre accord en ce moment.</p>}
+      </section>
+    </div>
+
+    <div class="panneau__cote">
+      <section aria-labelledby={`venir-${slug}`}>
+        <h2 id={`venir-${slug}`}>À venir</h2>
+        <ol class="a-venir" role="list" data-a-venir></ol>
+      </section>
+    </div>
+  </div>
+
+  <section class="panneau__nuits section--pierre" aria-labelledby={`nuits-${slug}`}>
+    <div class="conteneur panneau__nuits-grille">
+      <div class="panneau__nuits-texte">
+        <h2 id={`nuits-${slug}`}>Nuits réservées</h2>
+        <p>Trois mois écoulés, le mois en cours et ce qui est déjà pris pour les deux suivants. Touchez une arche pour le détail.</p>
+        <p class="discret">Airbnb et Booking.com vous versent directement vos loyers. Sud Signature ne les encaisse pas.</p>
+      </div>
+      <ArcadeMois donnees={donnees} />
+    </div>
+  </section>
+
+  <div class="conteneur panneau__bas">
+    <section aria-labelledby={`carnet-${slug}`}>
+      <h2 id={`carnet-${slug}`}>Dans votre logement</h2>
+      <ol class="carnet" role="list">
+        {carnet.map((ligne) => (
+          <li>
+            <span class="carnet__icone" aria-hidden="true"><Icone nom={ligne.icone} taille={22} trait={1.3} /></span>
+            <div>
+              <h3>{ligne.titre}</h3>
+              <p>{ligne.detail}</p>
+            </div>
+            <time data-relatif={JSON.stringify(ligne.quand)}></time>
+          </li>
+        ))}
+      </ol>
+    </section>
+    <section aria-labelledby={`documents-${slug}`}>
+      <h2 id={`documents-${slug}`}>Vos documents</h2>
+      <ul class="documents" role="list">
+        <li><Icone nom="etude" taille={20} trait={1.3} /> <span>Récapitulatif <span data-mois-passe>du mois</span></span></li>
+        {documents.map((titre) => <li><Icone nom="etude" taille={20} trait={1.3} /> {titre}</li>)}
+      </ul>
+      <p class="discret">Dans l’espace réel, chaque document s’ouvre et se télécharge.</p>
+    </section>
+  </div>
+</div>
+
+<style>
+  .panneau h2 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); }
+  .panneau h3 { font-size: 1.25rem; }
+  .panneau__haut { display: grid; gap: 3.5rem clamp(3rem, 6vw, 6rem); padding-block: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) var(--section); }
+  .panneau__planning, .panneau__cote { display: grid; gap: 2rem; align-content: start; min-width: 0; }
+  .panneau__cote { gap: 3rem; }
+  .panneau__planning :global([data-garder]) { min-height: 3rem; }
+
+  .panneau__mes-dates { display: grid; gap: 0.75rem; padding: 1.5rem; background: var(--pierre); }
+  .panneau__mes-dates ul { list-style: none; padding: 0; display: grid; }
+  .panneau__mes-dates :global(li) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; }
+  .panneau__mes-dates :global(li button), .accord__annuler {
+    min-height: 2.75rem; padding: 0; background: none; border: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--champagne); text-underline-offset: 0.25em;
+  }
+
+  .a-venir { list-style: none; padding: 0; margin-top: 1.25rem; border-top: var(--filet); }
+  .a-venir :global(li) { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: 0 1.1rem; align-items: center; padding: 1rem 0; border-bottom: var(--filet); }
+  .a-venir :global(time) { display: grid; justify-items: center; align-content: center; height: 5rem; padding-top: 0.5rem; border: 1px solid var(--champagne); border-bottom: 0; border-radius: var(--arche); font-size: var(--t-mini); line-height: 1.15; color: var(--gris-pierre); }
+  .a-venir :global(time strong) { font: 400 1.6rem/1.05 var(--f-titre); color: var(--encre); }
+  .a-venir :global(li[data-sens='depart'] time) { background: var(--pierre); border-color: var(--pierre); }
+  .a-venir :global(.a-venir__quoi) { font-family: var(--f-titre); font-size: 1.25rem; line-height: 1.3; }
+  .a-venir :global(.a-venir__detail) { color: var(--encre-douce); font-size: var(--t-petit); }
+
+  .accord { display: grid; gap: 1rem; padding: 2.25rem 1.75rem 1.75rem; border: 1px solid var(--sable); border-radius: 3rem 3rem 0 0; background: #fffdf9; }
+  .accord h2 { font-size: var(--t-h3); }
+  .accord__demande { display: grid; gap: 0.5rem; color: var(--encre-douce); }
+  .accord__titre { font-weight: 500; color: var(--encre); }
+  .accord__actions { display: grid; gap: 0.6rem; margin-top: 0.75rem; }
+  @media (min-width: 620px) {
+    .accord:has(.accord__demande) { padding: 2.25rem 2.25rem 2rem; }
+    .accord__demande { grid-template-columns: minmax(0, 1fr) auto; column-gap: 2.5rem; align-items: start; }
+    .accord__titre { grid-column: 1; }
+    .accord__actions { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
+  }
+  .accord__reponse { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.5rem; }
+  .accord__reponse p { font-weight: 500; }
+  .accord__reponse:not(:has(p:not(:empty))) { display: none; }
+
+  .panneau__nuits { padding-block: var(--section); }
+  .panneau__nuits-grille { display: grid; gap: 2.5rem clamp(3rem, 6vw, 6rem); align-items: end; }
+  .panneau__nuits-texte { display: grid; gap: 1rem; max-width: 32rem; }
+
+  .panneau__bas { display: grid; gap: 3.5rem clamp(3rem, 6vw, 6rem); padding-block: var(--section); }
+  .carnet { list-style: none; padding: 0; margin-top: 1.5rem; border-top: var(--filet); }
+  .carnet li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 0.15rem 1.1rem; align-items: center; padding: 1.1rem 0; border-bottom: var(--filet); }
+  .carnet__icone { grid-row: span 2; display: grid; place-items: center; width: 2.75rem; height: 3.4rem; padding-top: 0.3rem; border-radius: var(--arche); background: var(--pierre); color: var(--bronze); }
+  .carnet p { color: var(--encre-douce); }
+  .carnet time { grid-column: 2; font-size: var(--t-petit); color: var(--gris-pierre); }
+  .documents { list-style: none; padding: 0; margin-block: 1.5rem 1rem; border-top: var(--filet); }
+  .documents li { display: flex; align-items: center; gap: 0.75rem; min-height: 3.4rem; border-bottom: var(--filet); }
+  .documents :global(.icone) { color: var(--bronze); flex: none; }
+
+  @media (min-width: 700px) {
+    .carnet li { grid-template-columns: 2.75rem minmax(0, 1fr) auto; }
+    .carnet time { grid-column: 3; grid-row: 1 / span 2; }
+  }
+  @media (min-width: 1100px) {
+    .panneau__haut, .panneau__bas { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+    .panneau__nuits-grille { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+  }
+</style>

@@ -5,7 +5,9 @@
 // Sans JavaScript, tout est ouvert.
 import { Picture } from 'astro:assets';
 import { services } from '../data/services';
+import { largeursPhoto, sizesCadre } from '../data/photos';
 import { visuelsServices } from '../data/visuels-services';
+const place = (slug: string, sizes: string, ratio: string) => sizesCadre(visuelsServices[slug].src, sizes, ratio);
 ---
 <div class="services-vifs">
   <div class="services-vifs__entete"><slot /></div>
@@ -16,8 +18,8 @@ import { visuelsServices } from '../data/visuels-services';
           <Picture
             src={visuelsServices[slug].src}
             alt={visuelsServices[slug].alt}
-            widths={[480, 760, 1080]}
-            sizes="(min-width: 960px) 40vw, 92vw"
+            widths={largeursPhoto(visuelsServices[slug].src, place(slug, '40vw', '4 / 5'))}
+            sizes={place(slug, '(min-width: 960px) 40vw, 1px', '4 / 5')}
             formats={['avif', 'webp']}
             loading="lazy"
             decoding="async"
@@ -37,8 +39,8 @@ import { visuelsServices } from '../data/visuels-services';
               <Picture
                 src={visuelsServices[slug].src}
                 alt={visuelsServices[slug].alt}
-                widths={[480, 760, 1080]}
-                sizes="(min-width: 960px) 1px, (min-width: 520px) 27rem, 92vw"
+                widths={largeursPhoto(visuelsServices[slug].src, place(slug, '92vw', '1 / 1'))}
+                sizes={place(slug, '(min-width: 960px) 1px, (min-width: 520px) 27rem, 92vw', '1 / 1')}
                 formats={['avif', 'webp']}
                 loading="lazy"
                 decoding="async"

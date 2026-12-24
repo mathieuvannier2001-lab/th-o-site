@@ -5,6 +5,7 @@ import Icone from './Icone.astro';
 import { site, navigation, liensLegaux, communes, lienEmail } from '../data/site';
 import { guideClassement } from '../data/guide-classement';
 import { guideCout } from '../data/guide-cout';
+import { lancement } from '../lib/mode';
 ---
 <footer class="site-footer nuit">
   <div class="conteneur site-footer__grille">
@@ -47,6 +48,7 @@ import { guideCout } from '../data/guide-cout';
       <ul class="site-footer__liste">
         {navigation.map((item) => <li><a href={item.href}>{item.libelle}</a></li>)}
         {[guideCout, guideClassement].map((guide) => <li><a href={guide.chemin}>{guide.libelle}</a></li>)}
+        {!lancement && <li><a href="/proprietaires/mon-espace">Espace propriétaire</a></li>}
       </ul>
     </div>
 

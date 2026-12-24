@@ -75,17 +75,18 @@ test.describe('fonction disponibilites', () => {
   });
 });
 
-const ouvrir = async (page: Page, reponse: object = {}) => {
+const ouvrir = async (page: Page, reponse: object = {}, adresse = FICHE) => {
   await page.clock.setFixedTime(new Date('2027-01-10T10:00:00Z'));
   await page.route('**/api/disponibilites/*', (route) => route.fulfill({
     json: { majLe: '2027-01-10T09:45:00Z', occupe: [{ du: '2027-01-15', au: '2027-01-18' }] }, ...reponse,
   }));
-  await page.goto(FICHE);
+  await page.goto(adresse);
 };
 
+// Site public : la maquette, elle, montre alors un exemple annoncé comme tel (tests/exemple-planning.spec.ts).
 for (const status of [204, 404, 503]) {
   test(`calendrier absent si les disponibilités manquent (${status})`, async ({ page }) => {
-    await ouvrir(page, { status, json: undefined, body: '' });
+    await ouvrir(page, { status, json: undefined, body: '' }, `http://localhost:4322${FICHE}`);
     await page.waitForLoadState('networkidle');
     await expect(page.locator('.dispo')).toBeHidden();
     await expect(page.locator('#reserver').getByRole('link', { name: 'Réserver sur Airbnb' })).toBeVisible();
