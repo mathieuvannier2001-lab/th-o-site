@@ -83,6 +83,19 @@ calendriers Airbnb et Booking.com, revenus ajoutés chaque mois à partir des re
 ménages et temps notés par Théo et Kevin. Ce qui reste à décider est en bas
 de la page.
 
+## Espace de gestion de l'équipe (exemple, maquette seulement)
+
+`/equipe/gestion` montre le côté de Théo et Kevin : ménages à noter, dépenses et temps, montants du mois à valider,
+marges, documents comptables, accès des propriétaires. Rien n'est envoyé : l'essai reste dans l'onglet (`sessionStorage`).
+La page n'est pas construite avec `LANCEMENT=1` et le plan du site l'ignore.
+
+- Chiffres d'exemple : `src/data/exemple-gestion.ts`. Tarifs, coûts et frais communs sont fictifs, à remplacer par les vrais.
+- Calculs : `src/lib/gestion.ts`, en centimes. Exports : `src/lib/gestion-exports.ts` (CSV, colonnes du FEC) et `src/lib/zip.ts`.
+- Documents à imprimer : `src/scripts/gestion-documents.ts`, tous marqués « Exemple fictif, sans valeur comptable ».
+
+À valider avec le comptable avant tout usage réel : régime de TVA et mention de la franchise, numéros de compte proposés,
+format attendu par son logiciel, numérotation des factures, facturation électronique.
+
 ## Ouvrir un livret d'accueil
 
 Compléter `src/data/livrets.ts`, relire, puis passer `pret: true` : la page `/sejour/<logement>` est alors servie,

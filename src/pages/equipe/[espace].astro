@@ -1,0 +1,206 @@
+---
+// Espace de gestion de Théo et Kevin, exemple pour validation : maquette privée seulement, absent du site public.
+// Volontairement sobre : du texte, des filets, des chiffres alignés. Tout le contenu vient de src/scripts/gestion.ts.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Fil from '../../components/Fil.astro';
+import { baseGestion } from '../../data/exemple-gestion';
+import { logements } from '../../data/logements';
+import { site } from '../../data/site';
+import { EQUIPE } from '../../lib/gestion';
+import { lancement } from '../../lib/mode';
+
+export function getStaticPaths() {
+  return lancement ? [] : [{ params: { espace: 'gestion' } }];
+}
+
+const donnees = {
+  base: baseGestion(logements),
+  societe: { nom: site.raisonSociale, adresse: site.adresse.affichage, capital: site.societe.capital, immatriculation: site.societe.immatriculation },
+};
+const onglets = [['a-faire', 'À faire'], ['mois', 'Le mois'], ['marges', 'Marges'], ['comptabilite', 'Comptabilité'], ['proprietaires', 'Propriétaires']];
+const documents = [
+  { cle: 'facture', nom: 'Facture', texte: 'Commission, ménages et achats avancés, pour chaque propriétaire.' },
+  { cle: 'releve', nom: 'Relevé', texte: 'Le mois du propriétaire : séjours, revenus versés, ce qu’il lui reste.' },
+  { cle: 'annee', nom: 'Récapitulatif de l’année', texte: 'Mois par mois, pour préparer la déclaration du propriétaire.' },
+];
+const fichiers = [
+  { cle: 'ventes', nom: 'Journal des ventes', texte: 'Une ligne par facture : commission, ménage, TVA, total.' },
+  { cle: 'achats', nom: 'Journal des achats', texte: 'Prestataire, blanchisserie, produits, frais communs, achats avancés.' },
+  { cle: 'ecritures', nom: 'Écritures comptables', texte: 'Débit et crédit, dans l’ordre des colonnes du FEC, pour le logiciel du comptable.' },
+  { cle: 'temps', nom: 'Ménages et temps passé', texte: 'Qui a fait quoi, quand, et en combien de temps.' },
+  { cle: 'marges', nom: 'Marges', texte: 'Par logement et pour l’ensemble, du facturé au résultat.' },
+];
+---
+<BaseLayout
+  title="Espace de gestion, exemple | Sud Signature"
+  description="Exemple d’espace de gestion pour l’équipe Sud Signature : ménages, montants du mois, marges et documents pour la comptabilité."
+  classeCorps="page-gestion"
+  horsMoteurs
+>
+  <div class="conteneur gestion" data-gestion>
+    <script is:inline type="application/json" data-base set:html={JSON.stringify(donnees).replaceAll('<', '\\u003c')}></script>
+    <header id="ouverture" class="gestion__tete">
+      <Fil maillons={[{ libelle: 'Accueil', href: '/' }, { libelle: 'Propriétaires', href: '/proprietaires' }, { libelle: 'Gestion' }]} />
+      <h1>Espace de gestion</h1>
+      <p class="gestion__intro">Réservé à Théo et Kevin : un propriétaire ne voit jamais cette page. Il voit <a href="/proprietaires/mon-espace">son espace</a>, sans vos coûts ni vos marges.</p>
+      <p class="gestion__fictif"><span class="exemple">Exemple, données fictives</span> Vous pouvez tout essayer : rien n’est envoyé, tout s’efface en fermant l’onglet.</p>
+    </header>
+    <noscript><p class="gestion__vide">Cet exemple a besoin de JavaScript pour calculer les chiffres.</p></noscript>
+
+    <div class="gestion__corps">
+      <div class="gestion__onglets" role="tablist" aria-label="Espace de gestion">
+        {onglets.map(([cle, nom], i) => (
+          <button type="button" role="tab" id={`onglet-${cle}`} aria-controls={`vue-${cle}`} aria-selected={String(i === 0)} tabindex={i ? -1 : 0} data-onglet={cle}>{nom}{i === 0 && <span class="gestion__compte" data-compte></span>}</button>
+        ))}
+      </div>
+
+      <div class="gestion__vues">
+        <section role="tabpanel" id="vue-a-faire" aria-labelledby="onglet-a-faire">
+          <h2>À faire</h2>
+          <div class="bloc"><h3>Ménages à noter</h3><div data-zone="confirmer"></div></div>
+          <div class="bloc"><h3>Mois à valider</h3><div data-zone="valider"></div></div>
+          <div class="bloc"><h3>Les dix prochains jours</h3><div data-zone="prochains"></div></div>
+          <div class="deux">
+            <form class="fiche" data-form="depense" aria-labelledby="form-depense">
+              <h3 id="form-depense">Noter une dépense</h3>
+              <div class="champ"><label for="dep-logement">Logement</label><select id="dep-logement" name="logement" data-logements></select></div>
+              <div class="champ"><label for="dep-quoi">Quoi</label><input id="dep-quoi" name="quoi" type="text" required maxlength="60" autocomplete="off" aria-describedby="dep-quoi-erreur" data-manquant="Dites ce qui a été acheté." /><p class="champ__erreur" id="dep-quoi-erreur" hidden></p></div>
+              <div class="cote">
+                <div class="champ"><label for="dep-montant">Montant payé</label><div class="champ__saisie"><input id="dep-montant" name="montant" type="text" inputmode="decimal" required autocomplete="off" aria-describedby="dep-montant-erreur" data-manquant="Écrivez le montant du ticket." /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id="dep-montant-erreur" hidden></p></div>
+                <div class="champ"><label for="dep-date">Date</label><input id="dep-date" name="date" type="date" required aria-describedby="dep-date-erreur" data-manquant="Choisissez la date du ticket." /><p class="champ__erreur" id="dep-date-erreur" hidden></p></div>
+              </div>
+              <fieldset class="groupe-choix"><legend>Qui paie au final</legend>
+                <label class="choix"><input type="radio" name="charge" value="proprietaire" checked /> Le propriétaire, au même prix</label>
+                <label class="choix"><input type="radio" name="charge" value="equipe" /> À notre charge</label>
+              </fieldset>
+              <div class="champ"><label for="dep-ticket">Photo du ticket <span class="champ__facultatif">(facultatif)</span></label><input id="dep-ticket" name="ticket" type="file" accept="image/*,application/pdf" /></div>
+              <button class="bouton bouton--clair" type="submit">Noter la dépense</button>
+            </form>
+            <form class="fiche" data-form="temps" aria-labelledby="form-temps">
+              <h3 id="form-temps">Noter du temps</h3>
+              <div class="champ"><label for="tps-logement">Logement</label><select id="tps-logement" name="logement" data-logements></select></div>
+              <div class="champ"><label for="tps-travail">Travail</label><select id="tps-travail" name="travail"><option value="accueil">Accueil et messages</option><option value="entretien">Entretien</option></select></div>
+              <div class="cote">
+                <div class="champ"><label for="tps-duree">Durée</label><select id="tps-duree" name="duree" data-durees></select></div>
+                <div class="champ"><label for="tps-qui">Fait par</label><select id="tps-qui" name="qui">{EQUIPE.map((q) => <option selected={q === 'Théo'}>{q}</option>)}</select></div>
+              </div>
+              <button class="bouton bouton--clair" type="submit">Noter le temps</button>
+            </form>
+          </div>
+          <div class="bloc" data-zone="notes"></div>
+        </section>
+
+        <section role="tabpanel" id="vue-mois" aria-labelledby="onglet-mois" hidden>
+          <h2>Le mois</h2>
+          <p class="gestion__chapeau">Recopiez ce qu’Airbnb et Booking.com ont versé pour chaque séjour, relisez, validez. Le propriétaire voit le mois à ce moment-là, pas avant.</p>
+          <div class="filtres">
+            <div class="champ"><label for="mois-logement">Logement</label><select id="mois-logement" data-choix="logement"></select></div>
+            <div class="champ"><label for="mois-mois">Mois</label><select id="mois-mois" data-choix="mois"></select></div>
+          </div>
+          <div class="deux deux--large">
+            <div><h3>Séjours terminés</h3><div data-zone="sejours"></div></div>
+            <div><h3>Ce que verra le propriétaire</h3><div data-zone="releve"></div></div>
+          </div>
+        </section>
+
+        <section role="tabpanel" id="vue-marges" aria-labelledby="onglet-marges" hidden>
+          <h2>Marges</h2>
+          <div class="filtres"><div class="champ"><label for="marges-periode">Période</label><select id="marges-periode" data-choix="periode"></select></div></div>
+          <div data-zone="marges-tete"></div>
+          <div class="bloc"><h3>Du facturé au résultat</h3><div class="defile" role="region" aria-label="Tableau des marges" tabindex="0" data-zone="marges-tableau"></div><div data-zone="marges-phrase"></div></div>
+          <div class="bloc"><h3>Résultat de chaque mois</h3><div data-zone="marges-mois"></div></div>
+          <div class="bloc"><h3>Le détail</h3><div data-zone="marges-detail"></div></div>
+          <details class="bloc gestion__pieces"><summary>Voir toutes les dépenses prises en compte</summary><div data-zone="marges-pieces"></div></details>
+        </section>
+
+        <section role="tabpanel" id="vue-comptabilite" aria-labelledby="onglet-comptabilite" hidden>
+          <h2>Comptabilité</h2>
+          <p class="gestion__chapeau">Tout ce que votre comptable vous demandera, prêt à envoyer. Les comptes proposés et la TVA sont à valider avec lui.</p>
+          <div class="filtres">
+            <div class="champ"><label for="compta-mois">Mois</label><select id="compta-mois" data-choix="mois"></select></div>
+            <fieldset class="groupe-choix tva"><legend>Votre régime</legend>
+              <label class="choix"><input type="radio" name="tva" value="non" checked /> Franchise, sans TVA</label>
+              <label class="choix"><input type="radio" name="tva" value="oui" /> TVA à 20 %</label>
+            </fieldset>
+          </div>
+          <div class="deux deux--large">
+            <div>
+              <h3>À imprimer ou garder en PDF</h3>
+              <ul class="lignes" role="list">
+                {documents.map((d) => (
+                  <li class="ligne ligne--doc"><p><strong>{d.nom}</strong><span>{d.texte}</span></p>
+                    <div class="gestion__gestes">{logements.map((l) => <button class="gestion__geste" type="button" data-ouvrir={d.cle} data-logement={l.slug} aria-label={`Ouvrir ${d.nom} ${l.nom}`}>{l.nom}</button>)}</div></li>
+                ))}
+                <li class="ligne ligne--doc"><p><strong>Synthèse des marges</strong><span>Une page interne, pour faire le point à deux.</span></p>
+                  <div class="gestion__gestes"><button class="gestion__geste" type="button" data-ouvrir="synthese" aria-label="Ouvrir Synthèse des marges">Ouvrir</button></div></li>
+              </ul>
+              <h3 class="gestion__suite">Pour un tableur ou un logiciel</h3>
+              <ul class="lignes" role="list">
+                {fichiers.map((f) => (
+                  <li class="ligne ligne--doc"><p><strong>{f.nom}</strong><span>{f.texte}</span></p>
+                    <div class="gestion__gestes"><button class="gestion__geste" type="button" data-fichier={f.cle} aria-label={`Télécharger ${f.nom}`}>Télécharger</button></div></li>
+                ))}
+              </ul>
+              <button class="bouton gestion__suite" type="button" data-dossier>Tout le dossier du mois (.zip)</button>
+            </div>
+            <div><h3>Contrôle du mois</h3><div data-zone="controle"></div></div>
+          </div>
+        </section>
+
+        <section role="tabpanel" id="vue-proprietaires" aria-labelledby="onglet-proprietaires" hidden>
+          <h2>Propriétaires</h2>
+          <p class="gestion__chapeau">Chacun entre par un lien reçu par e‑mail et ne voit que ses logements : revenus, dépenses, ménages, temps et planning. Jamais vos coûts, vos marges ni les logements des autres.</p>
+          <div class="bloc"><h3>Accès ouverts</h3><div data-zone="acces"></div></div>
+          <div class="bloc"><h3>Accords demandés</h3><div data-zone="accords"></div></div>
+          <div class="deux">
+            <form class="fiche" data-form="inviter" aria-labelledby="form-inviter">
+              <h3 id="form-inviter">Inviter un propriétaire</h3>
+              <div class="champ"><label for="inv-prenom">Prénom</label><input id="inv-prenom" name="prenom" type="text" required autocomplete="off" maxlength="40" aria-describedby="inv-prenom-erreur" data-manquant="Écrivez son prénom." /><p class="champ__erreur" id="inv-prenom-erreur" hidden></p></div>
+              <div class="champ"><label for="inv-email">E‑mail</label><input id="inv-email" name="email" type="email" required autocomplete="off" aria-describedby="inv-email-erreur" data-manquant="Écrivez l’adresse qui recevra le lien." /><p class="champ__erreur" id="inv-email-erreur" hidden></p></div>
+              <div class="champ"><label for="inv-logement">Logement</label><select id="inv-logement" name="logement" data-logements></select></div>
+              <button class="bouton bouton--clair" type="submit">Préparer l’invitation</button>
+            </form>
+            <form class="fiche" data-form="accord" aria-labelledby="form-accord">
+              <h3 id="form-accord">Demander un accord</h3>
+              <div class="champ"><label for="acc-logement">Logement</label><select id="acc-logement" name="logement" data-logements></select></div>
+              <div class="champ"><label for="acc-objet">Pour quoi</label><input id="acc-objet" name="objet" type="text" required autocomplete="off" maxlength="60" aria-describedby="acc-objet-erreur" data-manquant="Dites ce que vous voulez faire." /><p class="champ__erreur" id="acc-objet-erreur" hidden></p></div>
+              <div class="champ"><label for="acc-montant">Montant</label><div class="champ__saisie"><input id="acc-montant" name="montant" type="text" inputmode="decimal" required autocomplete="off" aria-describedby="acc-montant-erreur" data-manquant="Écrivez le montant prévu." /><span class="champ__suffixe" aria-hidden="true">€</span></div><p class="champ__erreur" id="acc-montant-erreur" hidden></p></div>
+              <button class="bouton bouton--clair" type="submit">Préparer la demande</button>
+            </form>
+            <form class="fiche" data-form="depot" aria-labelledby="form-depot">
+              <h3 id="form-depot">Déposer un document</h3>
+              <div class="champ"><label for="doc-logement">Logement</label><select id="doc-logement" name="logement" data-logements></select></div>
+              <div class="champ"><label for="doc-fichier">Fichier</label><input id="doc-fichier" name="fichier" type="file" required aria-describedby="doc-fichier-erreur" data-manquant="Choisissez un fichier." /><p class="champ__erreur" id="doc-fichier-erreur" hidden></p></div>
+              <button class="bouton bouton--clair" type="submit">Ajouter le document</button>
+              <div data-zone="depots"></div>
+            </form>
+          </div>
+          <p class="gestion__suite"><button class="gestion__geste" type="button" data-effacer>Remettre l’exemple à zéro</button></p>
+        </section>
+      </div>
+    </div>
+
+    <div class="annonce" data-annonce role="status" hidden>
+      <p></p>
+      <button type="button" data-annuler>Annuler</button>
+      <button type="button" data-fermer-annonce>Fermer</button>
+    </div>
+
+    <dialog class="apercu">
+      <div class="apercu__barre">
+        <button class="bouton" type="button" data-imprimer>Imprimer ou enregistrer en PDF</button>
+        <button class="bouton bouton--clair" type="button" data-fermer>Fermer</button>
+      </div>
+      <div data-document-ouvert></div>
+    </dialog>
+  </div>
+</BaseLayout>
+
+<script>
+  import '../../scripts/gestion';
+</script>
+
+<style is:global>
+  @import '../../styles/formulaires.css';
+  @import '../../styles/gestion.css';
+</style>

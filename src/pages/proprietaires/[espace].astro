@@ -65,6 +65,7 @@ const fonctionnement = [
       <dl class="decider__liste">
         {fonctionnement.map((q) => <div><dt>{q.titre}</dt><dd>{q.texte}</dd></div>)}
       </dl>
+      <p class="decider__equipe">Théo et Kevin ont leur côté : ménages, montants, marges et documents pour la comptabilité. <a class="lien-fleche" href="/equipe/gestion">Voir l’espace de gestion</a></p>
     </div>
   </section>
 
@@ -104,6 +105,8 @@ const fonctionnement = [
   .decider__liste > div { display: grid; gap: 0.35rem 2rem; padding: 1.4rem 0; border-bottom: 1px solid #d0bb98; }
   .decider__liste dt { font-family: var(--f-titre); font-size: 1.35rem; }
   .decider__liste dd { margin: 0; color: var(--encre-douce); }
+  .decider__equipe { margin-top: 0.75rem; }
+  @media (min-width: 960px) { .decider__equipe { grid-column: 2; } }
   @media (min-width: 700px) { .decider__liste > div { grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; } }
   @media (min-width: 960px) {
     .espace__entete { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr); }
